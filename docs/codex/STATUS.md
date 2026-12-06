@@ -40,8 +40,8 @@ Legend: `[ ]` todo · `[x]` done · `[~]` done but waiting for user evidence · 
 - [x] D140 — git keeps a repository's own `core.excludesFile` above the user's global one (audit 71)
 - [x] D139 — the PowerShell 7 that Talvora installed is removed safely and carries the pinned version (audit 71)
 - [x] D143 — the PowerShell 7 that Talvora installed moves up with Talvora's pin (user decision 2026-11-27)
-- [~] D141 — the worklog tells the real reason in four more places (audit 71; user decision 2026-11-27); live pending: clean-HEAD deployment, both installed smokes and CI; visual pending (Claude): a failed run_process card with its error line after installation.
-- [ ] D142 — tests pin what D111, D115, D125 and D133 added (audit 71)
+- [~] D141 — the worklog tells the real reason in four more places (audit 71; user decision 2026-11-27); installed 6e694cd, both installed smokes green, CI 47685918069 green (5 min 7 s); visual pending (Claude): a failed run_process card with its error line after installation.
+- [~] D142 — tests pin what D111, D115, D125 and D133 added (audit 71); live pending: clean-HEAD deployment, both installed smokes and CI.
 - [ ] D145 — a failed web request says what really happened (audit 72)
 - [?] D127 — .NET 11: SDK 11.0.100, `net11.0-windows`, C# 15 (waiting for D135–D138, P-58 decided; Claude reopens it after D138)
 - [ ] D135 — the Rust user-session runner `talvora-user-runner` (P-60 decided: stage label in the card)
@@ -83,6 +83,12 @@ Legend: `[ ]` todo · `[x]` done · `[~]` done but waiting for user evidence · 
 - `src/Talvora.Shared/TalvoraHttp.cs:8` — user decision 2026-12-06 supersedes D147: default web requests and downloads must identify as the latest stable Chrome, not Talvora, with automatic User-Agent switching and retry on failed downloads. New priority follow-up card requested; dynamic official Chrome version source, offline fallback, bounded compatibility retries, protocol-specific identities and regression coverage need a design. Preserve authentication, rate limits, cancellation and download integrity. Official sources and details in Gitea issue #9 comment 305.
 
 ## Log
+
+- 2026-12-07 — D142 (ChatGPT): added assertions for failure reasons, CI log resolution, terminal parsing, log redaction and freshness, Gitea repair order and Dependabot cleanup. RED: D125 talvora_move expected NotFound, got Other; D133 CI log must resolve relative to --repo-dir; D101 expected >=120 seconds, got 15; repair all five probe outcomes must be retained; Dependabot new-band: temp patch left behind. All five prescribed mutations restored, verified by revision and git status. GREEN: DESKTOP_PROGRESS_BEHAVIOR_GREEN, CONTROL_CENTER_REPAIR_SOURCE_GREEN, DEPENDABOT_APPLY_GREEN cases=15. Deduplicated fallback and ci-bekle recognition without behavior changes. Modern-tara 0.8.0 gate: zero findings. Signed-in Full gate: 76 checks, 0 errors, Hepsi geçti. Context7 noLookup per card. D141 installed 6e694cd, both installed MCP smokes green, CI 47685918069 green (5 min 7 s). D142 clean-HEAD deployment, both installed smokes and CI follow this commit. Gitea issue #9 comment 311.
+  - Self-review — cosmetics: no visible change.
+  - Self-review — usability: failure text and CI freshness protected by assertions.
+  - Self-review — Turkish: no text changed.
+  - Self-review — correctness and security: all temporary mutations restored, redaction and bounded technical results pinned, no test weakened.
 
 - 2026-12-06 — D141 (ChatGPT): classify delivery exceptions and structured refusals by evidence, keep command stderr in technical evidence, distinguish tracking limit from failure, ignore stale CI logs, and correct Gitea tunnel wording. RED: git_run expected DeliveryGate, got Other/Bu adım tamamlanamadı. GREEN: D141_REAL_REASONS_GREEN, D125_FAILURE_OUTCOMES_GREEN, D133_CI_BEKLE_FOLLOW_GREEN and DESKTOP_PROGRESS_BEHAVIOR_GREEN. Supporting Program.D125.cs fixture now supplies the actual evidence message without changing its assertion; the bare marker is covered in D141. Modernized IDE0305 collection expression; modern-tara 0.7.1 gate green, one low-confidence clock use in stale-file fixture. Signed-in Full gate: 76 checks, 0 errors, Hepsi geçti. Context7 noLookup per card. D143 CI 47683038452 green, installed 79b9660 and both MCP smokes green. D141 clean-HEAD deploy, both smokes and CI follow this commit; visual pending (Claude): failed run_process card with its error line. Gitea issue #9 comment 310.
   - Self-review — cosmetics: no layout changes; actual failed card visual pending Claude.

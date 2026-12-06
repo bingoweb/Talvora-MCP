@@ -82,8 +82,9 @@ internal static partial class Program
                 {
                     WorkingDirectory = workspace, UseShellExecute = false, CreateNoWindow = true,
                 };
-                foreach (var arg in new string[] { "-NoProfile", "-Command",
-                    $"Start-Sleep -Seconds 2; Copy-Item -LiteralPath '{samplePath.Replace("'", "''")}' -Destination '{logPath.Replace("'", "''")}'; (Get-Item -LiteralPath '{logPath.Replace("'", "''")}').LastWriteTimeUtc = [DateTime]::UtcNow" })
+                string[] childArguments = ["-NoProfile", "-Command",
+                    $"Start-Sleep -Seconds 2; Copy-Item -LiteralPath '{samplePath.Replace("'", "''")}' -Destination '{logPath.Replace("'", "''")}'; (Get-Item -LiteralPath '{logPath.Replace("'", "''")}').LastWriteTimeUtc = [DateTime]::UtcNow"];
+                foreach (var arg in childArguments)
                     startInfo.ArgumentList.Add(arg);
                 string[] argv = equalsForm
                     ? ["--repo-dir", workspace, "--commit", "d5f1c1d",
@@ -138,10 +139,55 @@ internal static partial class Program
                 fact: "5 dk 9 sn", logArgument: "artifacts/d133-ci.log", equalsForm: true);
             await CheckAsync("outside", green, DesktopProgressKind.Cancelled, noVerdictTitle,
                 reason: noVerdictReason, logArgument: @"..\outside.log", checkLive: true);
+
+            var otherExistingDir = Path.Combine(temporary, "other");
+            Directory.CreateDirectory(otherExistingDir);
+            if (WorklogFollower.ResolveCiLogPath(["--repo-dir", workspace, "--log", "artifacts/x-ci.log"], otherExistingDir) !=
+                Path.Join(workspace, "artifacts", "x-ci.log"))
+                throw new InvalidOperationException("D142: CI log must resolve relative to --repo-dir.");
+
+            async Task<WorklogFollower.Outcome> ReadOutcomeAsync(string sample,
+                Func<CancellationToken, Task<int?>>? waitForExit = null, TimeSpan? limit = null)
+            {
+                var logPath = Path.Combine(workspace, "artifacts", "d142-direct-ci.log");
+                await File.WriteAllTextAsync(logPath, sample);
+                return await WorklogFollower.FollowProcessAsync(
+                    waitForExit ?? (_ => Task.FromResult<int?>(null)), logPath, WorklogFollower.JobKind.Ci,
+                    _ => { }, DateTimeOffset.UtcNow.AddMinutes(-1), TimeSpan.FromMilliseconds(10),
+                    limit ?? TimeSpan.FromHours(1), CancellationToken.None);
+            }
+
+            var missingExit = await ReadOutcomeAsync(green[..green.LastIndexOf("EXIT:0", StringComparison.Ordinal)]);
+            if (missingExit.TechnicalResult is not null)
+                throw new InvalidOperationException("D142: missing EXIT must not expose a technical result.");
+            var lastExit = await ReadOutcomeAsync("EXIT:1\nEXIT:0\n");
+            if (!lastExit.Succeeded || lastExit.Title != "GitHub denetimi geçti")
+                throw new InvalidOperationException("D142: the final EXIT line must decide the CI result.");
+            var redacted = await ReadOutcomeAsync(red.Replace("✗ ci (7 dk 12 sn, failure)",
+                "✗ ci (7 dk 12 sn, failure) token=abc123", StringComparison.Ordinal));
+            if (redacted.TechnicalResult?.Contains("token=[REDACTED]", StringComparison.Ordinal) != true ||
+                redacted.TechnicalResult.Contains("abc123", StringComparison.Ordinal))
+                throw new InvalidOperationException("D142: CI technical result must redact tokens.");
+            var truncated = await ReadOutcomeAsync("✗ " + new string('x', 300) + "\nEXIT:1\n");
+            if (truncated.TechnicalResult?.Length != 160)
+                throw new InvalidOperationException("D142: CI technical result must be bounded to 160 characters.");
+            var finishedAtLimit = await ReadOutcomeAsync(green, async ct =>
+            {
+                try { await Task.Delay(Timeout.Infinite, ct); }
+                catch (OperationCanceledException) { }
+                return (int?)null;
+            }, TimeSpan.Zero);
+            if (finishedAtLimit.Title != "GitHub denetimi geçti")
+                throw new InvalidOperationException("D142: CI limit must retain the final log verdict.");
+            var embeddedExit = await ReadOutcomeAsync("EXIT:0\nfoo EXIT:1\n");
+            if (!embeddedExit.Succeeded)
+                throw new InvalidOperationException("D142: embedded EXIT text must not override a verdict.");
         }
         finally
         {
-            Directory.Delete(temporary, recursive: true);
+            try { Directory.Delete(temporary, recursive: true); }
+            catch (IOException) { }
+            catch (UnauthorizedAccessException) { }
         }
 
         Console.WriteLine("D133_CI_BEKLE_FOLLOW_GREEN");

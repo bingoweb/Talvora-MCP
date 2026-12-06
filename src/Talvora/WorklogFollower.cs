@@ -64,8 +64,7 @@ internal static partial class WorklogFollower
 
     internal static JobKind Classify(string executable, IReadOnlyList<string> args)
     {
-        if (string.Equals(Path.GetFileName(executable.Trim().Trim('"')), "ci-bekle.exe",
-                StringComparison.OrdinalIgnoreCase))
+        if (WorklogSubject.IsCiBekle(executable))
             return JobKind.Ci;
         var command = string.Join(' ', args);
         if (command.Contains("Invoke-QualityGate.ps1", StringComparison.OrdinalIgnoreCase))

@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Diagnostics;
 using System.Reflection;
 using System.Text.Json;
 using ModelContextProtocol.Protocol;
@@ -119,6 +120,42 @@ internal static partial class Program
                     throw new InvalidOperationException(
                         $"D101 RED CI follow: '{ci.Current.Title}' " +
                         $"'{ci.Current.FactLine}', update budget {ci.ExpectedNextUpdateSeconds}.");
+            }
+
+            var ciBekleMessages = new ConcurrentQueue<DesktopProgressMessage>();
+            await using (var notifier = CreateNotifier(ciBekleMessages))
+            {
+                var logPath = Path.Combine(directory, "d142-ci.log");
+                var startInfo = new ProcessStartInfo(@"C:\Program Files\PowerShell\7\pwsh.exe")
+                {
+                    WorkingDirectory = directory, UseShellExecute = false, CreateNoWindow = true,
+                };
+                string[] childArguments = ["-NoProfile", "-Command", "Start-Sleep -Seconds 30"];
+                foreach (var argument in childArguments)
+                    startInfo.ArgumentList.Add(argument);
+                using var child = Process.Start(startInfo)!;
+                try
+                {
+                    string[] ciArguments = ["--repo-dir", directory, "--log", "d142-ci.log"];
+                    await notifier.RunToolCallAsync<object>("talvora_user_process_start",
+                        Args(("executable", @"C:\Users\tayla\.claude\hooks\ci-bekle\bin\ci-bekle.exe"),
+                            ("workingDirectory", directory), ("arguments", ciArguments)),
+                        _ => ValueTask.FromResult<object>(new { success = true, processId = child.Id }),
+                        CancellationToken.None, "/mcp/dev", "ChatGPT");
+                    await File.WriteAllTextAsync(logPath, "CI d5f1c1d (bingoweb/Talvora-MCP):\n");
+                    var ciBekle = await LatestRunningFactAsync(ciBekleMessages, "GitHub denetimi sürüyor");
+                    if (ciBekle.Current.State != WorklogStepState.Running || ciBekle.ExpectedNextUpdateSeconds < 120)
+                        throw new InvalidOperationException(
+                            $"D142 RED ci-bekle: expected >=120 seconds, got {ciBekle.ExpectedNextUpdateSeconds}.");
+                }
+                finally
+                {
+                    if (!child.HasExited)
+                    {
+                        child.Kill(entireProcessTree: true);
+                        await child.WaitForExitAsync();
+                    }
+                }
             }
 
             var ordinary = new ConcurrentQueue<DesktopProgressMessage>();

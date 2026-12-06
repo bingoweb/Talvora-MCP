@@ -150,11 +150,14 @@ internal static partial class WorklogSubject
         return new(titles, subcommand, OperationKind.Git);
     }
 
+    internal static bool IsCiBekle(string? executable) =>
+        string.Equals(Path.GetFileName(executable?.Trim().Trim('"')), "ci-bekle.exe",
+            StringComparison.OrdinalIgnoreCase);
+
     /// <summary>Detached start acknowledges launch, never the child's eventual outcome.</summary>
     internal static Description ForDetachedStart(string executable, IReadOnlyList<string> arguments)
     {
-        if (string.Equals(Path.GetFileName(executable.Trim().Trim('"')), "ci-bekle.exe",
-                StringComparison.OrdinalIgnoreCase))
+        if (IsCiBekle(executable))
             return new(new WorklogTitles("GitHub denetimi sürüyor",
                 "GitHub denetimi arka planda başladı", "GitHub denetimi başlatılamadı"),
                 "ci-bekle.exe", OperationKind.Program);

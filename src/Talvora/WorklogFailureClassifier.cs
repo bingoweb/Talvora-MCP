@@ -50,7 +50,7 @@ internal static class WorklogFailureClassifier
         "Ajan talimatın bulunduğu proje klasörünü seçip yeniden isteyebilir.");
     private static readonly WorklogOutcome NotFound = new(
         WorklogFailureKind.NotFound, "Aranan dosya ya da klasör bulunamadı.", null);
-    private static readonly WorklogOutcome Fallback =
+    internal static readonly WorklogOutcome Fallback =
         new(WorklogFailureKind.Other, "Bu adım tamamlanamadı.", null);
 
     /// <summary>Returns the classified plain Turkish reason and next step (DESIGN-WORKLOG §5.3).</summary>

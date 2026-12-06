@@ -72,6 +72,30 @@ if ($escalation -lt 0 -or $restart -le $escalation) {
     throw 'Control Center repair contract failed: Gitea chain escalation must be decided before a full restart'
 }
 
+$notNeeded = [regex]::Match($repairBody, 'if \(escalation == GiteaRepairEscalation\.NotNeeded\)\s*\{\s*var status = await GetStatusAsync\(cancellationToken\);\s*return new GiteaRepairOutcome\(')
+$tunnelOnly = [regex]::Match($repairBody, 'if \(escalation == GiteaRepairEscalation\.TunnelOnlyFailure\)\s*\{[\s\S]*?throw new GiteaTunnelOnlyFailureException\(')
+if (-not $notNeeded.Success -or -not $tunnelOnly.Success -or
+    $notNeeded.Index -ge $tunnelOnly.Index -or $tunnelOnly.Index -ge $restart) {
+    throw 'Control Center repair contract failed: healthy and tunnel-only paths must finish before restart'
+}
+
+$probeStart = $gitea.IndexOf('private static async Task<GiteaChainProbe> ProbeChainAsync(', [StringComparison]::Ordinal)
+if ($probeStart -lt 0) { throw 'Control Center repair contract failed: Gitea probe range was not found' }
+$probeEnd = $gitea.IndexOf('private static', $probeStart + 1, [StringComparison]::Ordinal)
+if ($probeEnd -le $probeStart) { throw 'Control Center repair contract failed: Gitea probe range was not found' }
+$probeBody = $gitea.Substring($probeStart, $probeEnd - $probeStart)
+if ($probeBody -cnotmatch 'new GiteaChainProbe\(backend\.Success,\s*proxy\.Success,\s*mcp\.Success,\s*protocol\.Success,\s*tunnel\.Success\)') {
+    throw 'Control Center repair contract failed: all five probe outcomes must be retained'
+}
+$probeOrder = -1
+foreach ($pattern in @('var backend = await ProbeAsync\(BackendHealthUrl', 'var proxy = await ProbeAsync\(ProxyHealthUrl', 'var mcp = await ProbeAsync\(McpHealthUrl', 'var protocol = await ProbeMcpProtocolAsync\(', 'var tunnel = await ProbeTunnelAsync\(')) {
+    $probe = [regex]::Match($probeBody, $pattern)
+    if (-not $probe.Success -or $probe.Index -le $probeOrder) {
+        throw 'Control Center repair contract failed: Gitea probes must run in chain order'
+    }
+    $probeOrder = $probe.Index
+}
+
 $giteaAttemptStart = $tray.IndexOf(
     'if (!_giteaRecoveryState.CanAttempt(nowUtc))',
     [StringComparison]::Ordinal)
@@ -87,6 +111,16 @@ $giteaAttemptBody = $tray.Substring(
     $giteaFailure - $giteaAttemptStart)
 Assert-NotContains $giteaAttemptBody '_giteaRecoveryState.ResetForManualAction()' 'Gitea failure counter is not reset before an automatic repair attempt'
 Assert-NotContains $giteaAttemptBody 'ManagedMcpSessionState.ClearManualStop("gitea")' 'automatic repair does not silently override a manual-stop decision'
+
+$trayRecovery = $tray.Substring($giteaAttemptStart)
+$tunnelCatch = [regex]::Match($trayRecovery, 'catch \(GiteaTunnelOnlyFailureException ex\)\s*\{')
+$generalCatch = $trayRecovery.IndexOf('catch (Exception ex)', [StringComparison]::Ordinal)
+if (-not $tunnelCatch.Success -or $generalCatch -le $tunnelCatch.Index) {
+    throw 'Control Center repair contract failed: tunnel-only recovery must precede general failure'
+}
+$tunnelCatchBody = $trayRecovery.Substring($tunnelCatch.Index, $generalCatch - $tunnelCatch.Index)
+Assert-Contains $tunnelCatchBody '"recovery:gitea:tunnel-only"' 'tunnel-only recovery retains its own event'
+Assert-NotContains $tunnelCatchBody '"recovery:gitea:failed"' 'tunnel-only recovery must not emit the general failure event'
 
 Assert-Contains $tray 'ControlCenterRepairService.RepairAsync' 'automatic managed-MCP recovery uses the same canonical repair engine as Control Center'
 Assert-NotContains $tray 'TryRepairGenericWithoutRestartAsync' 'the legacy duplicate repair implementation was removed'

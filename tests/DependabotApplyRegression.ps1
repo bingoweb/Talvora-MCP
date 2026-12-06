@@ -128,7 +128,8 @@ function Invoke-SdkFixtureCase {
         [bool] $UserDirty,
         [string] $ExpectedFailure,
         [string] $MainSdk = '',
-        [bool] $IndexLocked = $false
+        [bool] $IndexLocked = $false,
+        [string] $ExpectedResultPattern = ''
     )
     $fixture = Join-Path $work ('sdk-' + $Name)
     New-Item -ItemType Directory -Force -Path $fixture | Out-Null
@@ -183,14 +184,20 @@ function Invoke-SdkFixtureCase {
     $script = Join-Path $fixture 'scripts/Apply-DependabotPr.ps1'
     $indexLock = Join-Path $fixture '.git/index.lock'
     if ($IndexLocked) { New-Item -ItemType File -Force -Path $indexLock | Out-Null }
+    $p = Join-Path ([IO.Path]::GetTempPath()) 'talvora-dependabot-1.patch'
+    Remove-Item -LiteralPath $p -Force -ErrorAction SilentlyContinue
     $output = @(& pwsh -NoProfile -File $script -Pr 1 -PatchFile $patchPath -DotnetRoot $fakeDotnet 2>&1)
     $exit = $LASTEXITCODE
     if ($IndexLocked) { Remove-Item -LiteralPath $indexLock -Force }
+    Assert-Case (-not (Test-Path -LiteralPath $p)) "${Name}: temp patch left behind"
     $resultFile = Join-Path $fixture 'artifacts/dependabot/pr-1.result'
     Assert-Case (Test-Path -LiteralPath $resultFile -PathType Leaf) "$($Name): no result file (exit $exit); $($output -join '; ')"
     $result = [IO.File]::ReadAllText($resultFile).Trim()
     Assert-Case ($exit -eq 1 -and $result.StartsWith('FAILED: ') -and
         $result.Contains($ExpectedFailure)) "$($Name): expected refusal missing: $result"
+    if ($ExpectedResultPattern) {
+        Assert-Case ($result -cmatch $ExpectedResultPattern) "$($Name): unexpected result text: $result"
+    }
     $gitStatus = @(& git -C $fixture status --porcelain)
     if ($LASTEXITCODE -ne 0) { throw "$($Name): git status failed." }
     $expectedStatus = if ($UserDirty) { ' M README.md' } else { '' }
@@ -226,7 +233,7 @@ try {
     if (Invoke-SdkFixtureCase 'not-installed' '10.0.405' $false $false 'SDK 10.0.405 is not installed.') { $cases++ }
     if (Invoke-SdkFixtureCase 'user-edits' '10.0.405' $false $true 'Working tree must be clean') { $cases++ }
     if (Invoke-SdkFixtureCase 'conflict' '10.0.406' $false $false 'git apply --3way' '10.0.405') { $cases++ }
-    if (Invoke-SdkFixtureCase 'index-locked' '10.0.405' $false $false 'restore failed: ' '' $true) { $cases++ }
+    if (Invoke-SdkFixtureCase 'index-locked' '10.0.405' $false $false 'restore failed: ' '' $true -ExpectedResultPattern '^FAILED: git apply --3way .+; restore failed: git restore --staged --worktree') { $cases++ }
     if (Invoke-SdkFixtureCase 'downgrade' '10.0.403' $true $false 'SDK 10.0.403 is older than the pinned 10.0.404; the updater never moves the pin back.') { $cases++ }
     Write-Output "DEPENDABOT_APPLY_GREEN cases=$cases"
 }

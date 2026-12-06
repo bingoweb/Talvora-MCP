@@ -260,7 +260,7 @@ internal sealed partial class TalvoraDesktopProgressNotifier :
                 {
                     var outcome = result is CallToolResult call
                         ? WorklogFailureClassifier.Describe(call, canonicalToolName)
-                        : new WorklogOutcome(WorklogFailureKind.Other, "Bu adım tamamlanamadı.", null);
+                        : WorklogFailureClassifier.Fallback;
                     TryEndWorklog(
                         operationId,
                         DesktopProgressKind.Failed,
