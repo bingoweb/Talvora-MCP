@@ -60,7 +60,7 @@ Legend: `[ ]` todo · `[x]` done · `[~]` done but waiting for user evidence · 
 - [ ] D124 — `talvora_delete` gets the `explicitAdmin` option its own refusal promises
 - [ ] CTX4 — Context7 evidence only when a lookup was made: the push gate and both gate scripts accept a change that leaves the evidence file untouched (user decision 2026-11-18)
 - [ ] CTX5 — the installed smoke asks Context7 live at most once a day
-- [ ] D128 — the gate stops on old constructs in changed lines (`modern-tara` 0.7.0: the gate's Modern check and the CI action)
+- [ ] D128 — the gate stops on old constructs in changed lines (`modern-tara` 0.7.1: the gate's Modern check and the CI action)
 - [ ] D129 — modern constructs in `src/Talvora/Tools` (needs D127, D128)
 - [ ] D130 — modern constructs in the rest of `src/Talvora`
 - [ ] D131 — modern constructs in `Talvora.Shared`, `Talvora.Tray` and `Talvora.Installer`
@@ -81,6 +81,7 @@ Legend: `[ ]` todo · `[x]` done · `[~]` done but waiting for user evidence · 
 
 ## Log
 
+- 2026-12-06 — Claude: D128 moves to modern-tara 0.7.1 (CI SHA pin `9abf169…`, tag v0.7.1) and gains decision 7: the new `Modern` gate check needs its Turkish stage name in `WorklogFollower.Stages` (`Modern yapı taraması`), else WL6 fails the Notification check; DESIGN-WORKLOG has the row. Rehearsed with prova.
 - 2026-12-06 — D150 (ChatGPT): release discovery persists NotifiedVersion and emits a single discovery event; the tray notification, tray menu and Settings button offer the user-initiated update. The separate download client checks trusted final hosts, bounded response lengths and the exact SHA-256 manifest entry, streams to a partial file, verifies before launch and writes a pending marker. Startup notices distinguish success, stale and recent attempts. Development builds remain excluded from normal release discovery. RED: CS0246 ReleaseUpdateService and CS1061 ReleaseDiscovered. GREEN: RL5_RELEASE_CHECK_GREEN and RL5_RELEASE_UPDATE_GREEN; signed-in Full gate 76 checks, 0 errors, Hepsi geçti. Modern-tara 0.7.0 gate passed: three low-confidence HttpClient findings in tests only (fake handlers, no connection pools); no production findings. Context7 noLookup as prescribed. D149 baseline CI 47661260290 green; D149 installed commit 1ac5b9a and both MCP smokes green. D150 clean-HEAD installer, deploy, both installed smokes and CI follow this commit. Live release-to-release update evidence pending (Claude). Gitea issue #9 comment 303.
   - Self-review — cosmetics: the existing menu builder and existing Settings layout retained; update button uses existing primary button styling, visible only when a release is offered; screenshots and live review pending.
   - Self-review — usability: one click, progress/launch labels, disabled duplicate actions, explicit retry and startup result messages.

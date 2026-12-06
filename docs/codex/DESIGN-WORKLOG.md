@@ -386,6 +386,7 @@ Measured on the 73 stored sessions before this section: 654 steps, the most freq
 | PackageManager | Paket yöneticisi kuralları |
 | Context7 | Context7 kanıtı |
 | Delivery | Teslim kapısı |
+| Modern | Modern yapı taraması |
 | SourceEditSemantic | Kod düzenleme motoru (anlamsal) |
 | SourceEdit | Kod düzenleme motoru |
 | Notification | Masaüstü bildirim testleri |
