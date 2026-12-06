@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "verifiedAtUtc": "2026-12-06T13:00:00Z",
-  "scope": "D146: manual release on an existing tag",
+  "verifiedAtUtc": "2026-12-06T14:06:29Z",
+  "scope": "D148: release gates, version floor and release trim",
   "libraries": [],
-  "noLookup": "D146: PowerShell ternary and GitHub expressions already used in the repository; no lookup required by the card.",
+  "noLookup": "D148: gh release list/delete flags from gh help and PowerShell already used in the repository; no library API.",
   "vendorSources": []
 }

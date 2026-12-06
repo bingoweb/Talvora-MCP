@@ -44,13 +44,13 @@ jobs:
           REQUESTED_VERSION: ${{ inputs.version }}
           REQUESTED_DRY_RUN: ${{ inputs.dry_run }}
           REQUESTED_COMMIT: ${{ inputs.commit }}
-          DISPATCH_EVENT: ${{ github.event_name == 'workflow_dispatch' }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           $ErrorActionPreference = 'Stop'
           $commit = ''
           if ($env:GITHUB_EVENT_NAME -eq 'push') {
             $tag = $env:GITHUB_REF_NAME
-            if ($tag -cnotmatch '^v0\.0\.\d{1,5}\.\d{1,5}\z') {
+            if ($tag -cnotmatch '^v0\.0\.[0-9]{1,5}\.[0-9]{1,5}\z') {
               throw "Geçersiz sürüm etiketi: $tag"
             }
             $version = $tag.Substring(1)
@@ -65,15 +65,25 @@ jobs:
           else {
             throw 'Yayımlama için etiket veya elle başlatılan deneme gerekir.'
           }
-          if ($version -cnotmatch '^0\.0\.\d{1,5}\.\d{1,5}\z') {
+          if ($version -cnotmatch '^0\.0\.[0-9]{1,5}\.[0-9]{1,5}\z') {
             throw "Sürüm biçimi geçersiz: $version"
           }
           $tag = "v$version"
-          if ($tag -cnotmatch '^v0\.0\.\d{1,5}\.\d{1,5}\z') {
+          if ($tag -cnotmatch '^v0\.0\.[0-9]{1,5}\.[0-9]{1,5}\z') {
             throw "Sürüm etiketi geçersiz: $tag"
           }
           $dryRun = $env:GITHUB_EVENT_NAME -eq 'workflow_dispatch' -and
             $env:REQUESTED_DRY_RUN -eq 'true'
+          if (-not $dryRun) {
+            $published = @(& gh release list --limit 100 --json tagName,isDraft)
+            if ($LASTEXITCODE -ne 0) { throw 'Yayımlanmış sürümler okunamadı.' }
+            $newest = @(ConvertFrom-Json -InputObject ($published -join [Environment]::NewLine) |
+              Where-Object { -not $_.isDraft -and $_.tagName -cmatch '^v0\.0\.[0-9]{1,5}\.[0-9]{1,5}\z' } |
+              ForEach-Object { [version]$_.tagName.Substring(1) } | Sort-Object -Descending)
+            if ($newest.Count -gt 0 -and [version]$version -le $newest[0]) {
+              throw "Bu sürüm, yayımlanmış en yeni sürümden ($($newest[0])) yeni değil: $tag"
+            }
+          }
           # A real release comes from a tag push, or from a manual run on main for an earlier main commit that already carries the release tag.
           if ($env:GITHUB_EVENT_NAME -eq 'workflow_dispatch' -and -not $dryRun) {
             if ($env:GITHUB_REF -cne 'refs/heads/main') { throw 'Elle yayın yalnızca main üzerinden başlatılır.' }
@@ -81,7 +91,7 @@ jobs:
             & git fetch origin "+refs/tags/${tag}:refs/tags/${tag}" --no-tags
             if ($LASTEXITCODE -ne 0) { throw "Elle yayından önce $tag etiketi seçilen commit'e konup GitHub'a gönderilmeli." }
             $tagged = (& git rev-parse "refs/tags/$tag^{commit}").Trim()
-            if ($tagged -cne $commit) { throw "Bu sürüm etiketi başka bir commit'i gösteriyor: $tag" }
+            if ($tagged -cne $commit) { throw "Bu sürüm etiketi başka bir commit'i gösteriyor: $tag → $tagged (seçilen $commit)" }
           }
           $buildSha = $commit ? $commit : $env:GITHUB_SHA
           "version=$version" | Out-File -LiteralPath $env:GITHUB_OUTPUT -Append -Encoding utf8
@@ -129,6 +139,10 @@ jobs:
             throw "Sürüm notu yok: $notes"
           }
           Copy-Item -LiteralPath $notes -Destination "$env:RUNNER_TEMP/release-notes.md"
+
+      - name: Keep the release trim selector
+        shell: pwsh
+        run: Copy-Item -LiteralPath scripts/Select-ReleasesToTrim.ps1 -Destination "$env:RUNNER_TEMP/Select-ReleasesToTrim.ps1"
 
       - name: Check out the release commit
         if: steps.release.outputs.build_sha != github.sha
@@ -182,9 +196,37 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_VERSION: ${{ steps.release.outputs.version }}
+          BUILD_SHA: ${{ steps.release.outputs.build_sha }}
         run: |
           $ErrorActionPreference = 'Stop'
           $tag = "v$($env:RELEASE_VERSION)"
           $installer = "artifacts/installer/Talvora-Kurulum-$($env:RELEASE_VERSION).exe"
+          & git fetch origin "+refs/tags/${tag}:refs/tags/${tag}" --no-tags
+          if ($LASTEXITCODE -ne 0) { throw "$tag etiketi yayımdan hemen önce okunamadı." }
+          $tagged = (& git rev-parse "refs/tags/$tag^{commit}").Trim()
+          if ($tagged -cne $env:BUILD_SHA) { throw "Bu sürüm etiketi derlenen commit'i göstermiyor: $tag → $tagged (derlenen $($env:BUILD_SHA))" }
           & gh release create $tag $installer SHA256SUMS.txt --title "Talvora $($env:RELEASE_VERSION)" --notes-file "$env:RUNNER_TEMP/release-notes.md" --verify-tag --latest
           if ($LASTEXITCODE -ne 0) { throw 'GitHub sürümü yayımlanamadı.' }
+
+      - name: Keep the newest five releases
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DRY_RUN: ${{ steps.release.outputs.dry_run }}
+          RELEASE_TAG: ${{ steps.release.outputs.tag }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $dryRun = $env:DRY_RUN -eq 'true'
+          $raw = @(& gh release list --limit 100 --json tagName,isDraft)
+          if ($LASTEXITCODE -ne 0) { Write-Output '::warning::Sürüm listesi okunamadı; eski sürümler silinmedi.'; exit 0 }
+          $old = @(& "$env:RUNNER_TEMP/Select-ReleasesToTrim.ps1" -ReleasesJson ($raw -join [Environment]::NewLine) -Keep ($dryRun ? 4 : 5) -ProtectTag $env:RELEASE_TAG)
+          foreach ($tag in $old) {
+            if ($dryRun) { Write-Output "Yayında silinecek: $tag"; continue }
+            & gh release delete $tag --cleanup-tag --yes
+            if ($LASTEXITCODE -ne 0) {
+              Write-Output "::warning::Sürüm yayımlandı ama $tag silinemedi. Elle: gh release delete $tag --cleanup-tag --yes"
+              continue
+            }
+            Write-Output "Eski sürüm silindi: $tag"
+          }
+          exit 0

@@ -39,8 +39,8 @@ Assert-Pattern '(?s)permissions:\s*\n\s+contents:\s*write\s*\n\s+actions:\s*read
 Assert-Pattern 'concurrency:\s*\n\s+group: release-' 'Per-tag release concurrency is required.'
 Assert-Pattern 'runs-on:\s*windows-latest' 'The release must run on Windows.'
 Assert-Pattern 'fetch-depth:\s*0' 'Full checkout history is needed to verify main ancestry.'
-Assert-Pattern '\^v0\\\.0\\\.\\d\{1,5\}\\\.\\d\{1,5\}\\z' 'Tag-name validation must use ^v0\.0\.\d{1,5}\.\d{1,5}\z.'
-Assert-Pattern '\^0\\\.0\\\.\\d\{1,5\}\\\.\\d\{1,5\}\\z' 'The selected version must have 0.0.x.x format.'
+Assert-Pattern '\^v0\\\.0\\\.\[0-9\]\{1,5\}\\\.\[0-9\]\{1,5\}\\z' 'Tag-name validation must use ^v0\.0\.[0-9]{1,5}\.[0-9]{1,5}\z.'
+Assert-Pattern '\^0\\\.0\\\.\[0-9\]\{1,5\}\\\.\[0-9\]\{1,5\}\\z' 'The selected version must have 0.0.x.x format.'
 Assert-Pattern 'git\s+fetch\s+origin\s+main' 'The workflow must fetch main.'
 Assert-Pattern 'git\s+merge-base\s+--is-ancestor' 'The released commit must be an ancestor of origin/main.'
 Assert-Pattern 'origin/main' 'The ancestry check must be against origin/main.'
@@ -58,7 +58,6 @@ Assert-Pattern '--title' 'The release must name the version.'
 Assert-Pattern '--notes-file' 'The release must use committed release notes.'
 Assert-Pattern '--latest' 'The release must be marked latest.'
 Assert-Pattern 'if:\s+steps\.release\.outputs\.dry_run\s*!=\s*''true''' 'Real publishing must be skipped in dry runs.'
-Assert-Pattern 'github\.event_name.*workflow_dispatch' 'Manual dispatch must have an explicit dry-run safety gate.'
 
 Assert-Pattern '--verify-tag' 'Publishing must verify the existing tag.'
 Assert-Pattern '--notes-file\s+"\$env:RUNNER_TEMP/release-notes\.md"' 'Publishing must use the preserved notes.'
@@ -77,6 +76,32 @@ Assert-Pattern 'Copy-Item[^\n]*\$notes[^\n]*RUNNER_TEMP/release-notes\.md' 'Note
 Assert-Pattern 'group:\s+release-\$\{\{\s*inputs\.version\s*&&\s*format\(''v\{0\}'',\s*inputs\.version\)\s*\|\|\s*github\.ref_name\s*\}\}' 'Manual and tag runs must share the version concurrency group.'
 if ([regex]::Matches($release, '\\z''').Count -lt 4) { throw 'RL4: validation patterns must end with \z.' }
 if ($release -cmatch '--target') { throw 'RL4: the workflow must never create a tag (no --target).' }
+
+Assert-Pattern 'if \(\$env:GITHUB_EVENT_NAME -eq ''workflow_dispatch'' -and -not \$dryRun\) \{' 'A real dispatch must run the main, commit and tag checks.'
+Assert-Pattern '\$dryRun = \$env:GITHUB_EVENT_NAME -eq ''workflow_dispatch'' -and\n\s+\$env:REQUESTED_DRY_RUN -eq ''true''' 'Only a manual run can be a dry run.'
+Assert-Pattern 'name: Publish GitHub release\n\s+if:\s+steps\.release\.outputs\.dry_run\s*!=\s*''true''' 'Publishing must be skipped in dry runs.'
+Assert-Pattern '\[version\]\$version -le \$newest\[0\]' 'A version not above the newest release must be refused.'
+Assert-Pattern 'yeni değil: ' 'The refusal must be Turkish.'
+Assert-Pattern '\$tagged -cne \$env:BUILD_SHA' 'Publishing must recheck the tag against the build.'
+Assert-Pattern '(?s)name: Keep the release trim selector.*name: Check out the release commit' 'The selector must be kept before the old commit is checked out.'
+Assert-Pattern '(?s)name: Publish GitHub release.*name: Keep the newest five releases' 'Trimming must follow publishing.'
+Assert-Pattern '-Keep \(\$dryRun \? 4 : 5\) -ProtectTag \$env:RELEASE_TAG' 'Trimming must keep five and protect the new tag.'
+Assert-Pattern 'gh release delete \$tag --cleanup-tag --yes' 'An older release goes with its tag.'
+Assert-Pattern '::warning::Sürüm yayımlandı ama ' 'A failed deletion must only warn.'
+if ($release -cmatch 'DISPATCH_EVENT') { throw 'RL4: the unused DISPATCH_EVENT must go.' }
+if ($release -cmatch '\\d') { throw 'RL4: version digits must be [0-9].' }
+
+$selector = Join-Path $root 'scripts/Select-ReleasesToTrim.ps1'
+function Get-Trim([string] $Json, [int] $Keep, [string] $Protect) { (@(& $selector -ReleasesJson $Json -Keep $Keep -ProtectTag $Protect)) -join ',' }
+if ((Get-Trim '[{"tagName":"v0.0.9.9","isDraft":false},{"tagName":"v0.0.2.1","isDraft":false},{"tagName":"v0.0.10.0","isDraft":false},{"tagName":"v0.0.11.0","isDraft":true},{"tagName":"v0.0.3.0-rc1","isDraft":false},{"tagName":"nightly","isDraft":false}]' 2 'v0.0.10.0') -cne 'v0.0.2.1') {
+    throw 'RL4: trim must keep the newest by version and skip drafts and other tags.'
+}
+if ((Get-Trim '[{"tagName":"v0.0.2.1","isDraft":false},{"tagName":"v0.0.2.0","isDraft":false}]' 1 'v0.0.2.0') -cne '') {
+    throw 'RL4: the protected tag must never be selected.'
+}
+if ((Get-Trim '[]' 5 'v0.0.2.1') -cne '') {
+    throw 'RL4: an empty list must select nothing.'
+}
 
 $pinPattern = '^(?<action>[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)*)@[0-9a-f]{40} # v\d+\.\d+\.\d+$'
 $knownPins = @{}

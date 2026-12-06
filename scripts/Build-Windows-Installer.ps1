@@ -5,7 +5,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
-if ($ReleaseVersion -ne '' -and $ReleaseVersion -cnotmatch '^0\.0\.\d{1,5}\.\d{1,5}$') {
+if ($ReleaseVersion -ne '' -and $ReleaseVersion -cnotmatch '^0\.0\.[0-9]{1,5}\.[0-9]{1,5}\z') {
     throw "ReleaseVersion must be 0.0.x.x."
 }
 Add-Type -AssemblyName System.IO.Compression.FileSystem
