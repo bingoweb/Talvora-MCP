@@ -60,7 +60,7 @@ internal static partial class Program
                 _ => ValueTask.FromResult(Failure(new
                 {
                     success = false,
-                    standardError = "TALVORA_DELIVERY_GATE_BLOCKED",
+                    standardError = "TALVORA_DELIVERY_GATE_BLOCKED: Context7 evidence is missing in HEAD: .context7/verification.json",
                 })),
                 new(WorklogFailureKind.DeliveryGate,
                     "Teslim kontrolü eksik kanıt nedeniyle gönderimi durdurdu.",

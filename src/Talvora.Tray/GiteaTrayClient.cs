@@ -278,7 +278,7 @@ internal static class GiteaTrayClient
                 $"Targeted Gitea repair did not restore readiness. Strategy={diagnosis.Strategy}; tunnel-only failure, chain restart skipped.",
                 targetedFailure);
             throw new GiteaTunnelOnlyFailureException(
-                "Gitea çalışıyor, ancak ChatGPT'ye açılan güvenli tüneli kurulamadı. Gitea yeniden başlatılmadı; tünel birkaç dakika sonra yeniden denenecek.",
+                "Gitea çalışıyor, ancak ChatGPT'ye açılan güvenli tünel kurulamadı. Gitea yeniden başlatılmadı; tünel birkaç dakika sonra yeniden denenecek.",
                 targetedFailure);
         }
 

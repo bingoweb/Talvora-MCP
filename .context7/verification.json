@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "verifiedAtUtc": "2026-12-06T17:52:37Z",
-  "scope": "D143",
+  "verifiedAtUtc": "2026-12-06T18:25:35Z",
+  "scope": "D141",
   "libraries": [],
-  "noLookup": "D143: BCL only; reuses D139 staging, ownership verification and cleanup APIs.",
+  "noLookup": "D141: repository-internal classification and worklog code; no new library API.",
   "vendorSources": []
 }

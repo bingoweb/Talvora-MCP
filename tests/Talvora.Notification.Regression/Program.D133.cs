@@ -83,7 +83,7 @@ internal static partial class Program
                     WorkingDirectory = workspace, UseShellExecute = false, CreateNoWindow = true,
                 };
                 foreach (var arg in new string[] { "-NoProfile", "-Command",
-                    $"Start-Sleep -Seconds 2; Copy-Item -LiteralPath '{samplePath.Replace("'", "''")}' -Destination '{logPath.Replace("'", "''")}'" })
+                    $"Start-Sleep -Seconds 2; Copy-Item -LiteralPath '{samplePath.Replace("'", "''")}' -Destination '{logPath.Replace("'", "''")}'; (Get-Item -LiteralPath '{logPath.Replace("'", "''")}').LastWriteTimeUtc = [DateTime]::UtcNow" })
                     startInfo.ArgumentList.Add(arg);
                 string[] argv = equalsForm
                     ? ["--repo-dir", workspace, "--commit", "d5f1c1d",

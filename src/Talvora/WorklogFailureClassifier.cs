@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.Json;
+using ModelContextProtocol;
 using ModelContextProtocol.Protocol;
 using Talvora.Shared;
 using Talvora.SourceEditing;
@@ -31,6 +32,9 @@ internal static class WorklogFailureClassifier
         WorklogFailureKind.DeliveryGate,
         "Teslim kontrolü eksik kanıt nedeniyle gönderimi durdurdu.",
         "Kanıt dosyaları güncellenince tekrar denenebilir.");
+    private static readonly WorklogOutcome DeliveryBlocked = new(
+        WorklogFailureKind.DeliveryGate,
+        "Teslim kontrolü gönderimi durdurdu; ayrıntılar teknik kayıtta.", null);
     private static readonly WorklogOutcome ProtectedSecret = new(
         WorklogFailureKind.AccessDenied,
         "Bu konum gizli anahtarlara ayrılmış; Talvora burayı okumaz ve değiştirmez. Hiçbir şeye dokunulmadı.",
@@ -74,8 +78,11 @@ internal static class WorklogFailureClassifier
                 return TestFailure;
             }
 
-            if (ContainsText(json, "TALVORA_DELIVERY_GATE_BLOCKED") ||
-                ContainsText(json, "WorkContract:"))
+            if (ContainsText(json, "TALVORA_DELIVERY_GATE_BLOCKED"))
+            {
+                return ContainsText(json, "evidence") ? DeliveryFailure : DeliveryBlocked;
+            }
+            if (ContainsText(json, "WorkContract:"))
             {
                 return DeliveryFailure;
             }
@@ -100,6 +107,8 @@ internal static class WorklogFailureClassifier
         var reason = exception is AggregateException { InnerException: { } inner } ? inner : exception;
         return reason switch
         {
+            McpException e when e.Message.StartsWith("TALVORA_DELIVERY_GATE_BLOCKED", StringComparison.Ordinal) =>
+                e.Message.Contains("evidence", StringComparison.Ordinal) ? DeliveryFailure : DeliveryBlocked,
             UnauthorizedAccessException e when e.Message.StartsWith(
                 "Bu konum gizli anahtarlar için ayrılmıştır", StringComparison.Ordinal) =>
                 ProtectedSecret,

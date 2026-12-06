@@ -339,6 +339,9 @@ internal static partial class WorklogFollower
     {
         using var watch = CancellationTokenSource.CreateLinkedTokenSource(token);
         var process = waitForExit(watch.Token);
+        async Task<string> ReadCurrentTailAsync(string path) =>
+            kind == JobKind.Ci && File.GetLastWriteTimeUtc(path) < started.UtcDateTime
+                ? "" : await ReadTailAsync(path, token);
         try
         {
             var observed = "";
@@ -348,16 +351,17 @@ internal static partial class WorklogFollower
                 if (DateTimeOffset.UtcNow - started >= limit)
                 {
                     if (kind != JobKind.Ci)
-                        return new Outcome(false, "İzleme süresi doldu", Duration(started), null, true);
-                    if (logPath is not null) observed = await ReadTailAsync(logPath, token);
+                        return new Outcome(false, "İzleme süresi doldu", Duration(started),
+                            string.Create(CultureInfo.InvariantCulture, $"İş {ProcessLimit.TotalHours:0} saatlik izleme süresinde bitmedi; arka planda sürüyor olabilir."), true);
+                    if (logPath is not null) observed = await ReadCurrentTailAsync(logPath);
                     return FinishProcess(kind, observed, null, started);
                 }
-                if (logPath is not null) observed = await ReadTailAsync(logPath, token);
+                if (logPath is not null) observed = await ReadCurrentTailAsync(logPath);
                 onProgress(LiveFact(kind, observed, started));
                 await Task.WhenAny(process, Task.Delay(interval, token));
             }
             // The last completed line may have been written during process shutdown.
-            if (logPath is not null) observed = await ReadTailAsync(logPath, token);
+            if (logPath is not null) observed = await ReadCurrentTailAsync(logPath);
             return FinishProcess(kind, observed, await process, started);
         }
         finally

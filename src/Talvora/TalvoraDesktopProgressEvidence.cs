@@ -128,7 +128,7 @@ internal sealed partial class TalvoraDesktopProgressNotifier
             if (succeeded)
                 resultSummary = "Sonuç: " + (resultFact ??
                     "tamamlandı · " + WorklogSubject.FormatDuration(elapsed));
-            else if (toolName is "run_powershell" or "user_run")
+            else if (toolName is "run_powershell" or "user_run" or "run_process")
             {
                 var errorLine = SelectFailedCommandErrorLine(FactText(json, "standardError"));
                 if (errorLine is not null)
