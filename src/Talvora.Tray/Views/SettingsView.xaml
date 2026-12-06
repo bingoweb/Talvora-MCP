@@ -160,8 +160,14 @@
                         <StackPanel Grid.Column="1">
                             <TextBlock x:Name="NewVersionTextBlock" Text="{Binding NewVersionText}" Style="{StaticResource Tv.Type.Body}"
                                        TextWrapping="Wrap" Margin="0,0,0,8" />
+                            <ui:Button x:Name="UpdateNowButton" Appearance="Primary" HorizontalAlignment="Left"
+                                       Margin="0,0,0,8" Content="{Binding UpdateButtonText}" IsEnabled="{Binding CanUpdate}"
+                                       Click="UpdateNowButton_Click" AutomationProperties.Name="Şimdi güncelle" />
                             <ui:Anchor x:Name="ReleaseNotesLink" Content="Sürüm notlarını aç" NavigateUri="{Binding NewVersionHtmlUrl}"
                                        AutomationProperties.Name="Sürüm notlarını aç" />
+                            <TextBlock Text="{Binding UpdateOutcomeText}" Style="{StaticResource Tv.Type.Body}"
+                                       TextWrapping="Wrap" Margin="0,8,0,0"
+                                       Visibility="{Binding HasUpdateOutcome, Converter={StaticResource SettingsBool}}" />
                         </StackPanel>
                     </Grid>
                     <Grid Margin="0,0,0,16">

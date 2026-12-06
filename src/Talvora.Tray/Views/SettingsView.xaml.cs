@@ -96,4 +96,6 @@ internal sealed partial class SettingsView : System.Windows.Controls.UserControl
         await SettingsPreferencesStore.SetAsync(next);
         Model.Preferences = next;
     }
+
+    private async void UpdateNowButton_Click(object sender, RoutedEventArgs e) => await Model.UpdateNowAsync();
 }

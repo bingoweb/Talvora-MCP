@@ -17,6 +17,7 @@ internal sealed partial class TrayApplicationContext : ApplicationContext
     private readonly NotifyIcon _notifyIcon;
     private readonly ContextMenuStrip _menu;
     private readonly ToolStripMenuItem _statusItem;
+    private readonly ToolStripMenuItem _updateMenuItem;
 
     private readonly ToolStripMenuItem _talvoraStatusItem;
     private readonly ToolStripMenuItem _reconnectItem;
@@ -132,6 +133,16 @@ internal sealed partial class TrayApplicationContext : ApplicationContext
         exitItem.Click += (_, _) => ExitTray();
 
         _menu = BuildUi7Menu(openControlCenterItem, _statusItem, refreshItem, exitItem);
+        _updateMenuItem = new ToolStripMenuItem { Visible = false, Enabled = false };
+        _updateMenuItem.Click += async (_, _) =>
+        {
+            if (ReleaseCheckService.Instance.Current is not { } release)
+                return;
+            var outcome = await ReleaseUpdateService.Instance.InstallAsync(release.Version, _lifetimeCts.Token);
+            if (outcome is not null)
+                ShowNotification(outcome, "", ToolTipIcon.Warning);
+        };
+        _menu.Items.Insert(1, _updateMenuItem);
 
         _notifyIcon = new NotifyIcon
         {
@@ -150,6 +161,13 @@ internal sealed partial class TrayApplicationContext : ApplicationContext
         };
 
         UpdateAggregateTrayState();
+
+        ReleaseCheckService.Instance.PropertyChanged += OnReleaseCheckChanged;
+        ReleaseCheckService.Instance.ReleaseDiscovered += OnReleaseDiscovered;
+        ReleaseUpdateService.Instance.PropertyChanged += OnReleaseUpdateChanged;
+        RefreshReleaseUpdateMenu();
+        if (ReleaseUpdateService.Instance.ReadStartupNotice(ReleaseCheckService.RunningVersion) is { } notice)
+            ShowNotification(notice.Title, notice.Text, notice.Icon);
 
         // Redraw the tray mark when the taskbar theme, high contrast or the tray icon size changes.
         _iconAppearanceTimer = new System.Windows.Forms.Timer
@@ -1473,6 +1491,35 @@ internal sealed partial class TrayApplicationContext : ApplicationContext
         return menu;
     }
 
+    private void OnReleaseCheckChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(ReleaseCheckService.Current))
+            RefreshReleaseUpdateMenu();
+    }
+
+    private void OnReleaseUpdateChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is nameof(ReleaseUpdateService.IsBusy) or nameof(ReleaseUpdateService.Launched))
+            RefreshReleaseUpdateMenu();
+    }
+
+    private void RefreshReleaseUpdateMenu()
+    {
+        if (_disposed)
+            return;
+        var release = ReleaseCheckService.Instance.Current;
+        var update = ReleaseUpdateService.Instance;
+        _updateMenuItem.Visible = release is not null;
+        _updateMenuItem.Enabled = release is not null && !update.IsBusy && !update.Launched;
+        if (release is not null)
+            _updateMenuItem.Text = $"Talvora {release.Version} sürümüne güncelle";
+    }
+
+    private void OnReleaseDiscovered(ReleaseCheckService.AvailableRelease release) =>
+        ShowNotification($"Talvora {release.Version} hazır",
+            "Tepsi menüsünden ya da Kontrol Merkezi'nden tek tıkla kurabilirsin; geçiş sırasında Talvora birkaç saniye yanıt vermez.",
+            ToolTipIcon.Info);
+
     internal static string BuildUi7Tooltip(string statusSentence)
     {
         var text = "Talvora Kontrol Merkezi — " + statusSentence;
@@ -1745,6 +1792,9 @@ internal sealed partial class TrayApplicationContext : ApplicationContext
         if (disposing && !_disposed)
         {
             _disposed = true;
+            ReleaseCheckService.Instance.PropertyChanged -= OnReleaseCheckChanged;
+            ReleaseCheckService.Instance.ReleaseDiscovered -= OnReleaseDiscovered;
+            ReleaseUpdateService.Instance.PropertyChanged -= OnReleaseUpdateChanged;
             _lifetimeCts.Cancel();
             _talvoraTimer.Stop();
             _giteaTimer.Stop();

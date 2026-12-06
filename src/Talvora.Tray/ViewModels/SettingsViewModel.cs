@@ -24,12 +24,18 @@ internal sealed class SettingsViewModel : ObservableObject
     private bool _allComplete;
     private SettingsPreferences _preferences = SettingsPreferences.Default;
     private readonly ReleaseCheckService _releaseCheck = ReleaseCheckService.Instance;
+    private readonly ReleaseUpdateService _releaseUpdate = ReleaseUpdateService.Instance;
+    private string _updateOutcomeText = string.Empty;
 
     public SettingsViewModel()
     {
         UpdateSetup(false, new ControlCenterSetupState(false, true, true, 0, [], "", ""));
         PropertyChangedEventManager.AddHandler(
             _releaseCheck, OnReleaseCheckChanged, nameof(ReleaseCheckService.Current));
+        PropertyChangedEventManager.AddHandler(
+            _releaseUpdate, OnReleaseUpdateChanged, nameof(ReleaseUpdateService.IsBusy));
+        PropertyChangedEventManager.AddHandler(
+            _releaseUpdate, OnReleaseUpdateChanged, nameof(ReleaseUpdateService.Launched));
     }
 
     public bool HasNewVersion => _releaseCheck.Current is not null;
@@ -40,11 +46,40 @@ internal sealed class SettingsViewModel : ObservableObject
         ReleaseCheckService.IsApprovedReleaseUrl(release.HtmlUrl)
             ? new Uri(release.HtmlUrl, UriKind.Absolute) : null;
 
+    public string UpdateButtonText => _releaseUpdate.Launched ? "Kurulum başlıyor…"
+        : _releaseUpdate.IsBusy ? "İndiriliyor…" : "Şimdi güncelle";
+    public bool CanUpdate => HasNewVersion && !_releaseUpdate.IsBusy && !_releaseUpdate.Launched;
+    public string UpdateOutcomeText
+    {
+        get => _updateOutcomeText;
+        private set
+        {
+            if (SetProperty(ref _updateOutcomeText, value))
+                OnPropertyChanged(nameof(HasUpdateOutcome));
+        }
+    }
+    public bool HasUpdateOutcome => UpdateOutcomeText.Length > 0;
+
+    internal async Task UpdateNowAsync()
+    {
+        if (!CanUpdate || _releaseCheck.Current is not { } release)
+            return;
+        UpdateOutcomeText = string.Empty;
+        UpdateOutcomeText = await _releaseUpdate.InstallAsync(release.Version, CancellationToken.None) ?? string.Empty;
+    }
+
     private void OnReleaseCheckChanged(object? sender, PropertyChangedEventArgs e)
     {
         OnPropertyChanged(nameof(HasNewVersion));
         OnPropertyChanged(nameof(NewVersionText));
         OnPropertyChanged(nameof(NewVersionHtmlUrl));
+        OnPropertyChanged(nameof(CanUpdate));
+    }
+
+    private void OnReleaseUpdateChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        OnPropertyChanged(nameof(UpdateButtonText));
+        OnPropertyChanged(nameof(CanUpdate));
     }
 
     public IReadOnlyList<SettingsSetupStep> Steps

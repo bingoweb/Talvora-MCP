@@ -34,7 +34,7 @@ Legend: `[ ]` todo · `[x]` done · `[~]` done but waiting for user evidence · 
 
 - [~] D148 — the release test pins its real-run gates, refuses an old version, and GitHub keeps the newest five releases (audit 73); release pending (Claude): the trim step's log at the next real release, and five releases on GitHub.
 - [~] D149 — a development build names the release it stands on (user decision 2026-12-06); visual pending (Claude): the Settings "Sürüm" row and the Control Center footer on the installed build.
-- [ ] D150 — a release build offers a new release and installs it with one click (user decision 2026-12-06)
+- [~] D150 — a release build offers a new release and installs it with one click (user decision 2026-12-06); live pending (Claude): the next release offered and installed through "Şimdi güncelle" on a release build.
 - [ ] D147 — web requests carry Talvora's User-Agent (audit 72)
 - [ ] D140 — git keeps a repository's own `core.excludesFile` above the user's global one (audit 71)
 - [ ] D139 — the PowerShell 7 that Talvora installed is removed safely and carries the pinned version (audit 71)
@@ -80,6 +80,12 @@ Legend: `[ ]` todo · `[x]` done · `[~]` done but waiting for user evidence · 
 (The agent adds one line per observation outside the current card: `file:line — what was seen`. Do not fix them.)
 
 ## Log
+
+- 2026-12-06 — D150 (ChatGPT): release discovery persists NotifiedVersion and emits a single discovery event; the tray notification, tray menu and Settings button offer the user-initiated update. The separate download client checks trusted final hosts, bounded response lengths and the exact SHA-256 manifest entry, streams to a partial file, verifies before launch and writes a pending marker. Startup notices distinguish success, stale and recent attempts. Development builds remain excluded from normal release discovery. RED: CS0246 ReleaseUpdateService and CS1061 ReleaseDiscovered. GREEN: RL5_RELEASE_CHECK_GREEN and RL5_RELEASE_UPDATE_GREEN; signed-in Full gate 76 checks, 0 errors, Hepsi geçti. Modern-tara 0.7.0 gate passed: three low-confidence HttpClient findings in tests only (fake handlers, no connection pools); no production findings. Context7 noLookup as prescribed. D149 baseline CI 47661260290 green; D149 installed commit 1ac5b9a and both MCP smokes green. D150 clean-HEAD installer, deploy, both installed smokes and CI follow this commit. Live release-to-release update evidence pending (Claude). Gitea issue #9 comment 303.
+  - Self-review — cosmetics: the existing menu builder and existing Settings layout retained; update button uses existing primary button styling, visible only when a release is offered; screenshots and live review pending.
+  - Self-review — usability: one click, progress/launch labels, disabled duplicate actions, explicit retry and startup result messages.
+  - Self-review — Turkish: exact prescribed notification and outcome strings.
+  - Self-review — correctness and security: user click required; trusted HTTPS URLs, bounded downloads, exact manifest entry, hash validation, cleanup and cancellation tested; no real release installed in the regression.
 
 - 2026-12-06 — D149 (ChatGPT): development installer builds embed base release, commits since release and UTC source date; BuildIdentity provides the prescribed Turkish display in Settings, Control Center footer and setup. Release version, informational version and dirty suffix unchanged; no new git calls on release builds. Red first: ReleaseVersionRegression missing three metadata items; Notification build CS0246 BuildIdentity. GREEN: RELEASE_VERSION_GREEN; Notification PASS in signed-in Full gate (76 checks, 0 errors, Hepsi geçti.); modern-tara 0.7.0 zero findings. PowerShell 7.6 converts ISO JSON dates to DateTime by default, so the test helper uses -DateKind String (installed parameter verified) to assert the exact string. Context7 noLookup per card. D148 CI 47659441467 green (5m13s). Clean-HEAD installer, deployment, both smokes and CI follow this commit; Settings row and footer visual evidence pending (Claude). Gitea issue #9 comment 302.
   - Self-review — cosmetics: existing layouts unchanged; new text follows the card.

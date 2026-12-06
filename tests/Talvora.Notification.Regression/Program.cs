@@ -130,6 +130,7 @@ internal static partial class Program
         if (Environment.GetCommandLineArgs().Contains("--rl5-only", StringComparer.Ordinal))
         {
             await AssertRl5ReleaseCheckAsync();
+            await AssertRl5ReleaseUpdateAsync();
             return 0;
         }
         if (Environment.GetCommandLineArgs().Contains("--wl6-only", StringComparer.Ordinal))
@@ -223,6 +224,7 @@ internal static partial class Program
         await AssertD133CiBekleFollowedAsync();
         await AssertD82CompactDeployAsync();
         await AssertRl5ReleaseCheckAsync();
+        await AssertRl5ReleaseUpdateAsync();
         await AssertN8NotificationsInChildAsync();
         await AssertN10ChangesAsync();
         await AssertWl1StepDurationAsync();

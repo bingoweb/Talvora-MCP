@@ -11,11 +11,11 @@ using Talvora.Shared;
 
 namespace Talvora.Tray;
 
-/// <summary>RL5: read-only, once-a-day release discovery; no downloads or installation.</summary>
+/// <summary>RL5: once-a-day release discovery; installing is ReleaseUpdateService's, on the user's click.</summary>
 internal sealed class ReleaseCheckService : INotifyPropertyChanged, IDisposable
 {
     internal sealed record AvailableRelease(
-        string Version, string HtmlUrl, DateTimeOffset CheckedAtUtc);
+        string Version, string HtmlUrl, DateTimeOffset CheckedAtUtc, string? NotifiedVersion = null);
 
     private const string LatestReleaseUrl =
         "https://api.github.com/repos/bingoweb/Talvora-MCP/releases/latest";
@@ -59,6 +59,8 @@ internal sealed class ReleaseCheckService : INotifyPropertyChanged, IDisposable
     }
 
     internal static ReleaseCheckService Instance => Default.Value;
+    internal static string RunningVersion => (typeof(ReleaseCheckService).Assembly
+        .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "").Split('+')[0];
 
     private readonly HttpClient _client;
     private readonly string _cachePath;
@@ -104,6 +106,7 @@ internal sealed class ReleaseCheckService : INotifyPropertyChanged, IDisposable
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;
+    internal event Action<AvailableRelease>? ReleaseDiscovered;
     internal AvailableRelease? Current => _current;
 
     private static bool TryReadTag(string tag, out Version? version)
@@ -129,12 +132,14 @@ internal sealed class ReleaseCheckService : INotifyPropertyChanged, IDisposable
         return TryReadTag(tag, out var incoming) && incoming > _installedVersion;
     }
 
-    private void SetCurrent(AvailableRelease? updated)
+    private void SetCurrent(AvailableRelease? updated, bool discovered = false)
     {
         void Publish()
         {
             _current = updated;
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Current)));
+            if (discovered && updated is not null)
+                ReleaseDiscovered?.Invoke(updated);
         }
         var dispatcher = System.Windows.Application.Current?.Dispatcher;
         if (dispatcher is not null && !dispatcher.HasShutdownStarted &&
@@ -172,14 +177,20 @@ internal sealed class ReleaseCheckService : INotifyPropertyChanged, IDisposable
             var latestTag = tag.GetString();
             var link = htmlUrl.GetString();
             AvailableRelease? updated = null;
+            var discovered = false;
             if (ValidNewer(latestTag, link))
-                updated = new AvailableRelease(latestTag![1..], link!, DateTimeOffset.UtcNow);
-            SetCurrent(updated);
+            {
+                updated = new AvailableRelease(latestTag![1..], link!, DateTimeOffset.UtcNow, _current?.NotifiedVersion);
+                discovered = updated.NotifiedVersion != updated.Version;
+                if (discovered)
+                    updated = updated with { NotifiedVersion = updated.Version };
+            }
             if (updated is not null)
                 await JsonFileStore.WriteAsync(
                     _cachePath, updated, CacheOptions, createBackup: false, cancellationToken);
             else if (File.Exists(_cachePath))
                 File.Delete(_cachePath);
+            SetCurrent(updated, discovered);
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or
                                    IOException or UnauthorizedAccessException or JsonException or

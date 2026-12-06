@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "verifiedAtUtc": "2026-12-06T14:24:02Z",
-  "scope": "D149: development build identity",
+  "verifiedAtUtc": "2026-12-06T14:55:05Z",
+  "scope": "D150: one-click release update",
   "libraries": [],
-  "noLookup": "D149: AssemblyMetadata items, AssemblyMetadataAttribute and git describe used as documented; no new library API.",
+  "noLookup": "D150: BCL HttpClient, SHA256, TimeProvider and Process APIs already used in the repository; no new library API.",
   "vendorSources": []
 }
