@@ -23,6 +23,7 @@ internal static partial class SourceEditRegressionRunner
             ("d89-proportionate-guard", D89ProportionateGuardAsync),
             ("d90-agent-brief", D90AgentBriefAsync),
             ("d126-user-global-excludes", D126UserGlobalExcludesAsync),
+            ("d140-git-repository-excludes", D140GitRepositoryExcludesAsync),
             ("receipt-real-line-counts", RunReceiptCountsAsync),
             ("ownership-preservation", RunOwnershipContractsAsync),
             ("git-work-contract", RunWorkContractAsync),

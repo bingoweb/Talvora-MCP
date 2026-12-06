@@ -784,10 +784,13 @@ public static class GitTools
             result = await ProcessRunner.RunAsync(
                 git,
                 workingDirectory,
-                GitUserExcludes.AddArgument(
+                await GitUserExcludes.ArgumentsForAsync(
+                    git,
+                    workingDirectory,
                     requestedArguments,
                     await GitUserExcludes.ResolveForSignedInUserAsync(
-                        git, cancellationToken).ConfigureAwait(false)),
+                        git, cancellationToken).ConfigureAwait(false),
+                    cancellationToken).ConfigureAwait(false),
                 environment,
                 timeoutSeconds,
                 cancellationToken).ConfigureAwait(false);
@@ -1022,10 +1025,13 @@ public static class GitTools
         return await ProcessRunner.RunAsync(
             git,
             workingDirectory,
-            GitUserExcludes.AddArgument(
+            await GitUserExcludes.ArgumentsForAsync(
+                git,
+                workingDirectory,
                 requestedArguments,
                 await GitUserExcludes.ResolveForSignedInUserAsync(
-                    git, cancellationToken).ConfigureAwait(false)),
+                    git, cancellationToken).ConfigureAwait(false),
+                cancellationToken).ConfigureAwait(false),
             environment: null,
             timeoutSeconds: 30,
             cancellationToken).ConfigureAwait(false);

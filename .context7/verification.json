@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "verifiedAtUtc": "2026-12-06T15:44:43Z",
-  "scope": "D151: manual release check",
+  "verifiedAtUtc": "2026-12-06T16:45:53Z",
+  "scope": "D140",
   "libraries": [],
-  "noLookup": "D151: BCL and repository APIs already in use; no new library API.",
+  "noLookup": "D140: git config scopes, git config get and --includes measured with git 2.56.1; no new library API.",
   "vendorSources": []
 }
