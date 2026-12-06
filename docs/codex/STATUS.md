@@ -37,8 +37,8 @@ Legend: `[ ]` todo · `[x]` done · `[~]` done but waiting for user evidence · 
 - [~] D150 — a release build offers a new release and installs it with one click (user decision 2026-12-06); live pending (Claude): the next release offered and installed through "Şimdi güncelle" on a release build.
 - [x] D147 — web requests carry Talvora's User-Agent (audit 72)
 - [~] D151 — "Güncellemeleri denetle" beside "Yenile" checks now and says what it found (user decision 2026-12-06); visual check pending (Claude): Overview's "Güncellemeleri denetle" in both themes, its result line after a click, and the tray item's balloon on the installed build.
-- [~] D140 — git keeps a repository's own `core.excludesFile` above the user's global one (audit 71); live pending: clean-HEAD deployment, both installed smokes and CI.
-- [ ] D139 — the PowerShell 7 that Talvora installed is removed safely and carries the pinned version (audit 71)
+- [x] D140 — git keeps a repository's own `core.excludesFile` above the user's global one (audit 71)
+- [~] D139 — the PowerShell 7 that Talvora installed is removed safely and carries the pinned version (audit 71); live pending: clean-HEAD deployment, both installed smokes and CI.
 - [ ] D143 — the PowerShell 7 that Talvora installed moves up with Talvora's pin (user decision 2026-11-27)
 - [ ] D141 — the worklog tells the real reason in four more places (audit 71; user decision 2026-11-27)
 - [ ] D142 — tests pin what D111, D115, D125 and D133 added (audit 71)
@@ -83,6 +83,12 @@ Legend: `[ ]` todo · `[x]` done · `[~]` done but waiting for user evidence · 
 - `src/Talvora.Shared/TalvoraHttp.cs:8` — user decision 2026-12-06 supersedes D147: default web requests and downloads must identify as the latest stable Chrome, not Talvora, with automatic User-Agent switching and retry on failed downloads. New priority follow-up card requested; dynamic official Chrome version source, offline fallback, bounded compatibility retries, protocol-specific identities and regression coverage need a design. Preserve authentication, rate limits, cancellation and download integrity. Official sources and details in Gitea issue #9 comment 305.
 
 ## Log
+
+- 2026-12-06 — D139 (ChatGPT): parse the pinned PowerShell ZIP metadata and stage/extract asynchronously with the pinned marker version. The verified install core validates the hash before extraction and records PATH ownership atomically; broadcast failures no longer undo successful registry changes. Uninstall verifies ownership and renames before deletion, deferring locked folders to reboot. RED: CS0117 ParsePowerShellPin missing. GREEN: NATIVE_INSTALLER_SOURCE_GREEN including wrong hash, invalid MSI URL/marker, PATH results, open-handle and running-exe fixtures, and RL3 plan. modern-tara 0.7.1: zero findings. Signed-in Full gate: 76 checks, 0 errors, Hepsi geçti. Context7 noLookup per card. D140 CI 47675582122 green and installed 61fd694, both MCP smokes green. D139 clean-HEAD installer, deployment, smokes and CI follow this commit. No real PowerShell uninstall or ZIP download performed in tests. Gitea issue #9 comment 308.
+  - Self-review — cosmetics: only specified ellipsis correction.
+  - Self-review — usability: existing installation kept when ownership cannot be verified; locked folders deferred safely.
+  - Self-review — Turkish: specified progress wording and error strings preserved.
+  - Self-review — correctness and security: verified ZIP digest, marker version and PATH ownership preserved; temp fixtures only.
 
 - 2026-12-06 — D140 (ChatGPT): repository-local and worktree core.excludesFile settings take precedence over the signed-in user's global ignore file. Explicit caller settings are preserved; Git config includes are followed. Per-directory cache: 60 s, capped at 256 entries, only exit 0/1 cached. RED: CS0117 ReadExcludesSettingAsync and ArgumentsForAsync missing. GREEN: D140_GIT_REPOSITORY_EXCLUDES_GREEN, PASS d140-git-repository-excludes and d126-user-global-excludes; signed-in SourceEdit core green. Existing OS-dependent fixtures skipped (8.3 names, LocalSystem and symlink privileges); no new skips. Modern-tara 0.7.1: zero findings. Signed-in Full gate: 76 checks, 0 errors, Hepsi geçti. Context7 noLookup per card. Baseline and D151 CI run 47669366970 green; D151 installed commit 96869d8 and both installed smokes green. D140 clean-HEAD deployment, both installed smokes and CI follow this commit. Gitea issue #9 comment 307.
   - Self-review — cosmetics: no UI change.

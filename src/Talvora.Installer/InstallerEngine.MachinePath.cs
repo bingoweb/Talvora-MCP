@@ -42,9 +42,16 @@ internal static partial class InstallerEngine
 
     private static void BroadcastMachineEnvironmentChange()
     {
-        if (SendMessageTimeoutW((nint)0xFFFF, WmSettingChange, 0, "Environment",
-                SmtoAbortIfHung, 5000, out _) == 0)
-            throw new Win32Exception(Marshal.GetLastWin32Error());
+        try
+        {
+            if (SendMessageTimeoutW((nint)0xFFFF, WmSettingChange, 0, "Environment",
+                    SmtoAbortIfHung, 5000, out _) == 0)
+                throw new Win32Exception(Marshal.GetLastWin32Error());
+        }
+        catch (Win32Exception error)
+        {
+            InstallerLog.Write("Machine PATH change broadcast failed", error);
+        }
     }
 
     [LibraryImport("user32.dll", EntryPoint = "SendMessageTimeoutW",

@@ -5,6 +5,7 @@ using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.IO.Compression;
+using System.Linq;
 using System.Net.Http;
 using System.Security.Cryptography;
 using System.Text.Json;
@@ -13,6 +14,8 @@ using System.Threading;
 using System.Threading.Tasks;
 
 namespace Talvora.Installer;
+
+internal enum PowerShellRemoval { Removed, ScheduledForReboot, Kept }
 
 internal static partial class InstallerEngine
 {
@@ -23,7 +26,7 @@ internal static partial class InstallerEngine
     private const string InstallHelp =
         "https://learn.microsoft.com/powershell/scripting/install/installing-powershell-on-windows";
 
-    private sealed record PowerShellPin(string Version, string Url, string Sha256);
+    internal sealed record PowerShellPin(string Version, string Url, string Sha256);
 
     internal static async Task EnsurePowerShell7Async(
         IProgress<InstallProgress> progress, CancellationToken cancellationToken,
@@ -43,45 +46,50 @@ internal static partial class InstallerEngine
             using (var verifiedStream = new FileStream(
                 path, FileMode.Open, FileAccess.Read, FileShare.Read))
             {
-                ValidatePowerShell7PackageHash(verifiedStream, pin.Sha256);
-                progress.Report(new InstallProgress(5, "PowerShell 7 kuruluyor..."));
-                ExtractPowerShell7Zip(verifiedStream,
-                    Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles));
-            }
-
-            var folder = Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),
-                "PowerShell", "7");
-            bool pathEntryAdded;
-            try
-            {
-                pathEntryAdded = AddMachinePathEntry(folder);
-            }
-            catch (Exception error)
-            {
-                InstallerLog.Write("PowerShell 7 machine PATH update failed", error);
-                pathEntryAdded = false;
-            }
-            if (pathEntryAdded)
-            {
-                var marker = Path.Combine(folder, "talvora-installed.json");
-                var temporary = marker + "." + Guid.NewGuid().ToString("N") + ".tmp";
-                try
-                {
-                    File.WriteAllText(temporary, "{\"version\":\"7.7.0\",\"pathEntryAdded\":true}");
-                    File.Move(temporary, marker, overwrite: true);
-                }
-                finally
-                {
-                    if (File.Exists(temporary))
-                        File.Delete(temporary);
-                }
+                progress.Report(new InstallProgress(5, "PowerShell 7 kuruluyor…"));
+                await InstallPowerShell7FromVerifiedZipAsync(
+                    Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),
+                    verifiedStream, pin, AddMachinePathEntry, cancellationToken);
             }
         }
         finally
         {
             DeletePowerShellPackage(path);
         }
+    }
+
+    internal static async Task<string> InstallPowerShell7FromVerifiedZipAsync(
+        string programFilesRoot, FileStream verifiedStream, PowerShellPin pin,
+        Func<string, bool> addPathEntry, CancellationToken ct)
+    {
+        ValidatePowerShell7PackageHash(verifiedStream, pin.Sha256);
+        var folder = await ExtractPowerShell7ZipAsync(verifiedStream, programFilesRoot, pin.Version, ct);
+        bool pathEntryAdded;
+        try
+        {
+            pathEntryAdded = addPathEntry(folder);
+        }
+        catch (Exception error)
+        {
+            InstallerLog.Write("PowerShell 7 machine PATH update failed", error);
+            pathEntryAdded = false;
+        }
+        if (pathEntryAdded)
+        {
+            var marker = Path.Combine(folder, "talvora-installed.json");
+            var temporary = marker + "." + Guid.NewGuid().ToString("N") + ".tmp";
+            try
+            {
+                await File.WriteAllTextAsync(temporary, PowerShellMarkerJson(pin.Version, true), ct);
+                File.Move(temporary, marker, overwrite: true);
+            }
+            finally
+            {
+                if (File.Exists(temporary))
+                    File.Delete(temporary);
+            }
+        }
+        return folder;
     }
 
     internal static async Task<string> VerifyPowerShell7DownloadAsync(CancellationToken cancellationToken)
@@ -126,7 +134,13 @@ internal static partial class InstallerEngine
         using var resource = typeof(InstallerEngine).Assembly
             .GetManifestResourceStream("Talvora.PowerShellPin.json")
             ?? throw new InvalidOperationException("PowerShell 7 sürüm doğrulama bilgisi bulunamadı.");
-        using var document = JsonDocument.Parse(resource);
+        using var reader = new StreamReader(resource);
+        return ParsePowerShellPin(reader.ReadToEnd());
+    }
+
+    internal static PowerShellPin ParsePowerShellPin(string json)
+    {
+        using var document = JsonDocument.Parse(json);
         var pin = document.RootElement;
         var version = pin.GetProperty("version").GetString() ?? string.Empty;
         var url = pin.GetProperty("url").GetString() ?? string.Empty;
@@ -201,7 +215,21 @@ internal static partial class InstallerEngine
             throw new InvalidOperationException(IntegrityError);
     }
 
-    internal static void ExtractPowerShell7Zip(FileStream lockedZip, string programFilesRoot)
+    internal static string PowerShellMarkerJson(string version, bool pathEntryAdded) =>
+        $$"""{"version":"{{version}}","pathEntryAdded":{{(pathEntryAdded ? "true" : "false")}}}""";
+
+    internal static async Task StagePowerShell7Async(
+        Stream zip, string stagingFolder, string version, bool pathEntryAdded, CancellationToken ct)
+    {
+        await ZipFile.ExtractToDirectoryAsync(zip, stagingFolder, ct);
+        if (!File.Exists(Path.Combine(stagingFolder, "pwsh.exe")))
+            throw PowerShellZipError("paket içinde pwsh.exe yok");
+        await File.WriteAllTextAsync(Path.Combine(stagingFolder, "talvora-installed.json"),
+            PowerShellMarkerJson(version, pathEntryAdded), ct);
+    }
+
+    internal static async Task<string> ExtractPowerShell7ZipAsync(
+        Stream zip, string programFilesRoot, string version, CancellationToken ct)
     {
         var powerShellRoot = Path.Combine(programFilesRoot, "PowerShell");
         var finalFolder = Path.Combine(powerShellRoot, "7");
@@ -210,36 +238,50 @@ internal static partial class InstallerEngine
 
         Directory.CreateDirectory(powerShellRoot);
         var stagingFolder = Path.Combine(powerShellRoot, $"7.talvora-{Guid.NewGuid():N}");
+        var moved = false;
         try
         {
-            using (var archive = new ZipArchive(lockedZip, ZipArchiveMode.Read, leaveOpen: true))
-                archive.ExtractToDirectory(stagingFolder);
-            if (!File.Exists(Path.Combine(stagingFolder, "pwsh.exe")))
-                throw PowerShellZipError("paket içinde pwsh.exe yok");
-            File.WriteAllText(Path.Combine(stagingFolder, "talvora-installed.json"),
-                "{\"version\":\"7.7.0\",\"pathEntryAdded\":false}");
+            foreach (var leftover in Directory.EnumerateDirectories(powerShellRoot, "7.talvora-*"))
+            {
+                try
+                {
+                    Directory.Delete(leftover, recursive: true);
+                }
+                catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+                {
+                    InstallerLog.Write("PowerShell 7 previous staging cleanup failed", error);
+                }
+            }
+            await StagePowerShell7Async(zip, stagingFolder, version, false, ct);
             Directory.Move(stagingFolder, finalFolder);
+            moved = true;
+            return finalFolder;
         }
-        catch (Exception error)
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidDataException)
         {
-            if (Directory.Exists(stagingFolder))
-                Directory.Delete(stagingFolder, recursive: true);
-            if (error is InvalidOperationException invalid &&
-                invalid.Message.StartsWith("PowerShell 7 kurulamadı:", StringComparison.Ordinal))
-                throw;
             throw PowerShellZipError($"paket açılamadı ({error.Message})", error);
+        }
+        finally
+        {
+            if (!moved)
+            {
+                try
+                {
+                    if (Directory.Exists(stagingFolder))
+                        Directory.Delete(stagingFolder, recursive: true);
+                }
+                catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+                {
+                    InstallerLog.Write("PowerShell 7 staging cleanup failed", e);
+                }
+            }
         }
     }
 
     internal static string? AppendPathEntry(string rawPath, string entry)
     {
-        var wanted = NormalizePathEntry(entry);
-        foreach (var part in rawPath.Split(';'))
-        {
-            if (string.Equals(NormalizePathEntry(part), wanted,
-                    StringComparison.OrdinalIgnoreCase))
-                return null;
-        }
+        if (rawPath.Split(';').Any(part => SamePathEntry(part, entry)))
+            return null;
         return string.IsNullOrEmpty(rawPath)
             ? entry
             : rawPath.TrimEnd(';') + ";" + entry;
@@ -247,20 +289,14 @@ internal static partial class InstallerEngine
 
     internal static string? RemovePathEntry(string rawPath, string entry)
     {
-        var wanted = NormalizePathEntry(entry);
         var parts = rawPath.Split(';');
-        var retained = new System.Collections.Generic.List<string>();
-        var removed = false;
-        foreach (var part in parts)
-        {
-            if (string.Equals(NormalizePathEntry(part), wanted,
-                    StringComparison.OrdinalIgnoreCase))
-                removed = true;
-            else
-                retained.Add(part);
-        }
-        return removed ? string.Join(';', retained) : null;
+        var retained = parts.Where(part => !SamePathEntry(part, entry)).ToArray();
+        return retained.Length != parts.Length ? string.Join(';', retained) : null;
     }
+
+    private static bool SamePathEntry(string part, string wanted) =>
+        string.Equals(NormalizePathEntry(part), NormalizePathEntry(wanted),
+            StringComparison.OrdinalIgnoreCase);
 
     private static string NormalizePathEntry(string entry) =>
         entry.Trim().Trim('"').Trim().TrimEnd('\\');
@@ -294,11 +330,70 @@ internal static partial class InstallerEngine
             return folder;
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException
-            or JsonException or KeyNotFoundException)
+            or JsonException or KeyNotFoundException or InvalidOperationException or FormatException)
         {
             InstallerLog.Write("PowerShell 7 installation marker could not be verified", error);
             return null;
         }
+    }
+
+    internal static bool DeleteOrScheduleOnReboot(
+        string folder, Action<string> scheduleDirectoryDeletionOnReboot)
+    {
+        try
+        {
+            Directory.Delete(folder, recursive: true);
+            return true;
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            InstallerLog.Write("PowerShell 7 directory cleanup deferred until reboot", error);
+            scheduleDirectoryDeletionOnReboot(folder);
+            return false;
+        }
+    }
+
+    internal static PowerShellRemoval RemoveTalvoraPowerShell(
+        string folder, bool pathEntryAdded, Action<string> removePathEntry,
+        Action<string> scheduleDirectoryDeletionOnReboot)
+    {
+        if (pathEntryAdded)
+        {
+            try
+            {
+                removePathEntry(folder);
+            }
+            catch (Exception error) when (error is not OperationCanceledException)
+            {
+                InstallerLog.Write("PowerShell 7 uninstall kept the folder: PATH entry not removed", error);
+                return PowerShellRemoval.Kept;
+            }
+        }
+
+        var renamed = folder + ".talvora-removed-" + Guid.NewGuid().ToString("N");
+        try
+        {
+            Directory.Move(folder, renamed);
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            InstallerLog.Write("PowerShell 7 uninstall deferred until reboot", error);
+            scheduleDirectoryDeletionOnReboot(folder);
+            return PowerShellRemoval.ScheduledForReboot;
+        }
+
+        var removed = DeleteOrScheduleOnReboot(renamed, scheduleDirectoryDeletionOnReboot);
+        try
+        {
+            var parent = Directory.GetParent(folder);
+            if (parent is not null && !parent.EnumerateFileSystemInfos().Any())
+                parent.Delete();
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            InstallerLog.Write("PowerShell 7 parent folder cleanup failed", e);
+        }
+        return removed ? PowerShellRemoval.Removed : PowerShellRemoval.ScheduledForReboot;
     }
 
     private static InvalidOperationException PowerShellZipError(

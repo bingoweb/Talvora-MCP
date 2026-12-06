@@ -165,7 +165,7 @@ $result = [pscustomobject]@{
         $powerShellProvisioner -match 'Func<bool>' -and
         $powerShellProvisioner -match 'TimeSpan\.FromMinutes\(10\)' -and
         $powerShellProvisioner -match 'SHA256\.HashData' -and
-        $powerShellProvisioner -match 'ZipArchive' -and
+        $powerShellProvisioner -match 'ZipFile\.ExtractToDirectoryAsync\(' -and
         $powerShellProvisioner -match '7\.talvora-' -and
         $powerShellProvisioner -match 'Directory\.Move'
     )
@@ -178,9 +178,12 @@ $result = [pscustomobject]@{
         $powerShellProvisioner -notmatch 'LibraryImport'
     )
     MachinePathKeepsExpandStringAndBroadcasts = (
-        $machinePathSource -match 'DoNotExpandEnvironmentNames' -and
-        $machinePathSource -match 'ExpandString' -and
-        $machinePathSource -match 'SendMessageTimeoutW'
+        [regex]::Matches($machinePathSource, 'RegistryValueKind\.ExpandString').Count -eq 2 -and
+        [regex]::Matches($machinePathSource, 'DoNotExpandEnvironmentNames').Count -eq 2 -and
+        $machinePathSource -notmatch 'ExpandEnvironmentVariables' -and
+        [regex]::Matches($machinePathSource, 'BroadcastMachineEnvironmentChange\(\);').Count -eq 2 -and
+        $machinePathSource -match 'SendMessageTimeoutW' -and
+        $machinePathSource.Contains('InstallerLog.Write("Machine PATH change broadcast failed"')
     )
     D85ServiceDescriptionTurkish = (
         $installerService.Contains('"Talvora''nın yerel servisi: yapay zekâ ajanlarına bu bilgisayarda gerçek bir çalışma masası açar."') -and
@@ -949,8 +952,11 @@ try {
     [IO.File]::WriteAllText($testSourcePath, @'
 #nullable enable
 using System;
+using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
 using System.IO.Compression;
+using System.Linq;
 using System.Reflection;
 using System.Security.Cryptography;
 using System.Text.RegularExpressions;
@@ -1050,16 +1056,163 @@ public static class PowerShellInstallerRegression
         return path;
     }
 
+    public static bool PinAcceptsOfficialZipOnly(string pinPath)
+    {
+        var json = File.ReadAllText(pinPath);
+        var pin = InstallerEngine.ParsePowerShellPin(json);
+        if (!pin.Url.EndsWith(".zip", StringComparison.Ordinal))
+            return false;
+        try
+        {
+            InstallerEngine.ParsePowerShellPin(json.Replace(".zip", ".msi", StringComparison.Ordinal));
+            return false;
+        }
+        catch (InvalidOperationException error)
+        {
+            return error.Message == "PowerShell 7 sürüm doğrulama bilgisi geçersiz.";
+        }
+    }
+
+    public static bool MarkerUsesPinnedVersionAndJsonBoolean() =>
+        InstallerEngine.PowerShellMarkerJson("7.9.1", false) ==
+            "{\"version\":\"7.9.1\",\"pathEntryAdded\":false}" &&
+        InstallerEngine.PowerShellMarkerJson("7.9.1", true) ==
+            "{\"version\":\"7.9.1\",\"pathEntryAdded\":true}";
+
+    public static bool InstallRejectsWrongHash(string root)
+    {
+        var zip = CreateFixtureZip(root, "wrong.zip", true);
+        var programFiles = Path.Combine(root, "ProgramFiles");
+        var pin = new InstallerEngine.PowerShellPin("7.9.1", "", new string('0', 64));
+        using var locked = new FileStream(zip, FileMode.Open, FileAccess.Read, FileShare.Read);
+        try
+        {
+            InstallerEngine.InstallPowerShell7FromVerifiedZipAsync(programFiles, locked, pin,
+                _ => throw new InvalidOperationException("PATH must not be touched"), CancellationToken.None)
+                .GetAwaiter().GetResult();
+            return false;
+        }
+        catch (InvalidOperationException error)
+        {
+            return error.Message == "İndirilen PowerShell 7 paketi doğrulanamadı; güvenlik için kurulmadı." &&
+                !Directory.Exists(Path.Combine(programFiles, "PowerShell", "7"));
+        }
+    }
+
+    private static bool InstallRecordsPathResult(string root, Func<string, bool> addPathEntry, bool expected)
+    {
+        var zip = CreateFixtureZip(root, "verified.zip", true);
+        var programFiles = Path.Combine(root, "ProgramFiles");
+        var hash = Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(zip))).ToLowerInvariant();
+        var pin = new InstallerEngine.PowerShellPin("7.9.1", "", hash);
+        using var locked = new FileStream(zip, FileMode.Open, FileAccess.Read, FileShare.Read);
+        var folder = InstallerEngine.InstallPowerShell7FromVerifiedZipAsync(programFiles, locked, pin,
+            addPathEntry, CancellationToken.None).GetAwaiter().GetResult();
+        return folder == Path.Combine(programFiles, "PowerShell", "7") &&
+            File.Exists(Path.Combine(folder, "pwsh.exe")) &&
+            File.ReadAllText(Path.Combine(folder, "talvora-installed.json")) ==
+                InstallerEngine.PowerShellMarkerJson("7.9.1", expected);
+    }
+
+    public static bool InstallKeepsFolderWhenPathFails(string root) =>
+        InstallRecordsPathResult(root, _ => throw new IOException("fixture"), false);
+
+    public static bool InstallRecordsAddedPath(string root) =>
+        InstallRecordsPathResult(root, _ => true, true);
+
+    public static bool InstallRecordsExistingPath(string root) =>
+        InstallRecordsPathResult(root, _ => false, false);
+
+    public static bool OwnershipRequiresMatchingMarker(string root)
+    {
+        var folder = Directory.CreateDirectory(Path.Combine(root, "PowerShell", "7")).FullName;
+        var executable = Path.Combine(folder, "pwsh.exe");
+        File.Copy(Environment.ProcessPath!, executable);
+        var marker = Path.Combine(folder, "talvora-installed.json");
+        File.WriteAllText(marker, InstallerEngine.PowerShellMarkerJson("7.0.0", true));
+        if (InstallerEngine.FindTalvoraPowerShellToRemove(root, out _) is not null)
+            return false;
+        var version = string.Join(".", FileVersionInfo.GetVersionInfo(executable).FileVersion!.Split('.').Take(3));
+        File.WriteAllText(marker, InstallerEngine.PowerShellMarkerJson(version, false));
+        if (InstallerEngine.FindTalvoraPowerShellToRemove(root, out var added) != folder || added)
+            return false;
+        File.WriteAllText(marker, "{\"version\":123,\"pathEntryAdded\":false}");
+        if (InstallerEngine.FindTalvoraPowerShellToRemove(root, out _) is not null)
+            return false;
+        File.Delete(marker);
+        return InstallerEngine.FindTalvoraPowerShellToRemove(root, out _) is null;
+    }
+
+    public static bool RemoveLockedFolderSchedulesOriginal(string root)
+    {
+        var folder = Directory.CreateDirectory(Path.Combine(root, "PowerShell", "7")).FullName;
+        var calls = new List<string>();
+        var scheduled = new List<string>();
+        using var held = new FileStream(Path.Combine(folder, "held.txt"), FileMode.CreateNew,
+            FileAccess.ReadWrite, FileShare.Delete);
+        var result = InstallerEngine.RemoveTalvoraPowerShell(folder, true, calls.Add, scheduled.Add);
+        return result == PowerShellRemoval.ScheduledForReboot && calls.SequenceEqual(new[] { folder }) &&
+            scheduled.SequenceEqual(new[] { folder }) && Directory.Exists(folder);
+    }
+
+    public static bool RemoveRunningExeSchedulesRenamed(string root)
+    {
+        var folder = Directory.CreateDirectory(Path.Combine(root, "PowerShell", "7")).FullName;
+        var executable = Path.Combine(folder, "pwsh.exe");
+        File.Copy(Path.Combine(Environment.SystemDirectory, "PING.EXE"), executable);
+        var scheduled = new List<string>();
+        using var process = Process.Start(new ProcessStartInfo(executable, "-n 30 127.0.0.1")
+        {
+            UseShellExecute = false,
+            CreateNoWindow = true,
+        })!;
+        try
+        {
+            var result = InstallerEngine.RemoveTalvoraPowerShell(folder, false, _ => { }, scheduled.Add);
+            return result == PowerShellRemoval.ScheduledForReboot && !Directory.Exists(folder) &&
+                scheduled.Count == 1 && scheduled[0].StartsWith(folder + ".talvora-removed-", StringComparison.Ordinal) &&
+                Directory.Exists(scheduled[0]);
+        }
+        finally
+        {
+            if (!process.HasExited)
+                process.Kill();
+            process.WaitForExit();
+        }
+    }
+
+    public static bool RemoveUnlockedFolderWithoutPath(string root)
+    {
+        var folder = Directory.CreateDirectory(Path.Combine(root, "PowerShell", "7")).FullName;
+        File.WriteAllText(Path.Combine(folder, "pwsh.exe"), "fixture");
+        var calls = new List<string>();
+        var scheduled = new List<string>();
+        return InstallerEngine.RemoveTalvoraPowerShell(folder, false, calls.Add, scheduled.Add) ==
+            PowerShellRemoval.Removed && !Directory.Exists(folder) && calls.Count == 0 && scheduled.Count == 0;
+    }
+
+    public static bool RemovePathFailureKeepsFolder(string root)
+    {
+        var folder = Directory.CreateDirectory(Path.Combine(root, "PowerShell", "7")).FullName;
+        var executable = Path.Combine(folder, "pwsh.exe");
+        File.WriteAllText(executable, "fixture");
+        var scheduled = new List<string>();
+        return InstallerEngine.RemoveTalvoraPowerShell(folder, true,
+            _ => throw new UnauthorizedAccessException("fixture"), scheduled.Add) ==
+            PowerShellRemoval.Kept && File.ReadAllText(executable) == "fixture" && scheduled.Count == 0;
+    }
+
     public static bool ExtractCreatesOnlyFinalFolder(string root)
     {
         var zip = CreateFixtureZip(root, "good.zip", true);
         var programFiles = Path.Combine(root, "ProgramFiles");
         using (var locked = new FileStream(zip, FileMode.Open, FileAccess.Read, FileShare.Read))
-            InstallerEngine.ExtractPowerShell7Zip(locked, programFiles);
+            InstallerEngine.ExtractPowerShell7ZipAsync(locked, programFiles, "7.9.1", CancellationToken.None)
+                .GetAwaiter().GetResult();
         var folder = Path.Combine(programFiles, "PowerShell", "7");
         return File.Exists(Path.Combine(folder, "pwsh.exe")) &&
             File.ReadAllText(Path.Combine(folder, "talvora-installed.json")) ==
-                "{\"version\":\"7.7.0\",\"pathEntryAdded\":false}" &&
+                InstallerEngine.PowerShellMarkerJson("7.9.1", false) &&
             Directory.GetDirectories(Path.Combine(programFiles, "PowerShell"), "7.talvora-*").Length == 0;
     }
 
@@ -1073,7 +1226,8 @@ public static class PowerShellInstallerRegression
         try
         {
             using var locked = new FileStream(zip, FileMode.Open, FileAccess.Read, FileShare.Read);
-            InstallerEngine.ExtractPowerShell7Zip(locked, programFiles);
+            InstallerEngine.ExtractPowerShell7ZipAsync(locked, programFiles, "7.9.1", CancellationToken.None)
+                .GetAwaiter().GetResult();
             return false;
         }
         catch (InvalidOperationException error)
@@ -1090,13 +1244,15 @@ public static class PowerShellInstallerRegression
         try
         {
             using var locked = new FileStream(zip, FileMode.Open, FileAccess.Read, FileShare.Read);
-            InstallerEngine.ExtractPowerShell7Zip(locked, programFiles);
+            InstallerEngine.ExtractPowerShell7ZipAsync(locked, programFiles, "7.9.1", CancellationToken.None)
+                .GetAwaiter().GetResult();
             return false;
         }
         catch (InvalidOperationException error)
         {
             var shellRoot = Path.Combine(programFiles, "PowerShell");
-            return error.Message.Contains("paket içinde pwsh.exe yok") &&
+            return error.Message.StartsWith("PowerShell 7 kurulamadı: paket içinde pwsh.exe yok.", StringComparison.Ordinal) &&
+                error.InnerException is null &&
                 !Directory.Exists(Path.Combine(shellRoot, "7")) &&
                 Directory.GetDirectories(shellRoot, "7.talvora-*").Length == 0;
         }
@@ -1142,14 +1298,24 @@ public static class PowerShellInstallerRegression
     public static bool ShouldNotRemoveMissingPwsh() =>
         !InstallerEngine.ShouldRemoveTalvoraPowerShell("7.7.0", null);
 
+    public static bool ShouldNotRemoveVersionPrefix() =>
+        !InstallerEngine.ShouldRemoveTalvoraPowerShell("7.7.1", "7.7.10.500");
+
+    public static bool AppendPathTrimsSemicolon() =>
+        InstallerEngine.AppendPathEntry(@"C:\A;", @"C:\B") == @"C:\A;C:\B";
+
+    public static bool RemovePathIgnoresCaseAndTrailingSlash() =>
+        InstallerEngine.RemovePathEntry(@"C:\A;c:\program files\powershell\7\;C:\B",
+            @"C:\Program Files\PowerShell\7") == @"C:\A;C:\B";
     public static bool ZipArchiveReadsWhileHashLockHeld(string root)
     {
         var zip = CreateFixtureZip(root, "locked.zip", true);
         var hash = Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(zip))).ToLowerInvariant();
         using var locked = new FileStream(zip, FileMode.Open, FileAccess.Read, FileShare.Read);
         InstallerEngine.ValidatePowerShell7PackageHash(locked, hash);
-        using var archive = new ZipArchive(locked, ZipArchiveMode.Read, leaveOpen: true);
-        return archive.GetEntry("pwsh.exe") is not null;
+        ZipFile.ExtractToDirectoryAsync(locked, Path.Combine(root, "extracted"), CancellationToken.None)
+            .GetAwaiter().GetResult();
+        return File.Exists(Path.Combine(root, "extracted", "pwsh.exe"));
     }
 }
 '@)
@@ -1169,12 +1335,24 @@ public static class PowerShellInstallerRegression
     if (-not [Talvora.Installer.PowerShellInstallerRegression]::WrongHashIsRejected($zipFixturePath)) {
         throw 'A mismatched PowerShell zip digest must be rejected before installation.'
     }
+    if (-not [Talvora.Installer.PowerShellInstallerRegression]::PinAcceptsOfficialZipOnly($powerShellPinPath)) {
+        throw 'PowerShell pin must accept the official ZIP and reject an MSI URL.'
+    }
     $fixtureType = [Talvora.Installer.PowerShellInstallerRegression]
     $extractCases = @(
         @{ Name = 'ExtractCreatesOnlyFinalFolder'; Folder = 'extract-success' }
         @{ Name = 'ExtractRefusesExistingFolder'; Folder = 'extract-existing' }
         @{ Name = 'ExtractMissingPwshCleansStaging'; Folder = 'extract-without-pwsh' }
         @{ Name = 'ZipArchiveReadsWhileHashLockHeld'; Folder = 'locked-zip' }
+        @{ Name = 'InstallRejectsWrongHash'; Folder = 'install-bad-hash' }
+        @{ Name = 'InstallKeepsFolderWhenPathFails'; Folder = 'install-path-fails' }
+        @{ Name = 'InstallRecordsAddedPath'; Folder = 'install-path-added' }
+        @{ Name = 'InstallRecordsExistingPath'; Folder = 'install-path-existing' }
+        @{ Name = 'OwnershipRequiresMatchingMarker'; Folder = 'ownership-marker' }
+        @{ Name = 'RemoveLockedFolderSchedulesOriginal'; Folder = 'remove-locked-folder' }
+        @{ Name = 'RemoveRunningExeSchedulesRenamed'; Folder = 'remove-running-exe' }
+        @{ Name = 'RemoveUnlockedFolderWithoutPath'; Folder = 'remove-unlocked' }
+        @{ Name = 'RemovePathFailureKeepsFolder'; Folder = 'remove-path-fails' }
     )
     foreach ($case in $extractCases) {
         $caseRoot = Join-Path $testRoot $case.Folder
@@ -1186,7 +1364,9 @@ public static class PowerShellInstallerRegression
         'AppendPathAppendsOnce', 'AppendPathIgnoresCaseAndTrailingSlash',
         'AppendPathKeepsEnvironmentVariables', 'RemovePathTargetsOnlyEntry',
         'ShouldRemoveVersionMatches', 'ShouldNotRemoveNewerVersion',
-        'ShouldNotRemoveMissingPwsh'
+        'ShouldNotRemoveMissingPwsh', 'ShouldNotRemoveVersionPrefix',
+        'AppendPathTrimsSemicolon', 'RemovePathIgnoresCaseAndTrailingSlash',
+        'MarkerUsesPinnedVersionAndJsonBoolean'
     )) {
         if (-not $fixtureType.GetMethod($method).Invoke($null, @())) {
             throw "PowerShell PATH or ownership contract failed: $method"
@@ -1233,6 +1413,7 @@ namespace Talvora.Installer.Rl3Fixture
 {
     internal sealed record InstallProgress(int Percent, string Message);
     internal sealed record InstallUserContext(string UserProfile, string Sid);
+    internal enum PowerShellRemoval { Removed, ScheduledForReboot, Kept }
     internal static class InstallerLog
     {
         public static void Write(string message, Exception? exception = null) {}
@@ -1259,6 +1440,10 @@ namespace Talvora.Installer.Rl3Fixture
         }
         private static void RemoveMachinePathEntry(string entry) {}
         private static bool AddMachinePathEntry(string entry) => true;
+        private static PowerShellRemoval RemoveTalvoraPowerShell(string folder, bool pathEntryAdded,
+            Action<string> removePathEntry, Action<string> scheduleDirectoryDeletionOnReboot) =>
+            PowerShellRemoval.Removed;
+        private static void ScheduleDirectoryDeletionOnReboot(string folder) {}
     }
 
     public static class Rl3Contracts
@@ -1270,10 +1455,10 @@ namespace Talvora.Installer.Rl3Fixture
         public static string RetireSetup(string installRoot) =>
             InstallerEngine.RetireRunningSetup(installRoot);
 
-        public static string[] Plan(string dataRoot, bool removeData) =>
+        public static string[] Plan(string dataRoot, bool removeData, string? powerShellFolder = null) =>
             InstallerEngine.BuildUninstallPlan(@"C:\Program Files\Talvora", dataRoot,
                 @"C:\ProgramData\Microsoft\Windows\Start Menu\Programs",
-                @"C:\Users\fixture", "S-1-5-21-fixture", removeData, null).ToArray();
+                @"C:\Users\fixture", "S-1-5-21-fixture", removeData, powerShellFolder).ToArray();
 
         public static void AssertRegistryValues(string fixtureRoot)
         {
@@ -1313,6 +1498,10 @@ namespace Talvora.Installer.Rl3Fixture
     Add-Type -Path @($rl3IsolatedSource, $rl3FixturePath, $rl3CodexSource) -ErrorAction Stop
     $ordinary = @([Talvora.Installer.Rl3Fixture.Rl3Contracts]::Plan($rl3DataRoot, $false))
     $withData = @([Talvora.Installer.Rl3Fixture.Rl3Contracts]::Plan($rl3DataRoot, $true))
+    $withPowerShell = @([Talvora.Installer.Rl3Fixture.Rl3Contracts]::Plan($rl3DataRoot, $false, 'C:\Program Files\PowerShell\7'))
+    if ($withPowerShell.Count -ne 7 -or $withPowerShell[-1] -cne 'PowerShell 7 (Talvora kurdu): C:\Program Files\PowerShell\7') {
+        throw 'RL3 uninstall plan must include the owned PowerShell folder as the seventh action.'
+    }
     if ($ordinary.Count -ne 6 -or
         $ordinary[0] -notmatch 'Windows hizmeti: Talvora' -or
         $ordinary[1] -notmatch 'Run' -or

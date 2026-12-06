@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "verifiedAtUtc": "2026-12-06T16:45:53Z",
-  "scope": "D140",
+  "verifiedAtUtc": "2026-12-06T17:26:13Z",
+  "scope": "D139",
   "libraries": [],
-  "noLookup": "D140: git config scopes, git config get and --includes measured with git 2.56.1; no new library API.",
+  "noLookup": "D139: ZipFile.ExtractToDirectoryAsync measured on .NET 10.0.15 by the card reviewer; other BCL APIs are already in use.",
   "vendorSources": []
 }

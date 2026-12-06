@@ -171,31 +171,9 @@ internal static partial class InstallerEngine
                 out var pathEntryAdded);
             if (powerShellFolder is not null)
             {
-                var removedPath = false;
-                try
-                {
-                    if (pathEntryAdded)
-                    {
-                        RemoveMachinePathEntry(powerShellFolder);
-                        removedPath = true;
-                    }
-                    Directory.Delete(powerShellFolder, recursive: true);
-                }
-                catch (Exception error) when (error is IOException or UnauthorizedAccessException)
-                {
-                    if (removedPath)
-                    {
-                        try
-                        {
-                            _ = AddMachinePathEntry(powerShellFolder);
-                        }
-                        catch (Exception restoreError)
-                        {
-                            InstallerLog.Write("PowerShell 7 machine PATH restore failed", restoreError);
-                        }
-                    }
-                    InstallerLog.Write("PowerShell 7 uninstall left the owned folder in place", error);
-                }
+                var removal = RemoveTalvoraPowerShell(powerShellFolder, pathEntryAdded,
+                    RemoveMachinePathEntry, ScheduleDirectoryDeletionOnReboot);
+                InstallerLog.Write($"PowerShell 7 uninstall: {removal}");
             }
 
             Registry.LocalMachine.DeleteSubKeyTree(UninstallRegistryPath,
