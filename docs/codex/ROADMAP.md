@@ -31,50 +31,78 @@
 
 D-cards go to the top of the agent queue. Newest audit first.
 
-### Audit 2026-12-06 (72) · range `audit/2026-11-27-71..f15a58f` (agent card D144) · new agent cards D146, D147, D145
+### Audit 2026-12-06 (73) · range `audit/2026-12-06-72..6ef3b90` (agent card D146) · new agent card D148
 
-D144 does what its card asked and its build of `e3fcac6` is right, but the real run could not publish: GitHub's Actions token may not create a tag on a commit whose workflow files differ from `main` (HTTP 403), a limit Claude's D144 design missed. D146 moves tag creation to Claude and pins the wiring; the gaps in the test are in Claude's own D144 test list (step 6 named only presence checks). The worklog history since audit 71 shows a failed download titled "Bağlantı kurulamadı" with the reason "Bu adım tamamlanamadı." (D145).
+D146 does what its card asked; the workflow is right for `RELEASE 0.0.2.1`. The test still leaves the condition that switches the tag check on unpinned (a gap in Claude's D146 test list), and the pipeline never trims GitHub to five releases as the user's rule of 2026-11-01 asks (D148).
 
-### D146 — the manual release publishes on a tag Claude pushed, and the test pins what D144 wired
+### D148 — the release test pins its real-run gates, and GitHub keeps the newest five releases
 
-**Why:** audit 72. (0) The real run 47645201886 (2026-12-06, `version=0.0.2.1`, `commit=e3fcac6…`) failed at Publish: `HTTP 403: Resource not accessible by integration`. GitHub's REST "Create a release" page: when the target commit adds or modifies a file under `.github/workflows/` relative to the default branch, the token must be authorized to modify workflows, and "the GITHUB_TOKEN available to GitHub Actions cannot be authorized for this"; `e3fcac6`'s `release.yml` differs from `main`'s. So the workflow must never create the tag: Claude pushes the annotated tag with its own credentials first (`target_commitish` is unused when the tag exists), and the manual run checks that tag and publishes on it. Review of `f15a58f`: `tests/ReleaseWorkflowRegression.ps1` only checks that words exist: `--target $env:GITHUB_SHA`, `$buildSha = $env:GITHUB_SHA`, a skipped or moved checkout step, or a deleted refusal would all stay green and ship the wrong commit under a tag. Two hardening points: (1) a manual run uses the concurrency group `release-main` and a tag push `release-v0.0.x.y`, so the two are not serialized; (2) `$` in a .NET regex also matches before one trailing newline, so `"0.0.2.1\n"` passes validation and the existing-tag check searches the wrong ref. (3) PowerShell catalogue row "if/else assignment → ternary" (PowerShell 7.0) at `release.yml` line 84 and the empty `if` at test lines 37–43. (4) A real dispatch without a commit says only `Elle yayın için commit gerekir.`; it does not say that the main tip is released by a tag push.
+**Why:** audit 73 review of `6ef3b90`. (1) Deleting `-not` from `if ($env:GITHUB_EVENT_NAME -eq 'workflow_dispatch' -and -not $dryRun)` in `release.yml` makes a real dispatch skip the main, commit and tag checks, and every assertion stays green: test line 61 (`github\.event_name.*workflow_dispatch`) is satisfied by the dead `DISPATCH_EVENT` env (`release.yml` line 47, read by nothing), and line 60 (Publish's `if:`) by the identical `if:` of "Require release notes". (2) A second real run for a released version only fails after the ~30-minute build, with the generic `GitHub sürümü yayımlanamadı.`. (3) The tag is checked at minute 1 and used at minute 30; a tag moved in between publishes a build of another commit. (4) .NET `\d` matches any Unicode digit (`0.0.٢.١` passes); `[0-9]` is the strict form. (5) The mismatch refusal names neither commit. (6) User rule 2026-11-01: "release'de her zaman sadece 5 sürüm olmalı", CI deletes the older ones; `release.yml` has no such step (audit 73: six releases after 0.0.2.1; Claude deleted `v0.0.1.0` by hand). Only GitHub is trimmed; the private Gitea keeps its tags.
 
 **Needs:** nothing. No release runs in this card.
 
-**Read:** `.github/workflows/release.yml` (whole); `tests/ReleaseWorkflowRegression.ps1` (whole).
+**Read:** `.github/workflows/release.yml` (whole); `tests/ReleaseWorkflowRegression.ps1` (whole); `scripts/Build-Windows-Installer.ps1` lines 1–12.
 
-**Files:** `.github/workflows/release.yml`, `tests/ReleaseWorkflowRegression.ps1`, `docs/codex/STATUS.md`, `.context7/verification.json`.
+**Files:** `.github/workflows/release.yml`, `tests/ReleaseWorkflowRegression.ps1`, `scripts/Build-Windows-Installer.ps1`, `docs/codex/STATUS.md`, `.context7/verification.json`.
 
 **Do:**
-1. Red first: in the test add these `Assert-Pattern` lines (exact patterns, single-quoted) after the existing assertions and before `$pinPattern`, then record the first failing one (on today's file that is `--verify-tag`):
-   - `'--verify-tag'` · `'--notes-file\s+"\$env:RUNNER_TEMP/release-notes\.md"'`
-   - `'git\s+fetch\s+origin\s+"\+refs/tags/\$\{tag\}:refs/tags/\$\{tag\}"\s+--no-tags'` · `'rev-parse\s+"refs/tags/\$tag\^\{commit\}"'` · `'\$tagged\s+-cne\s+\$commit'`
-   - `'Elle yayından önce'` · `'başka bir commit''i gösteriyor'`
-   - `'\$buildSha\s*=\s*\$commit\s*\?\s*\$commit\s*:\s*\$env:GITHUB_SHA'` · `'"build_sha=\$buildSha"'`
-   - `'(?s)name: Require release notes.*name: Check out the release commit.*uses: actions/setup-dotnet.*Build-Windows-Installer\.ps1'`
-   - `'if:\s+steps\.release\.outputs\.build_sha\s*!=\s*github\.sha'`
-   - `'Commit biçimi geçersiz'` · `'beklenenden farklı'`
-   - `'Copy-Item[^\n]*\$notes[^\n]*RUNNER_TEMP/release-notes\.md'`
-   - `'GITHUB_REF\s+-cne\s+''refs/heads/main'''` (replaces line 28's bare `refs/heads/main` check)
-   - `'group:\s+release-\$\{\{\s*inputs\.version\s*&&\s*format\(''v\{0\}'',\s*inputs\.version\)\s*\|\|\s*github\.ref_name\s*\}\}'`
-   - `'\\z'''` must occur at least four times: count with `[regex]::Matches($release, '\\z''').Count -ge 4`, else `throw 'RL4: validation patterns must end with \z.'`.
-   Delete test line 30 (`git\s+ls-remote\s+--tags`) and line 34 (`--target`), and add `if ($release -cmatch '--target') { throw 'RL4: the workflow must never create a tag (no --target).' }` after the new lines.
-2. (Line numbers in steps 2–3 are today's, before step 1's deletions.) Replace the empty `if` at test lines 37–43 with `if ($release -cmatch 'is-ancestor\s+\$env:GITHUB_SHA' -or $release -cmatch '--commit\s+\$env:GITHUB_SHA') { throw 'RL4: ancestry and CI must not use GITHUB_SHA.' }`.
-3. Lines 50–51 of the test: the expected regex text now ends in `\z` instead of `$`, and the line 50 description ends in `\z.` instead of `$.` (line 51's description stays) (`'\^v0\\\.0\\\.\\d\{1,5\}\\\.\\d\{1,5\}\\z'` and `'\^0\\\.0\\\.\\d\{1,5\}\\\.\\d\{1,5\}\\z'`); line 27: `'\^\[0-9a-f\]\{40\}\\z'`. Line 29 becomes `'Elle yayın için commit gerekir; main''in son hâli etiket gönderilerek yayımlanır\.'`.
-4. `release.yml`: the four validation regexes (tag at the push branch, commit, version, tag) end in `\z` instead of `$`. Before the `if ($env:GITHUB_EVENT_NAME -eq 'push')` chain add `$commit = ''`; line 84 becomes `$buildSha = $commit ? $commit : $env:GITHUB_SHA`. The refusal becomes `throw "Elle yayın için commit gerekir; main'in son hâli etiket gönderilerek yayımlanır."`. The concurrency group becomes `release-${{ inputs.version && format('v{0}', inputs.version) || github.ref_name }}`. In the real-dispatch block the three `$existingTag` lines become:
+1. Red first, in the test (single-quoted patterns, after line 79's `--target` check, before `$pinPattern`); record the first failing one (on today's file the first three pass, as guards against a later edit, and the first red is the "Keep the newest five releases" assertion):
+   - `Assert-Pattern 'if \(\$env:GITHUB_EVENT_NAME -eq ''workflow_dispatch'' -and -not \$dryRun\) \{' 'A real dispatch must run the main, commit and tag checks.'`
+   - `Assert-Pattern '\$dryRun = \$env:GITHUB_EVENT_NAME -eq ''workflow_dispatch'' -and\n\s+\$env:REQUESTED_DRY_RUN -eq ''true''' 'Only a manual run can be a dry run.'`
+   - `Assert-Pattern 'name: Publish GitHub release\n\s+if:\s+steps\.release\.outputs\.dry_run\s*!=\s*''true''' 'Publishing must be skipped in dry runs.'`
+   - `Assert-Pattern 'name: Keep the newest five releases\n\s+if:\s+steps\.release\.outputs\.dry_run\s*!=\s*''true''' 'Trimming must be skipped in dry runs.'`
+   - `Assert-Pattern 'gh release view \$tag --json tagName' 'A released version must be refused before the build.'` · `Assert-Pattern 'Bu sürüm zaten yayımlanmış: ' 'The duplicate refusal must be Turkish.'`
+   - `Assert-Pattern '\$tagged -cne \$env:BUILD_SHA' 'Publishing must recheck the tag against the build.'`
+   - `Assert-Pattern 'Select-Object -Skip 5' 'Only the newest five releases stay.'` · `Assert-Pattern 'gh release delete \$\(\$old\.tagName\) --cleanup-tag --yes' 'An older release goes with its tag.'`
+   - `if ($release -cmatch 'DISPATCH_EVENT') { throw 'RL4: the unused DISPATCH_EVENT must go.' }` · `if ($release -cmatch '\\d') { throw 'RL4: version digits must be [0-9].' }`
+   Delete line 61. Lines 42–43: the expected text uses `\[0-9\]` for each `\\d` (`'\^v0\\\.0\\\.\[0-9\]\{1,5\}\\\.\[0-9\]\{1,5\}\\z'`, and the same without `v`); line 42's description becomes `'Tag-name validation must use ^v0\.0\.[0-9]{1,5}\.[0-9]{1,5}\z.'`. Leave line 81's `$pinPattern` as it is (it reads action pins, not versions).
+2. `release.yml`: remove the `DISPATCH_EVENT` env line; in lines 53, 68 and 72 each `\d` becomes `[0-9]`. Add `GH_TOKEN: ${{ github.token }}` to the env of "Validate tag and release mode". Right after the `$dryRun = …` statement add:
+   ```
+   if (-not $dryRun) {
+     & gh release view $tag --json tagName *> $null
+     if ($LASTEXITCODE -eq 0) { throw "Bu sürüm zaten yayımlanmış: $tag" }
+   }
+   ```
+   The mismatch refusal becomes `throw "Bu sürüm etiketi başka bir commit'i gösteriyor: $tag → $tagged (seçilen $commit)"`.
+3. Publish step: add `BUILD_SHA: ${{ steps.release.outputs.build_sha }}` to its env and, before `gh release create`:
    ```
    & git fetch origin "+refs/tags/${tag}:refs/tags/${tag}" --no-tags
-   if ($LASTEXITCODE -ne 0) { throw "Elle yayından önce $tag etiketi seçilen commit'e konup GitHub'a gönderilmeli." }
+   if ($LASTEXITCODE -ne 0) { throw "$tag etiketi yayımdan hemen önce okunamadı." }
    $tagged = (& git rev-parse "refs/tags/$tag^{commit}").Trim()
-   if ($tagged -cne $commit) { throw "Bu sürüm etiketi başka bir commit'i gösteriyor: $tag" }
+   if ($tagged -cne $env:BUILD_SHA) { throw "Bu sürüm etiketi derlenen commit'i göstermiyor: $tag → $tagged (derlenen $($env:BUILD_SHA))" }
    ```
-   The comment above that block becomes `# A real release comes from a tag push, or from a manual run on main for an earlier main commit that already carries the release tag.` In the Publish step remove `BUILD_SHA` from `env:` and `--target $env:BUILD_SHA` from `gh release create`, and add `--verify-tag` before `--latest`. Nothing else changes.
+4. A new last step:
+   ```
+         - name: Keep the newest five releases
+           if: steps.release.outputs.dry_run != 'true'
+           shell: pwsh
+           env:
+             GH_TOKEN: ${{ github.token }}
+           run: |
+             $ErrorActionPreference = 'Stop'
+             $raw = @(& gh release list --limit 100 --json tagName,isDraft)
+             if ($LASTEXITCODE -ne 0) { throw 'Sürüm listesi okunamadı.' }
+             $releases = @(ConvertFrom-Json -InputObject ($raw -join [Environment]::NewLine) |
+               Where-Object { -not $_.isDraft -and $_.tagName -cmatch '^v0\.0\.[0-9]{1,5}\.[0-9]{1,5}\z' } |
+               Sort-Object { [version]$_.tagName.Substring(1) } -Descending)
+             foreach ($old in @($releases | Select-Object -Skip 5)) {
+               & gh release delete $($old.tagName) --cleanup-tag --yes
+               if ($LASTEXITCODE -ne 0) { throw "Eski sürüm silinemedi: $($old.tagName)" }
+               Write-Output "Eski sürüm silindi: $($old.tagName)"
+             }
+   ```
+   (indent it like the other steps).
+5. `Build-Windows-Installer.ps1` line 8: `'^0\.0\.[0-9]{1,5}\.[0-9]{1,5}\z'`.
 
-**Don't:** run the workflow for real or in a dry run (Claude's `RELEASE 0.0.2.1` right after this card proves it); push or create any tag; change `--latest`, permissions or the action pins.
+**Don't:** run the workflow (really or dry), push or delete any tag or release, change permissions, triggers, `--latest`, `--verify-tag` or the action pins; trim anything on Gitea.
 
-**Context7:** gerekmiyor (PowerShell ternary and GitHub expressions the repository already uses) → `noLookup` until CTX4.
+**Context7:** gerekmiyor (`gh release view/list/delete` flags as in `gh help`; PowerShell the repository already uses) → `noLookup` until CTX4.
 
-**Acceptance:** the red in the Log; `pwsh -NoProfile -File tests/ReleaseWorkflowRegression.ps1` green; signed-in Full gate `Hepsi geçti.`; CI green. No deploy.
+**Acceptance:** the red in the Log; `pwsh -NoProfile -File tests/ReleaseWorkflowRegression.ps1` prints `RELEASE_WORKFLOW_GREEN`; signed-in Full gate `Hepsi geçti.`; CI green. No deploy.
+
+### Audit 2026-12-06 (72) · range `audit/2026-11-27-71..f15a58f` (agent card D144) · new agent cards D146, D147, D145
+
+D144 does what its card asked and its build of `e3fcac6` is right, but the real run could not publish: GitHub's Actions token may not create a tag on a commit whose workflow files differ from `main` (HTTP 403), a limit Claude's D144 design missed. D146 moves tag creation to Claude and pins the wiring; the gaps in the test are in Claude's own D144 test list (step 6 named only presence checks). The worklog history since audit 71 shows a failed download titled "Bağlantı kurulamadı" with the reason "Bu adım tamamlanamadı." (D145).
 
 ### D145 — a failed web request says what really happened
 
@@ -321,9 +349,9 @@ Measured from the stored history (`%LOCALAPPDATA%\Talvora\ControlCenter\worklog-
 
 ### D128 — the gate stops on old constructs in changed lines
 
-**Why:** the user's rule (2026-11-22): new code uses the newest stable construct, and every project's gate enforces it on changed lines with the scan tool `modern-tara`, taken from its own repository (`bingoweb/modern-tara`); only high-confidence `modern` findings stop, `needs-newer` and low-confidence findings are warnings. Version 0.6.0 (released 2026-11-23) never passes silently under `--gate`: exit 0 clean, 1 a high-confidence `modern` finding on a changed line, 2 a touched stack failed, was skipped or left a touched file unscanned. CI uses the tool's own GitHub Action. The card keeps its queue place behind D127 (user decision 2026-11-23, "Mevcut sıra kalsın"); it does not need .NET 11 itself.
+**Why:** the user's rule (2026-11-22): new code uses the newest stable construct, and every project's gate enforces it on changed lines with the scan tool `modern-tara`, taken from its own repository (`bingoweb/modern-tara`); only high-confidence `modern` findings stop, `needs-newer` and low-confidence findings are warnings. Since 0.6.0 (released 2026-11-23) the tool never passes silently under `--gate`, and the card uses 0.7.0 (released 2026-12-06): exit 0 clean, 1 a high-confidence `modern` finding on a changed line, 2 a touched stack failed, was skipped or left a touched file unscanned. CI uses the tool's own GitHub Action. The card keeps its queue place behind D127 (user decision 2026-11-23, "Mevcut sıra kalsın"); it does not need .NET 11 itself.
 
-**Needs:** `talvora_user_run {"executable":"modern-tara","arguments":["--version"],"workingDirectory":"C:\\Users\\tayla\\Talvora-MCP"}` (Codex: `modern-tara --version` in its own shell) prints `modern-tara 0.6.0` or newer as its first line. Otherwise mark `[?] D128 bekleniyor (modern-tara 0.6.0)` and stop.
+**Needs:** `talvora_user_run {"executable":"modern-tara","arguments":["--version"],"workingDirectory":"C:\\Users\\tayla\\Talvora-MCP"}` (Codex: `modern-tara --version` in its own shell) prints `modern-tara 0.7.0` or newer as its first line (the installed copy prints `modern-tara 0.7.0`, measured 2026-12-06). Otherwise mark `[?] D128 bekleniyor (modern-tara 0.7.0)` and stop.
 
 **Measured (Claude, 2026-11-24, modern-tara 0.6.0 as the signed-in user):** `modern-tara scan --repo . --range 733b700~1..733b700 --gate` (4 C# files) ran 49 s, stderr `csharp     ok        4 files  no findings …`, last line `modern-tara: gate passed`; the same for `098f3ba` (3 C# files, 1 `.ps1`) ran 17 s with `csharp … ok` and `powershell … ok`. Both stacks scan on this PC, so the gate passes no `--allow-skipped`. The tool prints only a summary on stderr (per stack, counts, the last line `modern-tara: gate passed`, `modern-tara: gate stopped (<n> high-confidence modern findings)` or the exit-2 reason); the findings themselves are only in the JSON report.
 
@@ -336,14 +364,14 @@ Measured from the stored history (`%LOCALAPPDATA%\Talvora\ControlCenter\worklog-
    - No `--range`: without one the tool scans the work tree against HEAD, untracked files whole, which is exactly the uncommitted card work in every scope (`-Base` is passed only by CI, where the check is skipped). No `--allow-skipped`, `--all-lines`, `--stacks`, `--waivers` or `--no-waivers`.
    - A missing tool fails the check, never skips it: `& 'modern-tara'` then throws command-not-found inside `Invoke-QualityCheck`, which prints `FAIL Modern` and the reason. Exit 1 and exit 2 fail it through `Invoke-ExternalChecked`; the check's log tail shows the tool's stderr summary, and `artifacts/modern-gate.json` (git-ignored) holds the findings.
 2. **`.editorconfig`** (new, repository root), exactly these lines, so `dotnet format`, the IDE and `modern-tara` read the same style options: `root = true`, a blank line, `[*.cs]`, then `csharp_style_namespace_declarations = file_scoped:suggestion`, `csharp_style_prefer_primary_constructors = true:suggestion`, `dotnet_style_prefer_collection_expression = when_types_loosely_match:suggestion`, `csharp_style_implicit_object_creation_when_type_is_apparent = true:suggestion`, `csharp_style_prefer_switch_expression = true:suggestion`, `csharp_style_prefer_pattern_matching = true:suggestion`, `csharp_style_prefer_not_pattern = true:suggestion`, `csharp_style_pattern_matching_over_as_with_null_check = true:suggestion`, `csharp_style_pattern_matching_over_is_with_cast_check = true:suggestion`, `csharp_style_prefer_range_operator = true:suggestion`, `csharp_style_prefer_index_operator = true:suggestion`, `csharp_prefer_system_threading_lock = true:suggestion`, `csharp_style_prefer_simple_property_accessors = true:suggestion`, `dotnet_style_prefer_is_null_check_over_reference_equality_method = true:suggestion`, `dotnet_style_collection_initializer = true:suggestion`, `dotnet_style_coalesce_expression = true:suggestion`, `dotnet_style_null_propagation = true:suggestion`, `dotnet_style_prefer_compound_assignment = true:suggestion` (18 options; the last three back the rules 0.6.0 added: IDE0029/IDE0030/IDE0270, IDE0031, IDE0074). Suggestions never fail the build (`TreatWarningsAsErrors` stays as it is).
-3. **CI.** In `.github/workflows/windows-ci.yml`, a new step directly after "Validate build and all test suites (including SourceEdit)" (line ~99) and before "Start and verify current MCP surface", exactly these five lines, indented like the neighbouring steps (`- name:` at 6 spaces, `if:`, `uses:` and `with:` at 8, `version:` at 10): `- name: Modern constructs on changed lines` / `if: steps.changes.outputs.docs_only != 'true'` / `uses: bingoweb/modern-tara@0f2053b40af9ea00c022ef3c16c70b517d5ad81c # v0.6.0` / `with:` / `version: v0.6.0`. The workflow already has what the action needs: checkout with `fetch-depth: 0`, `push` and `pull_request` on `main`, `permissions: contents: read`; leave them unchanged. The action computes the range itself (pull request base...head, push before..sha), downloads the release, verifies its build attestation with `gh attestation verify`, installs its pinned stack tools and scans with `--gate`. `version:` is required because a commit-SHA pin is not a tag. The `if:` line is required: `tests/CiDocsOnlyRegression.ps1` demands it on every step after the documentation-only step.
+3. **CI.** In `.github/workflows/windows-ci.yml`, a new step directly after "Validate build and all test suites (including SourceEdit)" (line ~99) and before "Start and verify current MCP surface", exactly these five lines, indented like the neighbouring steps (`- name:` at 6 spaces, `if:`, `uses:` and `with:` at 8, `version:` at 10): `- name: Modern constructs on changed lines` / `if: steps.changes.outputs.docs_only != 'true'` / `uses: bingoweb/modern-tara@d8410f8b928ab7384895a8eea2835f92d76ca5d9 # v0.7.0` / `with:` / `version: v0.7.0`. The workflow already has what the action needs: checkout with `fetch-depth: 0`, `push` and `pull_request` on `main`, `permissions: contents: read`; leave them unchanged. The action computes the range itself (pull request base...head, push before..sha), downloads the release, verifies its build attestation with `gh attestation verify`, installs its pinned stack tools and scans with `--gate`. `version: v0.7.0` stays explicit: test (e) and the Dependabot note of decision 4 pair it with the SHA. The `if:` line is required: `tests/CiDocsOnlyRegression.ps1` demands it on every step after the documentation-only step.
 4. **Dependabot.** In `.github/dependabot.yml`, the `package-ecosystem: "github-actions"` entry gets an `ignore:` list (indented like the nuget entry's): `    ignore:`, `      # modern-tara moves with its own releases: Claude changes the SHA pin and version: together.`, `      - dependency-name: "bingoweb/modern-tara"`. Reason: `scripts/Apply-DependabotPr.ps1` changes only `uses:` lines, so a Dependabot bump would leave `version:` behind.
 5. **`tests/QualityGateModernRegression.ps1`** (new), source checks in the style of `tests/CiDocsOnlyRegression.ps1` (`$repoRoot = Split-Path -Parent $PSScriptRoot`, files read with `[IO.File]::ReadAllText` and CRLF normalised to LF, one `throw` with a message per failed check, no fixture, no process start): (a) `scripts/Invoke-QualityGate.ps1` has exactly one non-comment line matching `modern-tara.*\bscan\b.*--gate`, that line contains `'--git-safe'`, `'--json'` and `artifacts/modern-gate.json` and none of `--range`, `--allow-skipped`, `--all-lines`; (b) `Invoke-QualityCheck 'Modern'` comes after `Invoke-QualityCheck 'Delivery'` and before `$selected =`; (c) the gate contains `$env:GITHUB_ACTIONS -eq 'true'` and the exact line `Write-Host 'SKIP Modern (CI: modern-tara eylemi tarar)'`; (d) `.editorconfig` contains `root = true`, `[*.cs]` and each of decision 2's 18 option lines; (e) splitting the workflow into steps as `CiDocsOnlyRegression.ps1` does, the step `- name: Modern constructs on changed lines` directly follows the step `- name: Validate build and all test suites (including SourceEdit)` and contains the `if:` line, `uses: bingoweb/modern-tara@<40 hex> # v<x.y.z>` and `version: v<x.y.z>` with the same version in both; (f) `.github/dependabot.yml` contains `dependency-name: "bingoweb/modern-tara"`. It then prints exactly `QUALITY_GATE_MODERN_GREEN` and exits 0. Write it first and run it red; quote its first `throw` in the Log.
-6. **STATUS → Fixed facts**, a new row after "Toolchain": `| Modern gate | modern-tara 0.6.0 on the signed-in user's Path (D128). The gate's `Modern` check scans the work tree against HEAD (findings: `artifacts\modern-gate.json`); CI: step "Modern constructs on changed lines" (`bingoweb/modern-tara` action). No stack may be skipped: no `--allow-skipped`. |`
+6. **STATUS → Fixed facts**, a new row after "Toolchain": `| Modern gate | modern-tara 0.7.0 on the signed-in user's Path (D128). The gate's `Modern` check scans the work tree against HEAD (findings: `artifacts\modern-gate.json`); CI: step "Modern constructs on changed lines" (`bingoweb/modern-tara` action). No stack may be skipped: no `--allow-skipped`. |`
 
 **Don't:** skip the check outside CI; add `--allow-skipped`, `--all-lines` or `--range`; split the scan command over lines or variables; treat warnings as failures; write a `modern-tara.toml` waiver file; change other checks, other workflow steps, `permissions:` or the checkout.
 
-**Context7:** gerekmiyor (verified by Claude: modern-tara 0.6.0 usage, exit codes and action inputs from `bingoweb/modern-tara` `docs/USAGE.md` and `action.yml` at v0.6.0; the public tag `v0.6.0` points at commit `0f2053b40af9ea00c022ef3c16c70b517d5ad81c`) → `noLookup` until CTX4.
+**Context7:** gerekmiyor (verified by Claude: modern-tara 0.7.0 usage, exit codes and action inputs from `bingoweb/modern-tara` `docs/USAGE.md` and `action.yml` at v0.7.0; the public tag `v0.7.0` points at commit `d8410f8b928ab7384895a8eea2835f92d76ca5d9`, checked by Claude on 2026-12-06) → `noLookup` until CTX4.
 
 **Acceptance:** `pwsh -NoProfile -File tests/QualityGateModernRegression.ps1` prints `QUALITY_GATE_MODERN_GREEN`; `tests/CiDocsOnlyRegression.ps1`, `tests/QualityGateRegression.ps1`, `tests/ModernizationPolicyRegression.ps1` and `tests/ReleaseWorkflowRegression.ps1` green; signed-in Full gate `Hepsi geçti.` with a `PASS Modern` line (it scans this card's own uncommitted `.ps1` changes); GitHub CI of the pushed commit green, its step "Modern constructs on changed lines" passed. If that step fails only at `gh attestation verify` (a permission or token message), change neither `permissions:` nor the step: `[~] CI pending`, then a proposal quoting the step's last lines. Gate, test and CI files only: no installer, no deployment.
 
