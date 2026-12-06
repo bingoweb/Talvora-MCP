@@ -4,6 +4,10 @@
 
 ## Pending
 
+- 2026-12-06 · insert directly after the `D147` line of "Agent queue":
+
+  `- [ ] D151 — "Güncellemeleri denetle" beside "Yenile" checks now and says what it found (user decision 2026-12-06)`
+
 ## Applied
 
 (Applied entries leave this file at the next audit; git keeps them.)
