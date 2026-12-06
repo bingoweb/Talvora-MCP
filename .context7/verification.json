@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "verifiedAtUtc": "2026-11-27T14:57:48Z",
-  "scope": "D144: manual release from an earlier main commit",
+  "verifiedAtUtc": "2026-12-06T13:00:00Z",
+  "scope": "D146: manual release on an existing tag",
   "libraries": [],
-  "noLookup": "D144: GitHub CLI release create --target and git ls-remote are used as documented in their manuals; no library API.",
+  "noLookup": "D146: PowerShell ternary and GitHub expressions already used in the repository; no lookup required by the card.",
   "vendorSources": []
 }

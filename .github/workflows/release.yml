@@ -25,7 +25,7 @@ permissions:
   actions: read
 
 concurrency:
-  group: release-${{ github.ref_name }}
+  group: release-${{ inputs.version && format('v{0}', inputs.version) || github.ref_name }}
   cancel-in-progress: false
 
 jobs:
@@ -47,9 +47,10 @@ jobs:
           DISPATCH_EVENT: ${{ github.event_name == 'workflow_dispatch' }}
         run: |
           $ErrorActionPreference = 'Stop'
+          $commit = ''
           if ($env:GITHUB_EVENT_NAME -eq 'push') {
             $tag = $env:GITHUB_REF_NAME
-            if ($tag -cnotmatch '^v0\.0\.\d{1,5}\.\d{1,5}$') {
+            if ($tag -cnotmatch '^v0\.0\.\d{1,5}\.\d{1,5}\z') {
               throw "Geçersiz sürüm etiketi: $tag"
             }
             $version = $tag.Substring(1)
@@ -57,31 +58,32 @@ jobs:
           elseif ($env:GITHUB_EVENT_NAME -eq 'workflow_dispatch') {
             $version = $env:REQUESTED_VERSION
             $commit = $env:REQUESTED_COMMIT
-            if ($commit -and $commit -cnotmatch '^[0-9a-f]{40}$') {
+            if ($commit -and $commit -cnotmatch '^[0-9a-f]{40}\z') {
               throw "Commit biçimi geçersiz: $commit"
             }
           }
           else {
             throw 'Yayımlama için etiket veya elle başlatılan deneme gerekir.'
           }
-          if ($version -cnotmatch '^0\.0\.\d{1,5}\.\d{1,5}$') {
+          if ($version -cnotmatch '^0\.0\.\d{1,5}\.\d{1,5}\z') {
             throw "Sürüm biçimi geçersiz: $version"
           }
           $tag = "v$version"
-          if ($tag -cnotmatch '^v0\.0\.\d{1,5}\.\d{1,5}$') {
+          if ($tag -cnotmatch '^v0\.0\.\d{1,5}\.\d{1,5}\z') {
             throw "Sürüm etiketi geçersiz: $tag"
           }
           $dryRun = $env:GITHUB_EVENT_NAME -eq 'workflow_dispatch' -and
             $env:REQUESTED_DRY_RUN -eq 'true'
-          # A real release comes from a tag push, or from a manual run on main that names an earlier main commit.
+          # A real release comes from a tag push, or from a manual run on main for an earlier main commit that already carries the release tag.
           if ($env:GITHUB_EVENT_NAME -eq 'workflow_dispatch' -and -not $dryRun) {
             if ($env:GITHUB_REF -cne 'refs/heads/main') { throw 'Elle yayın yalnızca main üzerinden başlatılır.' }
-            if (-not $commit) { throw 'Elle yayın için commit gerekir.' }
-            $existingTag = @(& git ls-remote --tags origin "refs/tags/$tag")
-            if ($LASTEXITCODE -ne 0) { throw 'Uzak sürüm etiketleri okunamadı.' }
-            if ($existingTag.Count -gt 0) { throw "Bu sürüm etiketi zaten var: $tag" }
+            if (-not $commit) { throw "Elle yayın için commit gerekir; main'in son hâli etiket gönderilerek yayımlanır." }
+            & git fetch origin "+refs/tags/${tag}:refs/tags/${tag}" --no-tags
+            if ($LASTEXITCODE -ne 0) { throw "Elle yayından önce $tag etiketi seçilen commit'e konup GitHub'a gönderilmeli." }
+            $tagged = (& git rev-parse "refs/tags/$tag^{commit}").Trim()
+            if ($tagged -cne $commit) { throw "Bu sürüm etiketi başka bir commit'i gösteriyor: $tag" }
           }
-          $buildSha = if ($env:GITHUB_EVENT_NAME -eq 'workflow_dispatch' -and $commit) { $commit } else { $env:GITHUB_SHA }
+          $buildSha = $commit ? $commit : $env:GITHUB_SHA
           "version=$version" | Out-File -LiteralPath $env:GITHUB_OUTPUT -Append -Encoding utf8
           "tag=$tag" | Out-File -LiteralPath $env:GITHUB_OUTPUT -Append -Encoding utf8
           "build_sha=$buildSha" | Out-File -LiteralPath $env:GITHUB_OUTPUT -Append -Encoding utf8
@@ -180,10 +182,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_VERSION: ${{ steps.release.outputs.version }}
-          BUILD_SHA: ${{ steps.release.outputs.build_sha }}
         run: |
           $ErrorActionPreference = 'Stop'
           $tag = "v$($env:RELEASE_VERSION)"
           $installer = "artifacts/installer/Talvora-Kurulum-$($env:RELEASE_VERSION).exe"
-          & gh release create $tag $installer SHA256SUMS.txt --title "Talvora $($env:RELEASE_VERSION)" --notes-file "$env:RUNNER_TEMP/release-notes.md" --target $env:BUILD_SHA --latest
+          & gh release create $tag $installer SHA256SUMS.txt --title "Talvora $($env:RELEASE_VERSION)" --notes-file "$env:RUNNER_TEMP/release-notes.md" --verify-tag --latest
           if ($LASTEXITCODE -ne 0) { throw 'GitHub sürümü yayımlanamadı.' }

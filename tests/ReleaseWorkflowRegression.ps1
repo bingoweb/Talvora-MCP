@@ -24,31 +24,23 @@ Assert-Pattern "(?s)on:\n\s+push:\n\s+tags:\s*\[\s*'v0\.0\.\*\.\*'\s*\]" 'v0.0.*
 Assert-Pattern "workflow_dispatch:\s*\n\s+inputs:" 'Manual dispatch is missing.'
 Assert-Pattern "version:\s*\n(?:.*\n){0,5}\s+type:\s+string" 'Manual version must be a string.'
 Assert-Pattern "commit:\s*\n(?:.*\n){0,5}\s+type:\s+string" 'Manual commit must be a string.'
-Assert-Pattern '\^\[0-9a-f\]\{40\}\$' 'Commit must be a full lowercase SHA.'
-Assert-Pattern 'refs/heads/main' 'Real dispatch must use main.'
-Assert-Pattern 'Elle yayın için commit gerekir\.' 'Real dispatch must require a commit.'
-Assert-Pattern 'git\s+ls-remote\s+--tags' 'Existing remote tags must be checked.'
+Assert-Pattern '\^\[0-9a-f\]\{40\}\\z' 'Commit must be a full lowercase SHA.'
+Assert-Pattern 'GITHUB_REF\s+-cne\s+''refs/heads/main''' 'Real dispatch must use main.'
+Assert-Pattern 'Elle yayın için commit gerekir; main''in son hâli etiket gönderilerek yayımlanır\.' 'Real dispatch must require a commit.'
 Assert-Pattern 'build_sha' 'The build SHA must be an output.'
 Assert-Pattern 'git\s+checkout\s+--detach' 'The release commit must be checked out.'
 Assert-Pattern 'RUNNER_TEMP/release-notes\.md' 'Release notes must be preserved.'
-Assert-Pattern '--target' 'Release target must be specified.'
 Assert-Pattern 'merge-base\s+--is-ancestor\s+\$env:BUILD_SHA' 'Ancestry must check the build SHA.'
 Assert-Pattern '--commit\s+\$env:BUILD_SHA' 'CI must check the build SHA.'
-if ($release -cnotmatch 'is-ancestor\s+\$env:GITHUB_SHA' -and
-    $release -cnotmatch '--commit\s+\$env:GITHUB_SHA') {
-    # Both checks use the selected commit.
-}
-else {
-    throw 'RL4: ancestry and CI must not use GITHUB_SHA.'
-}
+if ($release -cmatch 'is-ancestor\s+\$env:GITHUB_SHA' -or $release -cmatch '--commit\s+\$env:GITHUB_SHA') { throw 'RL4: ancestry and CI must not use GITHUB_SHA.' }
 Assert-Pattern "dry_run:\s*\n(?:.*\n){0,5}\s+type:\s+boolean" 'Manual dry_run must be boolean.'
 Assert-Pattern 'dry_run:[\s\S]{0,180}default:\s*true' 'Manual dispatch must default to dry run.'
 Assert-Pattern '(?s)permissions:\s*\n\s+contents:\s*write\s*\n\s+actions:\s*read' 'Minimal release permissions must be declared.'
 Assert-Pattern 'concurrency:\s*\n\s+group: release-' 'Per-tag release concurrency is required.'
 Assert-Pattern 'runs-on:\s*windows-latest' 'The release must run on Windows.'
 Assert-Pattern 'fetch-depth:\s*0' 'Full checkout history is needed to verify main ancestry.'
-Assert-Pattern '\^v0\\\.0\\\.\\d\{1,5\}\\\.\\d\{1,5\}\$' 'Tag-name validation must use ^v0\.0\.\d{1,5}\.\d{1,5}$.'
-Assert-Pattern '\^0\\\.0\\\.\\d\{1,5\}\\\.\\d\{1,5\}\$' 'The selected version must have 0.0.x.x format.'
+Assert-Pattern '\^v0\\\.0\\\.\\d\{1,5\}\\\.\\d\{1,5\}\\z' 'Tag-name validation must use ^v0\.0\.\d{1,5}\.\d{1,5}\z.'
+Assert-Pattern '\^0\\\.0\\\.\\d\{1,5\}\\\.\\d\{1,5\}\\z' 'The selected version must have 0.0.x.x format.'
 Assert-Pattern 'git\s+fetch\s+origin\s+main' 'The workflow must fetch main.'
 Assert-Pattern 'git\s+merge-base\s+--is-ancestor' 'The released commit must be an ancestor of origin/main.'
 Assert-Pattern 'origin/main' 'The ancestry check must be against origin/main.'
@@ -67,6 +59,24 @@ Assert-Pattern '--notes-file' 'The release must use committed release notes.'
 Assert-Pattern '--latest' 'The release must be marked latest.'
 Assert-Pattern 'if:\s+steps\.release\.outputs\.dry_run\s*!=\s*''true''' 'Real publishing must be skipped in dry runs.'
 Assert-Pattern 'github\.event_name.*workflow_dispatch' 'Manual dispatch must have an explicit dry-run safety gate.'
+
+Assert-Pattern '--verify-tag' 'Publishing must verify the existing tag.'
+Assert-Pattern '--notes-file\s+"\$env:RUNNER_TEMP/release-notes\.md"' 'Publishing must use the preserved notes.'
+Assert-Pattern 'git\s+fetch\s+origin\s+"\+refs/tags/\$\{tag\}:refs/tags/\$\{tag\}"\s+--no-tags' 'The exact remote tag must be fetched.'
+Assert-Pattern 'rev-parse\s+"refs/tags/\$tag\^\{commit\}"' 'The tag must resolve to a commit.'
+Assert-Pattern '\$tagged\s+-cne\s+\$commit' 'The tag must point at the selected commit.'
+Assert-Pattern 'Elle yayından önce' 'A missing tag must be refused.'
+Assert-Pattern 'başka bir commit''i gösteriyor' 'A mismatched tag must be refused.'
+Assert-Pattern '\$buildSha\s*=\s*\$commit\s*\?\s*\$commit\s*:\s*\$env:GITHUB_SHA' 'The selected commit must control the build SHA.'
+Assert-Pattern '"build_sha=\$buildSha"' 'The selected build SHA must be emitted.'
+Assert-Pattern '(?s)name: Require release notes.*name: Check out the release commit.*uses: actions/setup-dotnet.*Build-Windows-Installer\.ps1' 'Notes, checkout, setup and build must run in that order.'
+Assert-Pattern 'if:\s+steps\.release\.outputs\.build_sha\s*!=\s*github\.sha' 'Checkout must run when the selected commit differs.'
+Assert-Pattern 'Commit biçimi geçersiz' 'Invalid commits must be refused.'
+Assert-Pattern 'beklenenden farklı' 'An unexpected checked-out commit must be refused.'
+Assert-Pattern 'Copy-Item[^\n]*\$notes[^\n]*RUNNER_TEMP/release-notes\.md' 'Notes must be copied before checkout.'
+Assert-Pattern 'group:\s+release-\$\{\{\s*inputs\.version\s*&&\s*format\(''v\{0\}'',\s*inputs\.version\)\s*\|\|\s*github\.ref_name\s*\}\}' 'Manual and tag runs must share the version concurrency group.'
+if ([regex]::Matches($release, '\\z''').Count -lt 4) { throw 'RL4: validation patterns must end with \z.' }
+if ($release -cmatch '--target') { throw 'RL4: the workflow must never create a tag (no --target).' }
 
 $pinPattern = '^(?<action>[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)*)@[0-9a-f]{40} # v\d+\.\d+\.\d+$'
 $knownPins = @{}
