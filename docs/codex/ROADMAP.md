@@ -31,74 +31,174 @@
 
 D-cards go to the top of the agent queue. Newest audit first.
 
-### Audit 2026-12-06 (73) · range `audit/2026-12-06-72..6ef3b90` (agent card D146) · new agent card D148
+### Audit 2026-12-06 (73) · range `audit/2026-12-06-72..6ef3b90` (agent card D146) · new agent cards D148, D149, D150
 
-D146 does what its card asked; the workflow is right for `RELEASE 0.0.2.1`. The test still leaves the condition that switches the tag check on unpinned (a gap in Claude's D146 test list), and the pipeline never trims GitHub to five releases as the user's rule of 2026-11-01 asks (D148).
+D146 does what its card asked; the workflow published `0.0.2.1` (run 47655107163). The test still leaves the condition that switches the tag check on unpinned (a gap in Claude's D146 test list), and the pipeline never trims GitHub to five releases as the user's rule of 2026-11-01 asks (D148). The user then asked why Talvora never updates itself and shows no version number; decisions of 2026-12-06: a development build names the release it stands on (D149), and a release build offers a new release and installs it with one click (D150).
 
-### D148 — the release test pins its real-run gates, and GitHub keeps the newest five releases
+### D148 — the release test pins its real-run gates, refuses an old version, and GitHub keeps the newest five releases
 
-**Why:** audit 73 review of `6ef3b90`. (1) Deleting `-not` from `if ($env:GITHUB_EVENT_NAME -eq 'workflow_dispatch' -and -not $dryRun)` in `release.yml` makes a real dispatch skip the main, commit and tag checks, and every assertion stays green: test line 61 (`github\.event_name.*workflow_dispatch`) is satisfied by the dead `DISPATCH_EVENT` env (`release.yml` line 47, read by nothing), and line 60 (Publish's `if:`) by the identical `if:` of "Require release notes". (2) A second real run for a released version only fails after the ~30-minute build, with the generic `GitHub sürümü yayımlanamadı.`. (3) The tag is checked at minute 1 and used at minute 30; a tag moved in between publishes a build of another commit. (4) .NET `\d` matches any Unicode digit (`0.0.٢.١` passes); `[0-9]` is the strict form. (5) The mismatch refusal names neither commit. (6) User rule 2026-11-01: "release'de her zaman sadece 5 sürüm olmalı", CI deletes the older ones; `release.yml` has no such step (audit 73: six releases after 0.0.2.1; Claude deleted `v0.0.1.0` by hand). Only GitHub is trimmed; the private Gitea keeps its tags.
+**Why:** audit 73. (1) Deleting `-not` from `if ($env:GITHUB_EVENT_NAME -eq 'workflow_dispatch' -and -not $dryRun)` in `release.yml` makes a real dispatch skip the main, commit and tag checks, and every assertion stays green: test line 61 (`github\.event_name.*workflow_dispatch`) is satisfied by the dead `DISPATCH_EVENT` env (`release.yml` line 47, read by nothing), line 60 by the identical `if:` of "Require release notes". (2) A real run for a version that is already published, or older than the newest one (a typo such as `0.0.1.4`), passes validation and only fails at `gh release create` after the build (65–99 s measured; whole run 2m20s), or publishes an old version as Latest. (3) The tag is checked before the build and used after it; a tag moved in between publishes a build of another commit. (4) .NET `\d` matches any Unicode digit (`0.0.٢.١` passes); `[0-9]` is the strict form. (5) The mismatch refusal names neither commit. (6) User rule 2026-11-01: "release'de her zaman sadece 5 sürüm olmalı", CI deletes the older ones with their tags; `release.yml` has no such step (audit 73: Claude deleted `v0.0.1.0` by hand). Only GitHub is trimmed; the private Gitea keeps its tags. The selection is a small script the test runs on sample lists (behaviour, not regex), and a failed deletion after a successful publish is a warning, never a red run: the release is already live and a rerun would stop at (2).
 
 **Needs:** nothing. No release runs in this card.
 
 **Read:** `.github/workflows/release.yml` (whole); `tests/ReleaseWorkflowRegression.ps1` (whole); `scripts/Build-Windows-Installer.ps1` lines 1–12.
 
-**Files:** `.github/workflows/release.yml`, `tests/ReleaseWorkflowRegression.ps1`, `scripts/Build-Windows-Installer.ps1`, `docs/codex/STATUS.md`, `.context7/verification.json`.
+**Files:** `.github/workflows/release.yml`, `tests/ReleaseWorkflowRegression.ps1`, `scripts/Select-ReleasesToTrim.ps1` (new), `scripts/Build-Windows-Installer.ps1`, `docs/codex/STATUS.md`, `.context7/verification.json`.
 
 **Do:**
-1. Red first, in the test (single-quoted patterns, after line 79's `--target` check, before `$pinPattern`); record the first failing one (on today's file the first three pass, as guards against a later edit, and the first red is the "Keep the newest five releases" assertion):
+1. Red first. In the test, lines 42–43 expect `\[0-9\]` in place of each `\\d` (`'\^v0\\\.0\\\.\[0-9\]\{1,5\}\\\.\[0-9\]\{1,5\}\\z'`, and the same without `v`); line 42's description becomes `'Tag-name validation must use ^v0\.0\.[0-9]{1,5}\.[0-9]{1,5}\z.'`. Delete line 61. After line 79's `--target` check, before `$pinPattern`, add (single-quoted patterns):
    - `Assert-Pattern 'if \(\$env:GITHUB_EVENT_NAME -eq ''workflow_dispatch'' -and -not \$dryRun\) \{' 'A real dispatch must run the main, commit and tag checks.'`
    - `Assert-Pattern '\$dryRun = \$env:GITHUB_EVENT_NAME -eq ''workflow_dispatch'' -and\n\s+\$env:REQUESTED_DRY_RUN -eq ''true''' 'Only a manual run can be a dry run.'`
    - `Assert-Pattern 'name: Publish GitHub release\n\s+if:\s+steps\.release\.outputs\.dry_run\s*!=\s*''true''' 'Publishing must be skipped in dry runs.'`
-   - `Assert-Pattern 'name: Keep the newest five releases\n\s+if:\s+steps\.release\.outputs\.dry_run\s*!=\s*''true''' 'Trimming must be skipped in dry runs.'`
-   - `Assert-Pattern 'gh release view \$tag --json tagName' 'A released version must be refused before the build.'` · `Assert-Pattern 'Bu sürüm zaten yayımlanmış: ' 'The duplicate refusal must be Turkish.'`
+   - `Assert-Pattern '\[version\]\$version -le \$newest\[0\]' 'A version not above the newest release must be refused.'` · `Assert-Pattern 'yeni değil: ' 'The refusal must be Turkish.'`
    - `Assert-Pattern '\$tagged -cne \$env:BUILD_SHA' 'Publishing must recheck the tag against the build.'`
-   - `Assert-Pattern 'Select-Object -Skip 5' 'Only the newest five releases stay.'` · `Assert-Pattern 'gh release delete \$\(\$old\.tagName\) --cleanup-tag --yes' 'An older release goes with its tag.'`
+   - `Assert-Pattern '(?s)name: Keep the release trim selector.*name: Check out the release commit' 'The selector must be kept before the old commit is checked out.'`
+   - `Assert-Pattern '(?s)name: Publish GitHub release.*name: Keep the newest five releases' 'Trimming must follow publishing.'`
+   - `Assert-Pattern '-Keep \(\$dryRun \? 4 : 5\) -ProtectTag \$env:RELEASE_TAG' 'Trimming must keep five and protect the new tag.'` · `Assert-Pattern 'gh release delete \$tag --cleanup-tag --yes' 'An older release goes with its tag.'` · `Assert-Pattern '::warning::Sürüm yayımlandı ama ' 'A failed deletion must only warn.'`
    - `if ($release -cmatch 'DISPATCH_EVENT') { throw 'RL4: the unused DISPATCH_EVENT must go.' }` · `if ($release -cmatch '\\d') { throw 'RL4: version digits must be [0-9].' }`
-   Delete line 61. Lines 42–43: the expected text uses `\[0-9\]` for each `\\d` (`'\^v0\\\.0\\\.\[0-9\]\{1,5\}\\\.\[0-9\]\{1,5\}\\z'`, and the same without `v`); line 42's description becomes `'Tag-name validation must use ^v0\.0\.[0-9]{1,5}\.[0-9]{1,5}\z.'`. Leave line 81's `$pinPattern` as it is (it reads action pins, not versions).
-2. `release.yml`: remove the `DISPATCH_EVENT` env line; in lines 53, 68 and 72 each `\d` becomes `[0-9]`. Add `GH_TOKEN: ${{ github.token }}` to the env of "Validate tag and release mode". Right after the `$dryRun = …` statement add:
+   - Behaviour: `$selector = Join-Path $root 'scripts/Select-ReleasesToTrim.ps1'` and a local function `Get-Trim([string] $Json, [int] $Keep, [string] $Protect) { (@(& $selector -ReleasesJson $Json -Keep $Keep -ProtectTag $Protect)) -join ',' }`; then three checks, in this order, throwing `RL4: trim must keep the newest by version and skip drafts and other tags.`, `RL4: the protected tag must never be selected.` and `RL4: an empty list must select nothing.` unless: `Get-Trim '[{"tagName":"v0.0.9.9","isDraft":false},{"tagName":"v0.0.2.1","isDraft":false},{"tagName":"v0.0.10.0","isDraft":false},{"tagName":"v0.0.11.0","isDraft":true},{"tagName":"v0.0.3.0-rc1","isDraft":false},{"tagName":"nightly","isDraft":false}]' 2 'v0.0.10.0'` is `v0.0.2.1` (version order, drafts and other tags ignored); `Get-Trim '[{"tagName":"v0.0.2.1","isDraft":false},{"tagName":"v0.0.2.0","isDraft":false}]' 1 'v0.0.2.0'` is empty (the protected tag is never deleted); `Get-Trim '[]' 5 'v0.0.2.1'` is empty.
+   The first red is line 42 (today's YAML still has `\d`); record it.
+2. `scripts/Select-ReleasesToTrim.ps1` (new):
+   ```
+   param(
+       [Parameter(Mandatory)] [string] $ReleasesJson,
+       [Parameter(Mandatory)] [ValidateRange(1, 100)] [int] $Keep,
+       [Parameter(Mandatory)] [string] $ProtectTag
+   )
+   $ErrorActionPreference = 'Stop'
+   Set-StrictMode -Version Latest
+   $releases = @(ConvertFrom-Json -InputObject $ReleasesJson |
+       Where-Object { -not $_.isDraft -and $_.tagName -cmatch '^v0\.0\.[0-9]{1,5}\.[0-9]{1,5}\z' } |
+       Sort-Object { [version]$_.tagName.Substring(1) } -Descending)
+   @($releases | Select-Object -Skip $Keep | ForEach-Object tagName | Where-Object { $_ -cne $ProtectTag })
+   ```
+3. `release.yml`, step "Validate tag and release mode": remove the `DISPATCH_EVENT` env line, add `GH_TOKEN: ${{ github.token }}`; in lines 53, 68 and 72 each `\d` becomes `[0-9]`. Right after the `$dryRun = …` statement add (the snippets of steps 3 and 5 are shown without indent: indent them by 10 spaces like the rest of their `run: |` body):
    ```
    if (-not $dryRun) {
-     & gh release view $tag --json tagName *> $null
-     if ($LASTEXITCODE -eq 0) { throw "Bu sürüm zaten yayımlanmış: $tag" }
+     $published = @(& gh release list --limit 100 --json tagName,isDraft)
+     if ($LASTEXITCODE -ne 0) { throw 'Yayımlanmış sürümler okunamadı.' }
+     $newest = @(ConvertFrom-Json -InputObject ($published -join [Environment]::NewLine) |
+       Where-Object { -not $_.isDraft -and $_.tagName -cmatch '^v0\.0\.[0-9]{1,5}\.[0-9]{1,5}\z' } |
+       ForEach-Object { [version]$_.tagName.Substring(1) } | Sort-Object -Descending)
+     if ($newest.Count -gt 0 -and [version]$version -le $newest[0]) {
+       throw "Bu sürüm, yayımlanmış en yeni sürümden ($($newest[0])) yeni değil: $tag"
+     }
    }
    ```
    The mismatch refusal becomes `throw "Bu sürüm etiketi başka bir commit'i gösteriyor: $tag → $tagged (seçilen $commit)"`.
-3. Publish step: add `BUILD_SHA: ${{ steps.release.outputs.build_sha }}` to its env and, before `gh release create`:
+4. A new step right before "Check out the release commit", with no `if:`:
+   ```
+         - name: Keep the release trim selector
+           shell: pwsh
+           run: Copy-Item -LiteralPath scripts/Select-ReleasesToTrim.ps1 -Destination "$env:RUNNER_TEMP/Select-ReleasesToTrim.ps1"
+   ```
+5. Publish step: add `BUILD_SHA: ${{ steps.release.outputs.build_sha }}` to its env and, between the `$installer = …` line and `gh release create`:
    ```
    & git fetch origin "+refs/tags/${tag}:refs/tags/${tag}" --no-tags
    if ($LASTEXITCODE -ne 0) { throw "$tag etiketi yayımdan hemen önce okunamadı." }
    $tagged = (& git rev-parse "refs/tags/$tag^{commit}").Trim()
    if ($tagged -cne $env:BUILD_SHA) { throw "Bu sürüm etiketi derlenen commit'i göstermiyor: $tag → $tagged (derlenen $($env:BUILD_SHA))" }
    ```
-4. A new last step:
+6. A new last step, with no `if:` (a dry run lists, a real run deletes), indented like the others:
    ```
          - name: Keep the newest five releases
-           if: steps.release.outputs.dry_run != 'true'
            shell: pwsh
            env:
              GH_TOKEN: ${{ github.token }}
+             DRY_RUN: ${{ steps.release.outputs.dry_run }}
+             RELEASE_TAG: ${{ steps.release.outputs.tag }}
            run: |
              $ErrorActionPreference = 'Stop'
+             $dryRun = $env:DRY_RUN -eq 'true'
              $raw = @(& gh release list --limit 100 --json tagName,isDraft)
-             if ($LASTEXITCODE -ne 0) { throw 'Sürüm listesi okunamadı.' }
-             $releases = @(ConvertFrom-Json -InputObject ($raw -join [Environment]::NewLine) |
-               Where-Object { -not $_.isDraft -and $_.tagName -cmatch '^v0\.0\.[0-9]{1,5}\.[0-9]{1,5}\z' } |
-               Sort-Object { [version]$_.tagName.Substring(1) } -Descending)
-             foreach ($old in @($releases | Select-Object -Skip 5)) {
-               & gh release delete $($old.tagName) --cleanup-tag --yes
-               if ($LASTEXITCODE -ne 0) { throw "Eski sürüm silinemedi: $($old.tagName)" }
-               Write-Output "Eski sürüm silindi: $($old.tagName)"
+             if ($LASTEXITCODE -ne 0) { Write-Output '::warning::Sürüm listesi okunamadı; eski sürümler silinmedi.'; exit 0 }
+             $old = @(& "$env:RUNNER_TEMP/Select-ReleasesToTrim.ps1" -ReleasesJson ($raw -join [Environment]::NewLine) -Keep ($dryRun ? 4 : 5) -ProtectTag $env:RELEASE_TAG)
+             foreach ($tag in $old) {
+               if ($dryRun) { Write-Output "Yayında silinecek: $tag"; continue }
+               & gh release delete $tag --cleanup-tag --yes
+               if ($LASTEXITCODE -ne 0) {
+                 Write-Output "::warning::Sürüm yayımlandı ama $tag silinemedi. Elle: gh release delete $tag --cleanup-tag --yes"
+                 continue
+               }
+               Write-Output "Eski sürüm silindi: $tag"
              }
+             exit 0
    ```
-   (indent it like the other steps).
-5. `Build-Windows-Installer.ps1` line 8: `'^0\.0\.[0-9]{1,5}\.[0-9]{1,5}\z'`.
+   (In a dry run the new version is not published yet, so it keeps four. The closing `exit 0` matters: GitHub's pwsh wrapper ends every `run` block with `exit $LASTEXITCODE`, so a failed last `gh release delete` would otherwise turn the step red.)
+7. `Build-Windows-Installer.ps1` line 8: `'^0\.0\.[0-9]{1,5}\.[0-9]{1,5}\z'`.
 
 **Don't:** run the workflow (really or dry), push or delete any tag or release, change permissions, triggers, `--latest`, `--verify-tag` or the action pins; trim anything on Gitea.
 
-**Context7:** gerekmiyor (`gh release view/list/delete` flags as in `gh help`; PowerShell the repository already uses) → `noLookup` until CTX4.
+**Context7:** gerekmiyor (`gh release list/delete` flags as in `gh help`; PowerShell the repository already uses) → `noLookup` until CTX4: `scope` `D148: release gates, version floor and release trim`, `noLookup` `D148: gh release list/delete flags from gh help and PowerShell already used in the repository; no library API.`, `verifiedAtUtc` the current UTC time when you edit the file, in the existing format (e.g. `2026-12-06T13:00:00Z`).
 
-**Acceptance:** the red in the Log; `pwsh -NoProfile -File tests/ReleaseWorkflowRegression.ps1` prints `RELEASE_WORKFLOW_GREEN`; signed-in Full gate `Hepsi geçti.`; CI green. No deploy.
+**Acceptance:** the red in the Log; `pwsh -NoProfile -File tests/ReleaseWorkflowRegression.ps1` prints `RELEASE_WORKFLOW_GREEN`; signed-in Full gate `Hepsi geçti.`; CI green. No deploy. `[~] release pending (Claude): the trim step's log at the next real release, and five releases on GitHub.`
+
+### D149 — a development build names the release it stands on
+
+**Why:** user decision 2026-12-06 ("Son sürüm + fark"). The installed Talvora here is a development build (`0.0.0.0-dev+970e912…`, deployed by D115 on 2026-11-25), and since 2026-11-08 every place that shows a version prints a bare `geliştirme sürümü` (`SettingsView.GetUi7AboutMetadata`, `SettingsView.xaml.cs:45-55`, used by the Settings "Sürüm" row and the Control Center footer `OverviewViewModel.cs:112-116`; the installer's `SetupCopy.VersionText`, `InstallerForm.cs:91-100`). The user cannot tell which release the build stands on or how far it is ahead. The build already knows: `git describe --tags --match 'v0.0.*.*' --long HEAD` gives `v0.0.2.1-14-g970e912`.
+
+**Needs:** nothing.
+
+**Read:** `Directory.Build.props` (whole); `scripts/Build-Windows-Installer.ps1` lines 290–310, 455–480, 840–920, 1190–1210; `src/Talvora.Tray/Views/SettingsView.xaml.cs` lines 25–56; `src/Talvora.Tray/ViewModels/OverviewViewModel.cs` lines 105–118; `src/Talvora.Installer/InstallerForm.cs` lines 85–105 and 165–180; `tests/ReleaseVersionRegression.ps1`; `tests/Talvora.Notification.Regression/Program.UI7.cs` lines 35–55.
+
+**Files:** `Directory.Build.props`, `scripts/Build-Windows-Installer.ps1`, `src/Talvora.Shared/BuildIdentity.cs` (new), `src/Talvora.Tray/Views/SettingsView.xaml.cs`, `src/Talvora.Tray/ViewModels/OverviewViewModel.cs`, `src/Talvora.Installer/InstallerForm.cs`, `tests/ReleaseVersionRegression.ps1`, `tests/Talvora.Notification.Regression/Program.UI7.cs`, `docs/codex/STATUS.md`, `.context7/verification.json`.
+
+**Do:**
+1. Red first: `Program.UI7.cs` (add `using Talvora.Shared;`) replaces the two `GetUi7AboutMetadata` conditions of the `if (` at lines 47–50 with `BuildIdentity` cases and keeps its `ReadmeUrl`/`SecurityUrl` conditions (lines 53–55) as they are; `now = new DateTimeOffset(2026, 12, 6, 12, 0, 0, TimeSpan.Zero)`, every source date at 12:00 UTC so no time zone moves the day:
+   - `new BuildIdentity("0.0.0.0-dev+970e9121b2073321719cdc3582bfc44ecdb20189", "0.0.2.1", 14, new DateTimeOffset(2026, 11, 25, 12, 0, 0, TimeSpan.Zero))` → `DisplayText(now)` = `0.0.2.1 + 14 değişiklik · 970e912 · 25 Kasım`, `ShortCommit` = `970e912`;
+   - the same with `0` commits → `0.0.2.1 · 970e912 · 25 Kasım`;
+   - base `null` → `geliştirme sürümü · 970e912 · 25 Kasım`; base `null` and date `null` → `geliştirme sürümü · 970e912`;
+   - a date in 2025 → `… · 25 Kasım 2025`;
+   - `new BuildIdentity("0.0.2.1+e3fcac6ebb778fe4e086f2d0635d4622c238f0fd", null, 0, null)` → `0.0.2.1`; `IsDevelopment` false;
+   - `new BuildIdentity("", null, 0, null)` → `Bilinmiyor`, `ShortCommit` `—`.
+   `tests/ReleaseVersionRegression.ps1`: a development evaluation with `-p:TalvoraBaseRelease=0.0.2.1 -p:TalvoraCommitsSinceRelease=14 -p:TalvoraSourceDateUtc=2026-11-25T18:20:00.0000000Z` yields the three `AssemblyMetadata` items with those values: add a second helper built like `Get-ProjectVersionProperties` that passes `-getItem:AssemblyMetadata` and returns `@($json.Items.AssemblyMetadata)` when `$json.PSObject.Properties['Items']` and its `AssemblyMetadata` property exist, else `@()` (each item has `Identity` and `Value`; select by `Identity -ceq`, the SDK may add other keys); a release evaluation (`TalvoraReleaseVersion=0.0.7.3`) yields no `TalvoraBaseRelease` item.
+2. `Directory.Build.props`: an `ItemGroup` with `Condition="'$(TalvoraReleaseVersion)' == '' and '$(TalvoraBaseRelease)' != ''"` holding `<AssemblyMetadata Include="TalvoraBaseRelease" Value="$(TalvoraBaseRelease)" />` and `<AssemblyMetadata Include="TalvoraCommitsSinceRelease" Value="$(TalvoraCommitsSinceRelease)" />`, and one with `Condition="'$(TalvoraSourceDateUtc)' != ''"` holding `<AssemblyMetadata Include="TalvoraSourceDateUtc" Value="$(TalvoraSourceDateUtc)" />`.
+3. `Build-Windows-Installer.ps1`: `$identityArgs = @()` once before the builds (the script runs under `Set-StrictMode -Version Latest`), filled only when `$ReleaseVersion` is empty: `$describe = @(Invoke-RepositoryGit -Root $RepoRoot -Arguments @('describe', '--tags', '--match', 'v0.0.*.*', '--long', 'HEAD') 2>$null)` in the file's own habit (the function never throws; check `$LASTEXITCODE` as lines 314–323 do). Exit code 0, one line and a `-cmatch` of `'^v(?<base>0\.0\.[0-9]{1,5}\.[0-9]{1,5})-(?<count>[0-9]+)-g[0-9a-f]+\z'` give the base and count; anything else (CI and shallow clones have no tags) means no base and the build goes on. `$date = @(Invoke-RepositoryGit -Root $RepoRoot -Arguments @('show', '-s', '--format=%cI', 'HEAD'))`, and on exit code 0 `([datetime]::Parse($date[0], [cultureinfo]::InvariantCulture, [Globalization.DateTimeStyles]::RoundtripKind)).ToUniversalTime().ToString('O', [cultureinfo]::InvariantCulture)`. Add `-p:TalvoraBaseRelease=…` and `-p:TalvoraCommitsSinceRelease=…` (when parsed) and `-p:TalvoraSourceDateUtc=…` (when read) to `$identityArgs` and append it to the argument lists of the three builds that get `-p:SourceRevisionId` (lines 887, 911, 1199).
+4. `src/Talvora.Shared/BuildIdentity.cs`: `public sealed record BuildIdentity(string InformationalVersion, string? BaseRelease, int CommitsSinceRelease, DateTimeOffset? SourceDateUtc)` with `static BuildIdentity From(Assembly assembly)` (InformationalVersion attribute plus the three `AssemblyMetadataAttribute` keys; the count with `int.TryParse(…, NumberStyles.None, CultureInfo.InvariantCulture, …)`, the date with `DateTimeOffset.TryParseExact(…, "O", CultureInfo.InvariantCulture, DateTimeStyles.None, …)`; unparsable values count as absent), `bool IsDevelopment` (`StartsWith("0.0.0.0-dev", StringComparison.Ordinal)`), `string ShortCommit` (first 7 characters after `+`, else `—`), and `string DisplayText(DateTimeOffset now)`: a release shows the part before `+` (`Bilinmiyor` when empty); a development build joins with ` · ` the head (`<base> + <n> değişiklik`, `<base>` when n is 0, `geliştirme sürümü` without a base), the short commit when there is one, and the source date in local time, `tr-TR` `d MMMM`, with ` yyyy` added when its year differs from `now`'s.
+5. `SettingsView.xaml.cs`: delete `GetUi7AboutMetadata`; the constructor sets `AboutVersion.Text = identity.DisplayText(DateTimeOffset.Now)` and `AboutCommit.Text = identity.ShortCommit` from `BuildIdentity.From(typeof(SettingsView).Assembly)`. `OverviewViewModel.cs` line 114: `BuildIdentity.From(typeof(ControlCenterVersionService).Assembly).DisplayText(DateTimeOffset.Now)`. `InstallerForm.cs` `VersionText(string?)` keeps its signature and both callers (lines 174 and 317): when its argument is empty or a development build it returns `BuildIdentity.From(typeof(InstallerForm).Assembly).DisplayText(DateTimeOffset.Now)` and ignores the argument; a release keeps `sürüm <version>`. Add `using Talvora.Shared;` where needed and drop a `using` left unused.
+
+**Don't:** change `Version`, `InformationalVersion`, `/healthz`, `ReleaseCheckService` or the `-dirty-` suffix; add a git call to a release build.
+
+**Context7:** gerekmiyor (`AssemblyMetadata` items and `AssemblyMetadataAttribute` are long-standing MSBuild/.NET features the SDK has) → `noLookup` until CTX4: `scope` `D149: development build identity`, `noLookup` `D149: AssemblyMetadata items, AssemblyMetadataAttribute and git describe used as documented; no new library API.`, `verifiedAtUtc` the current UTC time when you edit the file, in the existing format.
+
+**Acceptance:** the red in the Log; `pwsh -NoProfile -File tests/ReleaseVersionRegression.ps1` and the Notification regression green; signed-in Full gate `Hepsi geçti.`; deploy and both installed smokes as the Deploy row says; CI. `[~] visual pending (Claude): the Settings "Sürüm" row and the Control Center footer on the installed build.`
+
+### D150 — a release build offers a new release and installs it with one click
+
+**Why:** user decision 2026-12-06 ("Bildirsin, tek tıkla kursun"; replaces 2026-11-08's quiet link). `ReleaseCheckService` (RL5) checks GitHub once a day and only sets `Current`, shown as "Yeni sürüm hazır: <v>" with "Sürüm notlarını aç" in Settings (`SettingsViewModel.cs:35-41`, `SettingsView.xaml:155-166`) and a rail dot; the user follows Talvora through the desktop card and almost never opens the Control Center (decision 2026-11-16), so a new release goes unseen and installing it is manual. The installer needs administrator rights (`app.manifest`, `requireAdministrator`); `--silent` (`Program.cs:86-118`) runs `InstallerEngine.InstallAsync`, which stops the old tray and starts the new one (`InstallerEngine.Flow.cs:157-160`), so the new tray can report the result. `release.yml` writes `SHA256SUMS.txt` as `<hash>  Talvora-Kurulum-<v>.exe` + LF. A development build keeps its check off (`ReleaseCheckService.cs:195-198`): it is ahead of every release.
+
+**Needs:** nothing.
+
+**Read:** `src/Talvora.Tray/ReleaseCheckService.cs` (whole); `src/Talvora.Tray/ViewModels/SettingsViewModel.cs` lines 20–60; `src/Talvora.Tray/Views/SettingsView.xaml` lines 140–170 and `SettingsView.xaml.cs` lines 1–40; `src/Talvora.Tray/TrayApplicationContext.cs` lines 60–140 (menu construction), 1455–1475 (`BuildUi7Menu`), 1695–1725 (`ShowNotification`); `src/Talvora.Shared/TalvoraHttp.cs`; `src/Talvora.Tray/ManagedMcpTunnelProvisioningService.cs` lines 50–60 and 1800–1810; `tests/Talvora.Notification.Regression/Program.RL5.cs` (whole), `Program.UI7.cs` lines 15–35, `Program.cs` lines 125–135 and 220–230.
+
+**Files:** `src/Talvora.Tray/ReleaseCheckService.cs`, `src/Talvora.Tray/ReleaseUpdateService.cs` (new), `src/Talvora.Tray/ViewModels/SettingsViewModel.cs`, `src/Talvora.Tray/Views/SettingsView.xaml`, `src/Talvora.Tray/Views/SettingsView.xaml.cs`, `src/Talvora.Tray/TrayApplicationContext.cs`, `tests/Talvora.Notification.Regression/Program.RL5.cs`, `tests/Talvora.Notification.Regression/Program.cs`, `docs/codex/STATUS.md`, `.context7/verification.json`.
+
+**Do:**
+1. Red first: `Program.RL5.cs` gets `AssertRl5ReleaseUpdateAsync()`, called from `Program.cs` next to `AssertRl5ReleaseCheckAsync` in both the `--rl5-only` path and the full list. It builds `ReleaseUpdateService` with a fake `HttpMessageHandler` (each response sets `RequestMessage` to a request whose URI is the "final" address the case wants), a temp updates folder, a fake launcher that records the `ProcessStartInfo`, and a `FakeTimeProvider`-style `TimeProvider` subclass of its own. Cases for version `0.0.9.9` (running version `0.0.2.1`):
+   - good sums line and installer → `InstallAsync` returns `null`; the launcher got `FileName` `<updates>\0.0.9.9\Talvora-Kurulum-0.0.9.9.exe`, `Arguments` `--silent`, `UseShellExecute` true; `<updates>\pending.json` holds `fromVersion` `0.0.2.1`, `toVersion` `0.0.9.9`; the requested URLs were exactly `https://github.com/bingoweb/Talvora-MCP/releases/download/v0.0.9.9/SHA256SUMS.txt` then `…/Talvora-Kurulum-0.0.9.9.exe`;
+   - wrong hash, no line for the file, two lines for it → `İndirilen dosya doğrulanamadı; kurulum başlatılmadı.`, no launch, no `.exe` or `.part` left;
+   - sums response with `Content-Length` 5000, installer response with `Content-Length` 600 MB, HTTP 404, final host `evil.example`, version `0.0.9` → `Güncelleme indirilemedi. Daha sonra yeniden dene.`, no launch;
+   - launcher throws `new Win32Exception(1223)` → `Güncelleme iptal edildi.`, no `pending.json`; launcher returns `null` → `Güncelleme indirilemedi. Daha sonra yeniden dene.`, no `pending.json`;
+   - `ReadStartupNotice("0.0.9.9")` with a marker `toVersion` `0.0.9.9` → `("Talvora 0.0.9.9 sürümüne güncellendi", "Ayarların ve bağlantıların olduğu gibi korundu.", ToolTipIcon.Info)`, the marker and the `0.0.9.9` folder gone; `ReadStartupNotice("0.0.2.1")` with `startedAtUtc` 16 minutes before the provider's now → `("Güncelleme tamamlanmadı", "Talvora 0.0.2.1 ile çalışmaya devam ediyor; Kontrol Merkezi'nden yeniden deneyebilirsin.", ToolTipIcon.Warning)` and the marker gone; 5 minutes before → `null`, marker kept; unreadable marker → `null`, marker gone; no marker → `null`;
+   - `ReleaseCheckService`: a check that stores `0.0.9.9` raises `ReleaseDiscovered` once; a second check of the same version raises nothing; the cache file carries `notifiedVersion` `0.0.9.9`.
+   It prints `RL5_RELEASE_UPDATE_GREEN`.
+2. `ReleaseUpdateService` (`internal sealed partial class`, new file): constructor `(HttpClient client, string updatesRoot, Func<ProcessStartInfo, Process?> launcher, TimeProvider time, string runningVersion)`; `internal static ReleaseUpdateService Instance` built lazily like `ReleaseCheckService`'s `Default`, with `TalvoraHttp.CreateClient` (redirects allowed, `Timeout.InfiniteTimeSpan`), `%LOCALAPPDATA%\Talvora\Updates`, `Process.Start`, `TimeProvider.System` and `ReleaseCheckService.RunningVersion`. `[GeneratedRegex]` for the version (`^0\.0\.[0-9]{1,5}\.[0-9]{1,5}\z`) and the sums line (`^(?<hash>[0-9a-f]{64})  (?<name>\S+)\z`, the name compared ordinally with `Talvora-Kurulum-<version>.exe`). `bool IsBusy` with `PropertyChanged`; a `SemaphoreSlim(1, 1)`: a call while busy returns `null` and does nothing. `Task<string?> InstallAsync(string version, CancellationToken)`:
+   - each request carries `User-Agent: Talvora/<runningVersion>`; the sums file under a 30-second `CancelAfter`, the installer under 10 minutes;
+   - after headers: the final host (`response.RequestMessage?.RequestUri?.Host`, null counts as wrong) must be `github.com` or end with `.githubusercontent.com`; a non-success status, a `Content-Length` over the limit (4,096 bytes for the sums, 536,870,912 for the installer) or more bytes than that while copying → failure;
+   - the installer streams to `<updates>\<v>\Talvora-Kurulum-<v>.exe.part`, is hashed with `SHA256.HashDataAsync` and `Convert.ToHexStringLower`, then `File.Move(…, overwrite: true)` to the `.exe`;
+   - exactly one sums line for the file and an equal hash → write `pending.json` (`fromVersion`, `toVersion`, `startedAtUtc` from the provider) with the repository's `JsonFileStore` helper as `ReleaseCheckService` writes its cache, then `launcher(new ProcessStartInfo(path) { UseShellExecute = true, Arguments = "--silent" })` (Windows asks for administrator approval) and return `null`;
+   - outcomes: hash or line problems → `İndirilen dosya doğrulanamadı; kurulum başlatılmadı.`; `Win32Exception` with `NativeErrorCode` 1223 → `Güncelleme iptal edildi.`; everything else (bad version, `HttpRequestException`, status, size, host, timeout, other `Win32Exception`, a `null` process) → `Güncelleme indirilemedi. Daha sonra yeniden dene.`; every failure deletes the `.part` and `.exe` it wrote and, when it was already written, `pending.json`. A started process is disposed (`using var`).
+   - the sums text is split on `\n`; lines that do not match the pattern are ignored; exactly one line whose name equals `Talvora-Kurulum-<version>.exe` must exist.
+   `StartupNotice? ReadStartupNotice(string runningVersion)` (`internal sealed record StartupNotice(string Title, string Text, ToolTipIcon Icon)`) follows the cases of step 1; only the "güncellendi" case also deletes every version folder under the updates root.
+3. `ReleaseCheckService`: `internal static string RunningVersion` (the part before `+` of this assembly's `InformationalVersion`); `AvailableRelease` gets a last parameter `string? NotifiedVersion = null`; when a check builds the new record it copies `NotifiedVersion` from `_current`, and when that differs from the new `Version` it sets it to `Version` before saving; `internal event Action<AvailableRelease>? ReleaseDiscovered` is raised inside `Publish` (dispatcher thread) for exactly that case. The class summary becomes `RL5: once-a-day release discovery; installing is ReleaseUpdateService's, on the user's click.`
+4. `TrayApplicationContext`: in the constructor, after the menu is built (not inside `BuildUi7Menu`, which `Program.UI7.cs` pins at six items), `_menu.Items.Insert(1, _updateMenuItem)`; its text is `Talvora {v} sürümüne güncelle`; it follows `ReleaseCheckService.Instance` `PropertyChanged` (`Current`: visibility and the version in its text) and `ReleaseUpdateService.Instance` `PropertyChanged` (`IsBusy`); it is visible only while `Current` is set and disabled while `IsBusy` or once an install was launched; its click awaits `InstallAsync` and, on a non-null outcome, calls `ShowNotification(outcome, "", ToolTipIcon.Warning)`. `ReleaseUpdateService` exposes that launched state as `bool Launched` (set when `InstallAsync` returns `null` after a launch, never reset in the process, raised through `PropertyChanged`). On `ReleaseDiscovered`: `ShowNotification($"Talvora {v} hazır", "Tepsi menüsünden ya da Kontrol Merkezi'nden tek tıkla kurabilirsin; geçiş sırasında Talvora birkaç saniye yanıt vermez.", ToolTipIcon.Info)`. In the constructor right after `UpdateAggregateTrayState();` (line ~152): `ReleaseUpdateService.Instance.ReadStartupNotice(ReleaseCheckService.RunningVersion)` and, when not null, `ShowNotification` with its three values.
+5. Settings: in the `StackPanel` of `SettingsView.xaml` line ~160, between the version text and the link, `<ui:Button x:Name="UpdateNowButton" Appearance="Primary" HorizontalAlignment="Left" Margin="0,0,0,8" Content="{Binding UpdateButtonText}" IsEnabled="{Binding CanUpdate}" Click="UpdateNowButton_Click" AutomationProperties.Name="Şimdi güncelle" />`, and after the link `<TextBlock Text="{Binding UpdateOutcomeText}" Style="{StaticResource Tv.Type.Body}" TextWrapping="Wrap" Margin="0,8,0,0" Visibility="{Binding HasUpdateOutcome, Converter={StaticResource SettingsBool}}" />`. `SettingsView.xaml.cs`: `private async void UpdateNowButton_Click(object sender, RoutedEventArgs e) => await Model.UpdateNowAsync();`. `SettingsViewModel`: `UpdateButtonText` is `Şimdi güncelle`, `İndiriliyor…` while busy, `Kurulum başlıyor…` after a `null` outcome (the installer replaces the tray); `CanUpdate` is `HasNewVersion && !IsBusy && !Launched`; `UpdateOutcomeText` is the last failure text, cleared on the next click, with `HasUpdateOutcome => UpdateOutcomeText.Length > 0`; each raises `OnPropertyChanged` when its inputs change.
+
+**Don't:** install without the click, offer a release in a development build, verify against anything but the release's own `SHA256SUMS.txt`, reuse the HTTP client of the check (it disallows redirects), touch the installer project, change `BuildUi7Menu`, or touch `README.md` (its line 48 describes the old behaviour; Claude rewrites it at the next audit).
+
+**Context7:** gerekmiyor (`HttpClient`, `SHA256.HashDataAsync`, `Convert.ToHexStringLower`, `TimeProvider`, `[GeneratedRegex]` and `ProcessStartInfo` are BCL members the target framework has and the repository uses) → `noLookup` until CTX4: `scope` `D150: one-click release update`, `noLookup` `D150: BCL HttpClient, SHA256, TimeProvider and Process APIs already used in the repository; no new library API.`, `verifiedAtUtc` the current UTC time when you edit the file, in the existing format.
+
+**Acceptance:** the red in the Log; the Notification regression green with `RL5_RELEASE_UPDATE_GREEN` and every other marker unchanged; signed-in Full gate `Hepsi geçti.`; deploy and both installed smokes as the Deploy row says; CI. `[~] live pending (Claude): the next release offered and installed through "Şimdi güncelle" on a release build.`
 
 ### Audit 2026-12-06 (72) · range `audit/2026-11-27-71..f15a58f` (agent card D144) · new agent cards D146, D147, D145
 
