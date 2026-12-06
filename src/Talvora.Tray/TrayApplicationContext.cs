@@ -18,6 +18,7 @@ internal sealed partial class TrayApplicationContext : ApplicationContext
     private readonly ContextMenuStrip _menu;
     private readonly ToolStripMenuItem _statusItem;
     private readonly ToolStripMenuItem _updateMenuItem;
+    private readonly ToolStripMenuItem _checkUpdatesMenuItem;
 
     private readonly ToolStripMenuItem _talvoraStatusItem;
     private readonly ToolStripMenuItem _reconnectItem;
@@ -143,6 +144,20 @@ internal sealed partial class TrayApplicationContext : ApplicationContext
                 ShowNotification(outcome, "", ToolTipIcon.Warning);
         };
         _menu.Items.Insert(1, _updateMenuItem);
+        _checkUpdatesMenuItem = new ToolStripMenuItem("Güncellemeleri denetle");
+        _checkUpdatesMenuItem.Click += async (_, _) =>
+        {
+            try
+            {
+                var result = await ReleaseCheckService.Instance.CheckNowAsync(_lifetimeCts.Token);
+                var notice = ReleaseCheckText.Notification(result);
+                ShowNotification(notice.Title, notice.Text, notice.Icon);
+            }
+            catch (OperationCanceledException)
+            {
+            }
+        };
+        _menu.Items.Insert(_menu.Items.IndexOf(refreshItem) + 1, _checkUpdatesMenuItem);
 
         _notifyIcon = new NotifyIcon
         {
@@ -166,6 +181,7 @@ internal sealed partial class TrayApplicationContext : ApplicationContext
         ReleaseCheckService.Instance.ReleaseDiscovered += OnReleaseDiscovered;
         ReleaseUpdateService.Instance.PropertyChanged += OnReleaseUpdateChanged;
         RefreshReleaseUpdateMenu();
+        RefreshCheckUpdatesMenu();
         if (ReleaseUpdateService.Instance.ReadStartupNotice(ReleaseCheckService.RunningVersion) is { } notice)
             ShowNotification(notice.Title, notice.Text, notice.Icon);
 
@@ -1495,6 +1511,8 @@ internal sealed partial class TrayApplicationContext : ApplicationContext
     {
         if (e.PropertyName == nameof(ReleaseCheckService.Current))
             RefreshReleaseUpdateMenu();
+        else if (e.PropertyName == nameof(ReleaseCheckService.IsChecking))
+            RefreshCheckUpdatesMenu();
     }
 
     private void OnReleaseUpdateChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
@@ -1517,8 +1535,17 @@ internal sealed partial class TrayApplicationContext : ApplicationContext
 
     private void OnReleaseDiscovered(ReleaseCheckService.AvailableRelease release) =>
         ShowNotification($"Talvora {release.Version} hazır",
-            "Tepsi menüsünden ya da Kontrol Merkezi'nden tek tıkla kurabilirsin; geçiş sırasında Talvora birkaç saniye yanıt vermez.",
+            ReleaseCheckText.ReadyText,
             ToolTipIcon.Info);
+
+    private void RefreshCheckUpdatesMenu()
+    {
+        if (_disposed)
+            return;
+        var checking = ReleaseCheckService.Instance.IsChecking;
+        _checkUpdatesMenuItem.Text = checking ? "Denetleniyor…" : "Güncellemeleri denetle";
+        _checkUpdatesMenuItem.Enabled = !checking;
+    }
 
     internal static string BuildUi7Tooltip(string statusSentence)
     {

@@ -51,6 +51,7 @@ internal sealed partial class OverviewView : System.Windows.Controls.UserControl
     }
 
     private void OnRefresh(object sender, RoutedEventArgs e) => RefreshRequested?.Invoke();
+    private async void OnCheckUpdates(object sender, RoutedEventArgs e) => await Model.CheckUpdatesAsync();
     private void OnRepair(object sender, RoutedEventArgs e) => RepairRequested?.Invoke();
     private void OnDetails(object sender, RoutedEventArgs e) => DetailsRequested?.Invoke();
     private void OnShowEvents(object sender, RoutedEventArgs e) => ShowEventsRequested?.Invoke();

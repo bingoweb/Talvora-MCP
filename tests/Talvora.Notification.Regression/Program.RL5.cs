@@ -15,6 +15,167 @@ internal static partial class Program
         public override DateTimeOffset GetUtcNow() => now;
     }
 
+    private sealed class Rl5ScriptedHandler(
+        Func<HttpRequestMessage, CancellationToken, Task<HttpResponseMessage>> respond) : HttpMessageHandler
+    {
+        public int Requests;
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            Interlocked.Increment(ref Requests);
+            return respond(request, cancellationToken);
+        }
+    }
+
+    private static async Task AssertRl5ManualCheckAsync()
+    {
+        const string build = "0.0.2.1+abcdef1";
+        const string badJson = "GitHub yanıtı okunamadı";
+        var now = new DateTimeOffset(2026, 12, 6, 18, 45, 0, TimeSpan.Zero);
+        var clock = new Rl5UpdateClock(now);
+        var ct = CancellationToken.None;
+        var folder = Directory.CreateTempSubdirectory("talvora-rl5-manual-");
+        var index = 0;
+        string Cache()
+        {
+            var path = Path.Combine(folder.FullName, (++index).ToString(System.Globalization.CultureInfo.InvariantCulture));
+            Directory.CreateDirectory(path);
+            return Path.Combine(path, "release-check.json");
+        }
+        static string LastPath(string path) => Path.Combine(Path.GetDirectoryName(path)!, "release-check-last.json");
+        static void Check(bool value, string message)
+        {
+            if (!value) throw new InvalidOperationException("RL5 manual: " + message);
+        }
+        static HttpResponseMessage Reply(string tag) => new(HttpStatusCode.OK)
+        {
+            Content = new StringContent(JsonSerializer.Serialize(new
+            {
+                tag_name = tag,
+                html_url = "https://github.com/bingoweb/Talvora-MCP/releases/tag/" + tag,
+            })),
+        };
+        try
+        {
+            var cache = Cache();
+            using (var http = new HttpClient(new Rl5ScriptedHandler((_, _) => Task.FromResult(Reply("v0.0.2.1")))))
+            using (var service = new ReleaseCheckService(http, build, cache, time: clock))
+            {
+                var result = await service.CheckNowAsync(ct);
+                Check(result == new ReleaseCheckResult(ReleaseCheckKind.UpToDate, now, "0.0.2.1", null) &&
+                    service.LastResult == result, "current release result and check time");
+                using var reloadHttp = new HttpClient(new Rl5ScriptedHandler((_, _) => Task.FromResult(Reply("v0.0.2.1"))));
+                using var reloaded = new ReleaseCheckService(reloadHttp, build, cache, time: clock);
+                Check(reloaded.LastResult == result, "last result survives restart");
+            }
+            cache = Cache();
+            using (var http = new HttpClient(new Rl5ScriptedHandler((_, _) => Task.FromResult(Reply("v0.0.2.2")))))
+            using (var service = new ReleaseCheckService(http, build, cache, time: clock))
+            {
+                var notices = 0;
+                service.ReleaseDiscovered += _ => notices++;
+                var result = await service.CheckNowAsync(ct);
+                using var saved = JsonDocument.Parse(File.ReadAllText(cache));
+                Check(result.Kind == ReleaseCheckKind.NewerAvailable && service.Current?.Version == "0.0.2.2" &&
+                    notices == 0 && saved.RootElement.GetProperty("notifiedVersion").GetString() == "0.0.2.2",
+                    "manual discovery marks the new release but does not notify twice");
+            }
+            cache = Cache();
+            var devHandler = new Rl5ScriptedHandler((_, _) => Task.FromResult(Reply("v0.0.2.1")));
+            using (var http = new HttpClient(devHandler))
+            using (var service = new ReleaseCheckService(http, "0.0.0.0-dev+abc1234", cache, time: clock))
+            {
+                var result = await service.CheckNowAsync(ct);
+                Check(result.Kind == ReleaseCheckKind.Development && result.LatestVersion == "0.0.2.1" &&
+                    devHandler.Requests == 1 && service.Current is null && !File.Exists(cache),
+                    "development builds can inspect but never offer a release");
+                await service.CheckOnceAsync(ct);
+                Check(devHandler.Requests == 1, "scheduled development check stays disabled");
+            }
+            foreach (var failure in new (Func<HttpResponseMessage> Respond, string Reason, bool Clears)[]
+            {
+                (() => new HttpResponseMessage(HttpStatusCode.ServiceUnavailable), "GitHub beklenmeyen yanıt verdi (HTTP 503)", false),
+                (() => throw new HttpRequestException("fixture"), "GitHub'a ulaşılamadı", false),
+                (() => new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent("not json") }, badJson, false),
+                (() => Reply("vbad"), badJson, true),
+            })
+            {
+                cache = Cache();
+                var fail = false;
+                using var http = new HttpClient(new Rl5ScriptedHandler((_, _) => Task.FromResult(fail ? failure.Respond() : Reply("v0.0.2.2"))));
+                using var service = new ReleaseCheckService(http, build, cache, time: clock);
+                await service.CheckNowAsync(ct);
+                var old = service.Current;
+                fail = true;
+                var result = await service.CheckNowAsync(ct);
+                Check(result.Kind == ReleaseCheckKind.Failed && result.FailureReason == failure.Reason &&
+                    service.LastResult == result && (failure.Clears ? service.Current is null : service.Current == old),
+                    "failure reason and release-cache policy: " + failure.Reason);
+            }
+            cache = Cache();
+            var arrived = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var resume = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var sharedHandler = new Rl5ScriptedHandler(async (_, token) =>
+            {
+                arrived.TrySetResult();
+                await resume.Task.WaitAsync(token);
+                return Reply("v0.0.2.1");
+            });
+            using (var http = new HttpClient(sharedHandler))
+            using (var service = new ReleaseCheckService(http, build, cache, time: clock))
+            {
+                var first = service.CheckNowAsync(ct);
+                await arrived.Task;
+                var second = service.CheckNowAsync(ct);
+                Check(service.IsChecking && sharedHandler.Requests == 1, "concurrent callers share the pending request");
+                resume.SetResult();
+                Check(await first == await second && !service.IsChecking, "shared result and idle state");
+                await service.CheckNowAsync(ct);
+                Check(sharedHandler.Requests == 2, "completed requests must not be reused");
+            }
+            cache = Cache();
+            var syncHandler = new Rl5ScriptedHandler((_, _) => Task.FromResult(Reply("v0.0.2.1")));
+            using (var http = new HttpClient(syncHandler))
+            using (var service = new ReleaseCheckService(http, build, cache, time: clock))
+            {
+                for (var attempt = 0; attempt < 3; attempt++) await service.CheckNowAsync(ct);
+                Check(syncHandler.Requests == 3 && !service.IsChecking, "synchronous responses leave no stale in-flight state");
+            }
+            foreach (var kind in new[] { 9, (int)ReleaseCheckKind.NewerAvailable })
+            {
+                cache = Cache();
+                File.WriteAllText(LastPath(cache), JsonSerializer.Serialize(new
+                {
+                    kind, checkedAtUtc = now, latestVersion = "0.0.2.1", failureReason = (string?)null,
+                }));
+                using var http = new HttpClient(new Rl5ScriptedHandler((_, _) => Task.FromResult(Reply("v0.0.2.1"))));
+                using var service = new ReleaseCheckService(http, build, cache, time: clock);
+                Check(service.LastResult is null, "invalid or stale last result must not load");
+            }
+            Check(ReleaseCheckText.Line(null, now, TimeZoneInfo.Utc) == "Güncelleme henüz denetlenmedi", "initial text");
+            foreach (var (kind, version, reason, line, title, text, icon) in new[]
+            {
+                (ReleaseCheckKind.UpToDate, "0.0.2.1", "", "Güncel · en yeni sürüm 0.0.2.1 · son denetim 18:45:00", "Talvora güncel", "En yeni sürüm 0.0.2.1 kurulu.", ToolTipIcon.Info),
+                (ReleaseCheckKind.NewerAvailable, "0.0.2.2", "", "Yeni sürüm hazır: 0.0.2.2 · tepsi menüsünden ya da Ayarlar › Hakkında'dan kurabilirsin · son denetim 18:45:00", "Talvora 0.0.2.2 hazır", "Tepsi menüsünden ya da Kontrol Merkezi'nden tek tıkla kurabilirsin; geçiş sırasında Talvora birkaç saniye yanıt vermez.", ToolTipIcon.Info),
+                (ReleaseCheckKind.Development, "0.0.2.1", "", "Geliştirme sürümü · yayımlanan en yeni sürüm 0.0.2.1 · son denetim 18:45:00", "Geliştirme sürümü", "Yayımlanan en yeni sürüm 0.0.2.1. Geliştirme sürümüne güncelleme önerilmez.", ToolTipIcon.Info),
+                (ReleaseCheckKind.Failed, "", badJson, "Denetlenemedi: GitHub yanıtı okunamadı · son deneme 18:45:00", "Güncelleme denetlenemedi", "GitHub yanıtı okunamadı. Biraz sonra yeniden dene.", ToolTipIcon.Warning),
+            })
+            {
+                var result = new ReleaseCheckResult(kind, now, version, reason);
+                Check(ReleaseCheckText.Line(result, now, TimeZoneInfo.Utc) == line &&
+                    ReleaseCheckText.Notification(result) == (title, text, icon), "exact result and notice for " + kind);
+            }
+            var yesterday = new ReleaseCheckResult(ReleaseCheckKind.UpToDate,
+                new DateTimeOffset(2026, 12, 5, 9, 3, 4, TimeSpan.Zero), "0.0.2.1", null);
+            Check(ReleaseCheckText.Line(yesterday, now, TimeZoneInfo.Utc) == "Güncel · en yeni sürüm 0.0.2.1 · son denetim 5 Aralık 09:03:04",
+                "earlier dates include Turkish day and month");
+            Console.WriteLine("RL5_MANUAL_CHECK_GREEN");
+        }
+        finally
+        {
+            folder.Delete(recursive: true);
+        }
+    }
+
     private sealed class Rl5UpdateHandler(byte[] installer, string sums) : HttpMessageHandler
     {
         internal List<string> Requested { get; } = [];

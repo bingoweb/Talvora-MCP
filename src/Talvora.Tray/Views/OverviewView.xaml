@@ -36,6 +36,9 @@
                                 <Setter TargetName="Plate" Property="BorderBrush" Value="{DynamicResource Sn.Focus}"/>
                                 <Setter TargetName="Plate" Property="BorderThickness" Value="2"/>
                             </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Foreground" Value="{DynamicResource Sn.InkFaint}"/>
+                            </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
                 </Setter.Value>
@@ -101,12 +104,42 @@
                     <StackPanel Orientation="Horizontal" Margin="0,14,0,0">
                         <Button Content="Yenile" Click="OnRefresh" Style="{StaticResource SantralButton}"
                                 AutomationProperties.Name="Yenile"/>
+                        <Button Content="{Binding UpdateCheckButtonText}" Click="OnCheckUpdates" Style="{StaticResource SantralButton}"
+                                IsEnabled="{Binding CanCheckUpdates}" AutomationProperties.Name="Güncellemeleri denetle"/>
                         <Button Content="Sorunu onar" Click="OnRepair" Style="{StaticResource SantralButton}"
                                 AutomationProperties.Name="Sorunu onar"
                                 Visibility="{Binding CanRepair, Converter={StaticResource OverviewBool}}"/>
                         <Button Content="Ayrıntılar" Click="OnDetails" Style="{StaticResource SantralButton}"
                                 AutomationProperties.Name="Ayrıntılar"
                                 Visibility="{Binding CanRepair, Converter={StaticResource OverviewBool}}"/>
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                        <Ellipse Width="8" Height="8" Margin="0,0,8,0" VerticalAlignment="Center">
+                            <Ellipse.Style>
+                                <Style TargetType="Ellipse">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding UpdateCheckLamp}" Value="ready">
+                                            <Setter Property="Fill" Value="{DynamicResource Sn.Lamp.Ready}"/>
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding UpdateCheckLamp}" Value="attention">
+                                            <Setter Property="Fill" Value="{DynamicResource Sn.Lamp.Attention}"/>
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding UpdateCheckLamp}" Value="offline">
+                                            <Setter Property="Fill" Value="{DynamicResource Sn.Lamp.Offline}"/>
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding UpdateCheckLamp}" Value="off">
+                                            <Setter Property="Fill" Value="{DynamicResource Sn.Lamp.Off}"/>
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding UpdateCheckLamp}" Value="none">
+                                            <Setter Property="Visibility" Value="Collapsed"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Ellipse.Style>
+                        </Ellipse>
+                        <TextBlock Text="{Binding UpdateCheckLine}" Style="{StaticResource Tv.Type.Mono}"
+                                   Foreground="{DynamicResource Sn.InkMuted}" TextWrapping="Wrap"
+                                   AutomationProperties.Name="Güncelleme denetimi sonucu"/>
                     </StackPanel>
                 </StackPanel>
 

@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.ComponentModel;
 using System.Windows.Media.Imaging;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Talvora.Shared;
@@ -45,6 +46,37 @@ internal sealed class OverviewViewModel : ObservableObject
     private ControlCenterDashboardSnapshot? _snapshot;
     private TrafficFeed? _traffic;
     private readonly ControlCenterStateSinceTracker _stateSince = new();
+    private readonly ReleaseCheckService _releaseCheck = ReleaseCheckService.Instance;
+
+    public OverviewViewModel()
+    {
+        PropertyChangedEventManager.AddHandler(
+            _releaseCheck, OnReleaseCheckChanged, nameof(ReleaseCheckService.IsChecking));
+        PropertyChangedEventManager.AddHandler(
+            _releaseCheck, OnReleaseCheckChanged, nameof(ReleaseCheckService.LastResult));
+    }
+
+    public string UpdateCheckButtonText => _releaseCheck.IsChecking ? "Denetleniyor…" : "Güncellemeleri denetle";
+    public bool CanCheckUpdates => !_releaseCheck.IsChecking;
+    public string UpdateCheckLine => ReleaseCheckText.Line(_releaseCheck.LastResult, DateTimeOffset.Now, TimeZoneInfo.Local);
+    public string UpdateCheckLamp => _releaseCheck.LastResult?.Kind switch
+    {
+        ReleaseCheckKind.UpToDate => "ready",
+        ReleaseCheckKind.NewerAvailable => "attention",
+        ReleaseCheckKind.Failed => "offline",
+        ReleaseCheckKind.Development => "off",
+        _ => "none",
+    };
+
+    public async Task CheckUpdatesAsync() => await _releaseCheck.CheckNowAsync(CancellationToken.None);
+
+    private void OnReleaseCheckChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        OnPropertyChanged(nameof(UpdateCheckButtonText));
+        OnPropertyChanged(nameof(CanCheckUpdates));
+        OnPropertyChanged(nameof(UpdateCheckLine));
+        OnPropertyChanged(nameof(UpdateCheckLamp));
+    }
 
     public ObservableCollection<OverviewServiceItem> Services { get; } = [];
     public ObservableCollection<OverviewServiceItem> FilteredServices { get; } = [];
