@@ -16,6 +16,7 @@ using System.Threading.Tasks;
 namespace Talvora.Installer;
 
 internal enum PowerShellRemoval { Removed, ScheduledForReboot, Kept }
+internal enum PowerShellUpgrade { Upgraded, Kept }
 
 internal static partial class InstallerEngine
 {
@@ -55,6 +56,40 @@ internal static partial class InstallerEngine
         finally
         {
             DeletePowerShellPackage(path);
+        }
+    }
+
+    internal static async Task<(string Folder, string Staging)?> PreparePowerShellUpgradeAsync(
+        IProgress<InstallProgress> progress, CancellationToken ct)
+    {
+        try
+        {
+            var pin = ReadPowerShellPin();
+            var owned = FindTalvoraPowerShellToUpgrade(
+                Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), pin.Version);
+            if (owned is not { } upgrade)
+                return null;
+
+            DeletePowerShellLeftovers(Path.GetDirectoryName(upgrade.Folder)!);
+            progress.Report(new InstallProgress(5, "PowerShell 7 güncelleniyor…"));
+            var path = GetPowerShellPackagePath(pin.Version);
+            try
+            {
+                await DownloadPowerShell7PackageAsync(pin, path, null, ct);
+                using var verifiedStream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
+                ValidatePowerShell7PackageHash(verifiedStream, pin.Sha256);
+                return (upgrade.Folder, await StagePowerShellUpgradeAsync(upgrade.Folder,
+                    verifiedStream, pin.Version, upgrade.PathEntryAdded, ct));
+            }
+            finally
+            {
+                DeletePowerShellPackage(path);
+            }
+        }
+        catch (Exception error) when (error is not OperationCanceledException)
+        {
+            InstallerLog.Write("PowerShell 7 upgrade skipped", error);
+            return null;
         }
     }
 
@@ -241,17 +276,7 @@ internal static partial class InstallerEngine
         var moved = false;
         try
         {
-            foreach (var leftover in Directory.EnumerateDirectories(powerShellRoot, "7.talvora-*"))
-            {
-                try
-                {
-                    Directory.Delete(leftover, recursive: true);
-                }
-                catch (Exception error) when (error is IOException or UnauthorizedAccessException)
-                {
-                    InstallerLog.Write("PowerShell 7 previous staging cleanup failed", error);
-                }
-            }
+            DeletePowerShellLeftovers(powerShellRoot);
             await StagePowerShell7Async(zip, stagingFolder, version, false, ct);
             Directory.Move(stagingFolder, finalFolder);
             moved = true;
@@ -275,6 +300,45 @@ internal static partial class InstallerEngine
                     InstallerLog.Write("PowerShell 7 staging cleanup failed", e);
                 }
             }
+        }
+    }
+
+    internal static void DeletePowerShellLeftovers(string powerShellRoot)
+    {
+        foreach (var leftover in Directory.EnumerateDirectories(powerShellRoot, "7.talvora-*"))
+        {
+            try
+            {
+                Directory.Delete(leftover, recursive: true);
+            }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+            {
+                InstallerLog.Write("PowerShell 7 previous staging cleanup failed", error);
+            }
+        }
+    }
+
+    internal static async Task<string> StagePowerShellUpgradeAsync(
+        string folder, Stream verifiedZip, string pinVersion, bool pathEntryAdded, CancellationToken ct)
+    {
+        var staging = folder + ".talvora-" + Guid.NewGuid().ToString("N");
+        try
+        {
+            await StagePowerShell7Async(verifiedZip, staging, pinVersion, pathEntryAdded, ct);
+            return staging;
+        }
+        catch
+        {
+            try
+            {
+                if (Directory.Exists(staging))
+                    Directory.Delete(staging, recursive: true);
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                InstallerLog.Write("PowerShell 7 upgrade staging cleanup failed", e);
+            }
+            throw;
         }
     }
 
@@ -335,6 +399,74 @@ internal static partial class InstallerEngine
             InstallerLog.Write("PowerShell 7 installation marker could not be verified", error);
             return null;
         }
+    }
+
+    private static string? ReadMarkerVersion(string folder)
+    {
+        try
+        {
+            var marker = Path.Combine(folder, "talvora-installed.json");
+            if (!File.Exists(marker))
+                return null;
+            using var document = JsonDocument.Parse(File.ReadAllText(marker));
+            return document.RootElement.GetProperty("version").GetString();
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException
+            or JsonException or KeyNotFoundException or InvalidOperationException or FormatException)
+        {
+            InstallerLog.Write("PowerShell 7 upgrade marker could not be verified", error);
+            return null;
+        }
+    }
+
+    internal static (string Folder, bool PathEntryAdded)? FindTalvoraPowerShellToUpgrade(
+        string programFilesRoot, string pinVersion)
+    {
+        var folder = FindTalvoraPowerShellToRemove(programFilesRoot, out var pathEntryAdded);
+        if (folder is null ||
+            !Version.TryParse(ReadMarkerVersion(folder), out var installed) ||
+            !Version.TryParse(pinVersion, out var pinned) ||
+            installed >= pinned)
+            return null;
+
+        return (folder, pathEntryAdded);
+    }
+
+    internal static PowerShellUpgrade SwapPowerShellUpgrade(
+        string folder, string staging, Action<string, string> moveDirectory,
+        Action<string> scheduleDirectoryDeletionOnReboot)
+    {
+        var old = folder + ".talvora-old-" + Guid.NewGuid().ToString("N");
+        try
+        {
+            moveDirectory(folder, old);
+        }
+        catch (Exception error) when (error is not OperationCanceledException)
+        {
+            InstallerLog.Write("PowerShell 7 upgrade kept the existing folder", error);
+            return PowerShellUpgrade.Kept;
+        }
+
+        try
+        {
+            moveDirectory(staging, folder);
+        }
+        catch (Exception error) when (error is not OperationCanceledException)
+        {
+            InstallerLog.Write("PowerShell 7 upgrade could not move the staged folder", error);
+            try
+            {
+                moveDirectory(old, folder);
+            }
+            catch (Exception restoreError) when (restoreError is not OperationCanceledException)
+            {
+                InstallerLog.Write("PowerShell 7 upgrade could not restore the original folder", restoreError);
+            }
+            return PowerShellUpgrade.Kept;
+        }
+
+        DeleteOrScheduleOnReboot(old, scheduleDirectoryDeletionOnReboot);
+        return PowerShellUpgrade.Upgraded;
     }
 
     internal static bool DeleteOrScheduleOnReboot(

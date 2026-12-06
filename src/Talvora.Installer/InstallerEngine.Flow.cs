@@ -21,6 +21,7 @@ public static async Task<HealthSnapshot> InstallAsync(
         progress.Report(new InstallProgress(2, "Kurulum paketi hazırlanıyor..."));
         InstallerLog.Write("Install started");
         await EnsurePowerShell7Async(progress, cancellationToken);
+        var powerShellUpgrade = await PreparePowerShellUpgradeAsync(progress, cancellationToken);
 
         var installUser = ResolveInstallUserContext();
         var programFiles = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
@@ -118,6 +119,8 @@ public static async Task<HealthSnapshot> InstallAsync(
             serviceSwitchStarted = true;
             await StopTrayProcessesAsync(cancellationToken);
             await StopServiceForUpgradeAsync(ServiceName, cancellationToken);
+            if (powerShellUpgrade is { } upgrade)
+                InstallerLog.Write($"PowerShell 7 upgrade {SwapPowerShellUpgrade(upgrade.Folder, upgrade.Staging, Directory.Move, ScheduleDirectoryDeletionOnReboot)}");
 
             progress.Report(new InstallProgress(50, "Windows servisi yeni sürüme bağlanıyor..."));
             await CreateServiceAsync(serviceExecutable, installUser, cancellationToken);

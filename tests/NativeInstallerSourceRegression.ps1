@@ -169,6 +169,16 @@ $result = [pscustomobject]@{
         $powerShellProvisioner -match '7\.talvora-' -and
         $powerShellProvisioner -match 'Directory\.Move'
     )
+    PowerShell7UpgradePreparesBeforeStopAndSwapsAfterStop = (
+        [regex]::Matches($powerShellProvisioner, 'PowerShell 7 upgrade skipped').Count -eq 1 -and
+        $powerShellProvisioner -match '(?s)catch \(Exception error\) when \(error is not OperationCanceledException\)\s*\{\s*InstallerLog\.Write\("PowerShell 7 upgrade skipped", error\)' -and
+        $installerFlow.Contains('PreparePowerShellUpgradeAsync(') -and
+        $installerFlow.Contains('SwapPowerShellUpgrade(') -and
+        $installerFlow.IndexOf('PreparePowerShellUpgradeAsync(', [StringComparison]::Ordinal) -lt
+            $installerFlow.IndexOf('StopTrayProcessesAsync(', [StringComparison]::Ordinal) -and
+        $installerFlow.IndexOf('SwapPowerShellUpgrade(', [StringComparison]::Ordinal) -gt
+            $installerFlow.IndexOf('StopServiceForUpgradeAsync(', [StringComparison]::Ordinal)
+    )
     PowerShell7ZipUsesExclusiveNewFile = (
         $powerShellProvisioner -match 'Guid\.NewGuid\(\):N' -and
         $powerShellProvisioner -match '(?s)FileMode\.CreateNew,\s*FileAccess\.Write,\s*FileShare\.None'
@@ -1143,6 +1153,133 @@ public static class PowerShellInstallerRegression
         return InstallerEngine.FindTalvoraPowerShellToRemove(root, out _) is null;
     }
 
+    public static bool UpgradeRequiresOlderOwnedPowerShell(string root)
+    {
+        var folder = Directory.CreateDirectory(Path.Combine(root, "PowerShell", "7")).FullName;
+        var executable = Path.Combine(folder, "pwsh.exe");
+        File.Copy(Environment.ProcessPath!, executable);
+        var version = Version.Parse(string.Join(".", FileVersionInfo.GetVersionInfo(executable).FileVersion!.Split('.').Take(3)));
+        var pin = new Version(version.Major, version.Minor + 1, 0).ToString();
+        var marker = Path.Combine(folder, "talvora-installed.json");
+        File.WriteAllText(marker, InstallerEngine.PowerShellMarkerJson(version.ToString(), true));
+        var upgrade = InstallerEngine.FindTalvoraPowerShellToUpgrade(root, pin);
+        if (upgrade is not { } owned || owned.Folder != folder || !owned.PathEntryAdded ||
+            InstallerEngine.FindTalvoraPowerShellToUpgrade(root, version.ToString()) is not null ||
+            InstallerEngine.FindTalvoraPowerShellToUpgrade(root, "7.0.0") is not null ||
+            InstallerEngine.FindTalvoraPowerShellToUpgrade(root, "abc") is not null)
+            return false;
+        File.Delete(marker);
+        if (InstallerEngine.FindTalvoraPowerShellToUpgrade(root, pin) is not null)
+            return false;
+        File.WriteAllText(marker, InstallerEngine.PowerShellMarkerJson("abc", false));
+        return InstallerEngine.FindTalvoraPowerShellToUpgrade(root, pin) is null;
+    }
+
+    private static string CreateUpgradeFolder(string root)
+    {
+        var folder = Directory.CreateDirectory(Path.Combine(root, "PowerShell", "7")).FullName;
+        File.WriteAllText(Path.Combine(folder, "pwsh.exe"), "old executable");
+        File.WriteAllText(Path.Combine(folder, "talvora-installed.json"),
+            InstallerEngine.PowerShellMarkerJson("7.6.0", true));
+        return folder;
+    }
+
+    private static bool HasOldUpgradeFolder(string folder) =>
+        File.ReadAllText(Path.Combine(folder, "pwsh.exe")) == "old executable" &&
+        File.ReadAllText(Path.Combine(folder, "talvora-installed.json")) ==
+            InstallerEngine.PowerShellMarkerJson("7.6.0", true);
+
+    private static string StageUpgradeFixture(string root, string folder, bool includePwsh, bool pathEntryAdded)
+    {
+        var zip = CreateFixtureZip(root, "upgrade.zip", includePwsh);
+        using var locked = new FileStream(zip, FileMode.Open, FileAccess.Read, FileShare.Read);
+        return InstallerEngine.StagePowerShellUpgradeAsync(folder, locked, "7.9.1", pathEntryAdded,
+            CancellationToken.None).GetAwaiter().GetResult();
+    }
+
+    public static bool UpgradeStagesWithoutTouchingOldFolder(string root)
+    {
+        var folder = CreateUpgradeFolder(root);
+        var staging = StageUpgradeFixture(root, folder, true, true);
+        return staging.StartsWith(folder + ".talvora-", StringComparison.Ordinal) &&
+            File.Exists(Path.Combine(staging, "pwsh.exe")) &&
+            File.ReadAllText(Path.Combine(staging, "talvora-installed.json")) ==
+                InstallerEngine.PowerShellMarkerJson("7.9.1", true) &&
+            HasOldUpgradeFolder(folder);
+    }
+
+    public static bool UpgradeBadZipCleansStaging(string root)
+    {
+        var folder = CreateUpgradeFolder(root);
+        try
+        {
+            StageUpgradeFixture(root, folder, false, true);
+            return false;
+        }
+        catch (InvalidOperationException error)
+        {
+            return error.Message.StartsWith("PowerShell 7 kurulamadı: paket içinde pwsh.exe yok.", StringComparison.Ordinal) &&
+                error.InnerException is null && HasOldUpgradeFolder(folder) &&
+                Directory.GetDirectories(Path.GetDirectoryName(folder)!, "7.talvora-*").Length == 0;
+        }
+    }
+
+    public static bool UpgradeSwapReplacesOldFolder(string root)
+    {
+        var folder = CreateUpgradeFolder(root);
+        var staging = StageUpgradeFixture(root, folder, true, false);
+        var scheduled = new List<string>();
+        var result = InstallerEngine.SwapPowerShellUpgrade(folder, staging, Directory.Move, scheduled.Add);
+        return result == PowerShellUpgrade.Upgraded &&
+            File.ReadAllText(Path.Combine(folder, "pwsh.exe")) == "fixture content" &&
+            File.ReadAllText(Path.Combine(folder, "talvora-installed.json")) ==
+                InstallerEngine.PowerShellMarkerJson("7.9.1", false) &&
+            Directory.GetDirectories(Path.GetDirectoryName(folder)!, "7.talvora-*").Length == 0 &&
+            scheduled.Count == 0;
+    }
+
+    public static bool UpgradeSwapRestoresOldFolderOnSecondMoveFailure(string root)
+    {
+        var folder = CreateUpgradeFolder(root);
+        var staging = StageUpgradeFixture(root, folder, true, true);
+        var calls = 0;
+        var scheduled = new List<string>();
+        var result = InstallerEngine.SwapPowerShellUpgrade(folder, staging, (source, target) =>
+        {
+            if (++calls == 2)
+                throw new IOException("fixture second move");
+            Directory.Move(source, target);
+        }, scheduled.Add);
+        return result == PowerShellUpgrade.Kept && calls == 3 && HasOldUpgradeFolder(folder) &&
+            Directory.Exists(staging) && scheduled.Count == 0 &&
+            Directory.GetDirectories(Path.GetDirectoryName(folder)!, "7.talvora-old-*").Length == 0;
+    }
+
+    public static bool UpgradeSwapKeepsBusyFolder(string root)
+    {
+        var folder = CreateUpgradeFolder(root);
+        var staging = StageUpgradeFixture(root, folder, true, true);
+        var calls = 0;
+        var scheduled = new List<string>();
+        var result = InstallerEngine.SwapPowerShellUpgrade(folder, staging, (source, target) =>
+        {
+            calls++;
+            throw new IOException("fixture busy folder");
+        }, scheduled.Add);
+        return result == PowerShellUpgrade.Kept && calls == 1 && HasOldUpgradeFolder(folder) &&
+            Directory.Exists(staging) && scheduled.Count == 0;
+    }
+
+    public static bool UpgradeCleanupKeepsCurrentFolder(string root)
+    {
+        var folder = CreateUpgradeFolder(root);
+        var powerShellRoot = Path.GetDirectoryName(folder)!;
+        Directory.CreateDirectory(Path.Combine(powerShellRoot, "7.talvora-0123"));
+        InstallerEngine.DeletePowerShellLeftovers(powerShellRoot);
+        return HasOldUpgradeFolder(folder) &&
+            Directory.GetDirectories(powerShellRoot).SequenceEqual(new[] { folder });
+    }
+
     public static bool RemoveLockedFolderSchedulesOriginal(string root)
     {
         var folder = Directory.CreateDirectory(Path.Combine(root, "PowerShell", "7")).FullName;
@@ -1353,6 +1490,13 @@ public static class PowerShellInstallerRegression
         @{ Name = 'RemoveRunningExeSchedulesRenamed'; Folder = 'remove-running-exe' }
         @{ Name = 'RemoveUnlockedFolderWithoutPath'; Folder = 'remove-unlocked' }
         @{ Name = 'RemovePathFailureKeepsFolder'; Folder = 'remove-path-fails' }
+        @{ Name = 'UpgradeRequiresOlderOwnedPowerShell'; Folder = 'upgrade-ownership' }
+        @{ Name = 'UpgradeStagesWithoutTouchingOldFolder'; Folder = 'upgrade-stage' }
+        @{ Name = 'UpgradeBadZipCleansStaging'; Folder = 'upgrade-bad-zip' }
+        @{ Name = 'UpgradeSwapReplacesOldFolder'; Folder = 'upgrade-swap' }
+        @{ Name = 'UpgradeSwapRestoresOldFolderOnSecondMoveFailure'; Folder = 'upgrade-rollback' }
+        @{ Name = 'UpgradeSwapKeepsBusyFolder'; Folder = 'upgrade-busy' }
+        @{ Name = 'UpgradeCleanupKeepsCurrentFolder'; Folder = 'upgrade-cleanup' }
     )
     foreach ($case in $extractCases) {
         $caseRoot = Join-Path $testRoot $case.Folder

@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "verifiedAtUtc": "2026-12-06T17:26:13Z",
-  "scope": "D139",
+  "verifiedAtUtc": "2026-12-06T17:52:37Z",
+  "scope": "D143",
   "libraries": [],
-  "noLookup": "D139: ZipFile.ExtractToDirectoryAsync measured on .NET 10.0.15 by the card reviewer; other BCL APIs are already in use.",
+  "noLookup": "D143: BCL only; reuses D139 staging, ownership verification and cleanup APIs.",
   "vendorSources": []
 }
