@@ -206,6 +206,17 @@ Classify the real error once in the service (`WorklogFailureClassifier`: `Descri
 | `AccessDenied` | `SOURCE_EDIT_POLICY_VIOLATION` | Bu dosya bir proje klasöründe; Talvora proje dosyalarını yalnızca kod değişikliği olarak değiştirir. Dosyaya dokunulmadı. | Ajan aynı işi kod değişikliği olarak yeniden yapabilir. |
 | `NotFound` | `agent_brief` with `FileNotFoundException` | Bu klasörde proje talimatı (AGENTS.md) yok. | Ajan talimatın bulunduğu proje klasörünü seçip yeniden isteyebilir. |
 | `NotFound` | `FileNotFoundException`, `DirectoryNotFoundException` | Aranan dosya ya da klasör bulunamadı. | — |
+| `Other` | `HttpRequestException` with status 401 or 403 (D145) | Sunucu erişime izin vermedi ({kod}). | — |
+| `Other` | status 404 or 410 (D145) | Sunucuda bu adres bulunamadı ({kod}). | — |
+| `Other` | status 429 (D145) | Sunucu çok sık istek geldiğini bildirdi (429). | Ajan biraz bekleyip yeniden deneyebilir. |
+| `Other` | status 408, 502, 503 or 504 (D145) | Sunucu şu an yanıt veremiyor ({kod}). | Ajan biraz bekleyip yeniden deneyebilir. |
+| `Other` | any other 5xx status (D145) | Sunucu bir hata bildirdi ({kod}). | — |
+| `Other` | any other status (D145) | Sunucu isteği kabul etmedi ({kod}). | — |
+| `Other` | `HttpRequestException`, `HttpRequestError.NameResolutionError` (D145) | Sunucunun adresi bulunamadı. | — |
+| `Other` | `HttpRequestException`, `HttpRequestError.SecureConnectionError` (D145) | Sunucuyla güvenli bağlantı kurulamadı. | — |
+| `Other` | `HttpRequestException`, `HttpRequestError.ConnectionError` (D145) | Sunucuya bağlanılamadı. | — |
+| `Other` | any other `HttpRequestException`, or `HttpIOException` (D145) | Sunucuyla bağlantı yarıda kesildi. | — |
+| `Timeout` | an `OperationCanceledException` of an `http_` tool the caller did not cancel (its own time limit, D145) | İşlem zaman sınırını aştı ve tamamlanmış sayılmıyor. | — |
 | `Other` | anything else | Bu adım tamamlanamadı. | — |
 
 A followed background job that passes the two-hour follow limit ends cancelled, `İzleme süresi doldu`, with the reason `İş 2 saatlik izleme süresinde bitmedi; arka planda sürüyor olabilir.` (D141). A failed `talvora_run_process`, `talvora_run_powershell` or `talvora_user_run` shows the first line of its error output, redacted and at most 160 characters, as the technical record's result line (user decision 2026-11-27, D141).
@@ -250,6 +261,7 @@ Voice: **impersonal, present-progressive for running, past for done**, no "sen/s
 | Package (choco) | {paket} kuruluyor / güncelleniyor / kaldırılıyor | {paket} kuruldu / güncellendi / kaldırıldı | {paket} işlemi tamamlanamadı |
 | File mutation | Dosyalar düzenleniyor | Dosyalar düzenlendi | Dosya işlemi tamamlanamadı |
 | Network check | Bağlantı denetleniyor | Bağlantı denetlendi | Bağlantı kurulamadı |
+| Download (`http_download`, D145) | İndiriliyor · {sunucu} | İndirildi · {sunucu} | İndirilemedi · {sunucu} |
 | Process/job | {program adı} çalışıyor | {program adı} bitti | {program adı} hata ile bitti |
 | Inspection | Kaynaklar inceleniyor | Kaynaklar incelendi | (muted row) Okuma başarısız |
 | Codex job | Codex {proje} üzerinde çalışıyor | Codex görevi tamamlandı | Codex görevi tamamlanamadı |
