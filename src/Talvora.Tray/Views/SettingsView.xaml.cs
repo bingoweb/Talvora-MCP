@@ -1,6 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
-using System.Reflection;
+using Talvora.Shared;
 using Talvora.Tray.Controls;
 using Talvora.Tray.ViewModels;
 
@@ -28,10 +28,9 @@ internal sealed partial class SettingsView : System.Windows.Controls.UserControl
         Model.Preferences = SettingsPreferencesStore.Current;
         SynchronizeTheme();
         SynchronizeAppearance();
-        var about = GetUi7AboutMetadata(typeof(SettingsView).Assembly
-            .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion);
-        AboutVersion.Text = about.Version;
-        AboutCommit.Text = about.ShortCommit;
+        var identity = BuildIdentity.From(typeof(SettingsView).Assembly);
+        AboutVersion.Text = identity.DisplayText(DateTimeOffset.Now);
+        AboutCommit.Text = identity.ShortCommit;
     }
 
     internal SettingsViewModel Model { get; }
@@ -41,18 +40,6 @@ internal sealed partial class SettingsView : System.Windows.Controls.UserControl
         "https://github.com/bingoweb/Talvora-MCP/blob/main/README.md";
     internal const string SecurityUrl =
         "https://github.com/bingoweb/Talvora-MCP/blob/main/SECURITY.md";
-
-    internal static (string Version, string ShortCommit) GetUi7AboutMetadata(string? informationalVersion)
-    {
-        var version = string.IsNullOrWhiteSpace(informationalVersion)
-            ? "Bilinmiyor" : informationalVersion;
-        var separator = version.IndexOf('+');
-        var commit = separator >= 0 ? version[(separator + 1)..] : string.Empty;
-        var displayVersion = separator >= 0 ? version[..separator] : version;
-        if (displayVersion.StartsWith("0.0.0.0-dev", StringComparison.Ordinal))
-            displayVersion = "geliştirme sürümü";
-        return (displayVersion, commit.Length >= 7 ? commit[..7] : "—");
-    }
 
     internal void SynchronizeTheme()
     {

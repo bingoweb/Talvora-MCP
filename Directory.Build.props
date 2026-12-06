@@ -18,6 +18,13 @@
     <NuGetAuditLevel>high</NuGetAuditLevel>
     <ContinuousIntegrationBuild Condition="'$(CI)' == 'true'">true</ContinuousIntegrationBuild>
   </PropertyGroup>
+  <ItemGroup Condition="'$(TalvoraReleaseVersion)' == '' and '$(TalvoraBaseRelease)' != ''">
+    <AssemblyMetadata Include="TalvoraBaseRelease" Value="$(TalvoraBaseRelease)" />
+    <AssemblyMetadata Include="TalvoraCommitsSinceRelease" Value="$(TalvoraCommitsSinceRelease)" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(TalvoraSourceDateUtc)' != ''">
+    <AssemblyMetadata Include="TalvoraSourceDateUtc" Value="$(TalvoraSourceDateUtc)" />
+  </ItemGroup>
   <Target Name="TalvoraCheckReleaseVersion" BeforeTargets="BeforeBuild" Condition="'$(TalvoraReleaseVersion)' != ''">
     <Error Condition="!$([System.Text.RegularExpressions.Regex]::IsMatch('$(TalvoraReleaseVersion)', '^0\.0\.\d{1,5}\.\d{1,5}$'))" Text="TalvoraReleaseVersion must be 0.0.x.x; got '$(TalvoraReleaseVersion)'." />
   </Target>

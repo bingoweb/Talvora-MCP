@@ -847,6 +847,20 @@ New-Item -ItemType Directory -Path $ServicePayload -Force | Out-Null
 New-Item -ItemType Directory -Path $TrayPayload -Force | Out-Null
 $SourceHeadCommit = Get-GitHeadObjectId -Root $RepoRoot
 $SourceCommit = $SourceHeadCommit
+$identityArgs = @()
+if ($ReleaseVersion -eq '') {
+    $describe = @(Invoke-RepositoryGit -Root $RepoRoot -Arguments @('describe', '--tags', '--match', 'v0.0.*.*', '--long', 'HEAD') 2>$null)
+    if ($LASTEXITCODE -eq 0 -and $describe.Count -eq 1 -and
+        $describe[0] -cmatch '^v(?<base>0\.0\.[0-9]{1,5}\.[0-9]{1,5})-(?<count>[0-9]+)-g[0-9a-f]+\z') {
+        $identityArgs += "-p:TalvoraBaseRelease=$($Matches['base'])"
+        $identityArgs += "-p:TalvoraCommitsSinceRelease=$($Matches['count'])"
+    }
+    $date = @(Invoke-RepositoryGit -Root $RepoRoot -Arguments @('show', '-s', '--format=%cI', 'HEAD'))
+    if ($LASTEXITCODE -eq 0 -and $date.Count -eq 1) {
+        $sourceDateUtc = ([datetime]::Parse($date[0], [cultureinfo]::InvariantCulture, [Globalization.DateTimeStyles]::RoundtripKind)).ToUniversalTime().ToString('O', [cultureinfo]::InvariantCulture)
+        $identityArgs += "-p:TalvoraSourceDateUtc=$sourceDateUtc"
+    }
+}
 
 $SourceStatus = @(
     Invoke-RepositoryGit -Root $RepoRoot -Arguments @(
@@ -893,6 +907,7 @@ $serviceArgs = @(
 if ($ReleaseVersion -ne '') {
     $serviceArgs += "-p:TalvoraReleaseVersion=$ReleaseVersion"
 }
+$serviceArgs += $identityArgs
 & dotnet @serviceArgs
 if ($LASTEXITCODE -ne 0) {
     throw "Talvora service publish failed: $LASTEXITCODE"
@@ -917,6 +932,7 @@ $trayArgs = @(
 if ($ReleaseVersion -ne '') {
     $trayArgs += "-p:TalvoraReleaseVersion=$ReleaseVersion"
 }
+$trayArgs += $identityArgs
 & dotnet @trayArgs
 if ($LASTEXITCODE -ne 0) {
     throw "Talvora tray publish failed: $LASTEXITCODE"
@@ -1203,6 +1219,7 @@ try {
     if ($ReleaseVersion -ne '') {
         $installerArgs += "-p:TalvoraReleaseVersion=$ReleaseVersion"
     }
+    $installerArgs += $identityArgs
     & dotnet @installerArgs
     if ($LASTEXITCODE -ne 0) {
         throw "Talvora installer publish failed: $LASTEXITCODE"

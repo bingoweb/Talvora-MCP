@@ -33,7 +33,7 @@ Legend: `[ ]` todo · `[x]` done · `[~]` done but waiting for user evidence · 
 > **Only open work lives in these documents** (user decision 2026-11-07). At every audit Claude removes finished queue lines, Log entries older than the previous audit, answered findings, finished cards and decided proposals that no open card names. Git keeps all of it: `git show audit/<tag>^:<path>` is a file as it was before that audit's cleanup (first cleanup: `audit/2026-11-07-40`). The agent may tick a line `[x]` and leave it there.
 
 - [~] D148 — the release test pins its real-run gates, refuses an old version, and GitHub keeps the newest five releases (audit 73); release pending (Claude): the trim step's log at the next real release, and five releases on GitHub.
-- [ ] D149 — a development build names the release it stands on (user decision 2026-12-06)
+- [~] D149 — a development build names the release it stands on (user decision 2026-12-06); visual pending (Claude): the Settings "Sürüm" row and the Control Center footer on the installed build.
 - [ ] D150 — a release build offers a new release and installs it with one click (user decision 2026-12-06)
 - [ ] D147 — web requests carry Talvora's User-Agent (audit 72)
 - [ ] D140 — git keeps a repository's own `core.excludesFile` above the user's global one (audit 71)
@@ -80,6 +80,12 @@ Legend: `[ ]` todo · `[x]` done · `[~]` done but waiting for user evidence · 
 (The agent adds one line per observation outside the current card: `file:line — what was seen`. Do not fix them.)
 
 ## Log
+
+- 2026-12-06 — D149 (ChatGPT): development installer builds embed base release, commits since release and UTC source date; BuildIdentity provides the prescribed Turkish display in Settings, Control Center footer and setup. Release version, informational version and dirty suffix unchanged; no new git calls on release builds. Red first: ReleaseVersionRegression missing three metadata items; Notification build CS0246 BuildIdentity. GREEN: RELEASE_VERSION_GREEN; Notification PASS in signed-in Full gate (76 checks, 0 errors, Hepsi geçti.); modern-tara 0.7.0 zero findings. PowerShell 7.6 converts ISO JSON dates to DateTime by default, so the test helper uses -DateKind String (installed parameter verified) to assert the exact string. Context7 noLookup per card. D148 CI 47659441467 green (5m13s). Clean-HEAD installer, deployment, both smokes and CI follow this commit; Settings row and footer visual evidence pending (Claude). Gitea issue #9 comment 302.
+  - Self-review — cosmetics: existing layouts unchanged; new text follows the card.
+  - Self-review — usability: shared display includes base release, count, short commit and local date; fallback for no base/date and regular releases tested.
+  - Self-review — Turkish: prescribed strings, Turkish date formatting and version text checked.
+  - Self-review — correctness and security: no new release-build git calls; existing release identity and source fingerprint unchanged; regressions and full gate green.
 
 - 2026-12-06 — D148 (ChatGPT): release version checks use ASCII digits and an absolute end anchor; real releases reject versions at or below the newest published version before build and recheck the tag against the built commit immediately before publication. A tested selector keeps the five newest published GitHub versions (four existing versions in dry-run preview), protects the release tag, skips drafts, and removes older GitHub release tags only after publication; deletion failures warn. Red-first: RL4 tag-name validation rejected the old regex; regression now RELEASE_WORKFLOW_GREEN, including trim selection. gh release list/delete flags verified with gh help; Context7 noLookup. Baseline CI 47657505058 green; modern-tara 0.7.0: 0 findings; signed-in Full gate: 76 checks, 0 errors, Hepsi geçti. No deploy or release workflow run, no releases or tags deleted or pushed. Live release/trim evidence pending (Claude). Post-push CI not yet run. Gitea issue #9 comment 301.
   - Self-review — cosmetics: no UI changes.

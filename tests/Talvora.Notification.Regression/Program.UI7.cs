@@ -1,5 +1,6 @@
 using System.Drawing;
 using System.Windows.Forms;
+using Talvora.Shared;
 using Talvora.Tray;
 using Talvora.Tray.Views;
 
@@ -44,12 +45,20 @@ internal static partial class Program
             "Talvora Kontrol Merkezi — Her şey yolunda.")
             throw new InvalidOperationException("UI7 tray tooltip must use the approved status text.");
 
-        var about = SettingsView.GetUi7AboutMetadata("0.0.0.0-dev+1234567890abcdef");
-        var releaseAbout = SettingsView.GetUi7AboutMetadata("0.0.1.0+1234567890abcdef");
-        if (about.Version != "geliştirme sürümü" ||
-            about.ShortCommit != "1234567" ||
-            releaseAbout.Version != "0.0.1.0" ||
-            releaseAbout.ShortCommit != "1234567" ||
+        var now = new DateTimeOffset(2026, 12, 6, 12, 0, 0, TimeSpan.Zero);
+        var development = new BuildIdentity("0.0.0.0-dev+970e9121b2073321719cdc3582bfc44ecdb20189", "0.0.2.1", 14, new DateTimeOffset(2026, 11, 25, 12, 0, 0, TimeSpan.Zero));
+        var release = new BuildIdentity("0.0.2.1+e3fcac6ebb778fe4e086f2d0635d4622c238f0fd", null, 0, null);
+        var unknown = new BuildIdentity("", null, 0, null);
+        if (development.DisplayText(now) != "0.0.2.1 + 14 değişiklik · 970e912 · 25 Kasım" ||
+            development.ShortCommit != "970e912" ||
+            (development with { CommitsSinceRelease = 0 }).DisplayText(now) != "0.0.2.1 · 970e912 · 25 Kasım" ||
+            (development with { BaseRelease = null }).DisplayText(now) != "geliştirme sürümü · 970e912 · 25 Kasım" ||
+            (development with { BaseRelease = null, SourceDateUtc = null }).DisplayText(now) != "geliştirme sürümü · 970e912" ||
+            (development with { SourceDateUtc = new DateTimeOffset(2025, 11, 25, 12, 0, 0, TimeSpan.Zero) }).DisplayText(now) != "0.0.2.1 + 14 değişiklik · 970e912 · 25 Kasım 2025" ||
+            release.DisplayText(now) != "0.0.2.1" ||
+            release.IsDevelopment ||
+            unknown.DisplayText(now) != "Bilinmiyor" ||
+            unknown.ShortCommit != "—" ||
             SettingsView.ReadmeUrl != "https://github.com/bingoweb/Talvora-MCP/blob/main/README.md" ||
             SettingsView.SecurityUrl != "https://github.com/bingoweb/Talvora-MCP/blob/main/SECURITY.md")
             throw new InvalidOperationException("UI7 About must expose version, short source commit and approved links.");

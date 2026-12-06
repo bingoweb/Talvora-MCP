@@ -88,14 +88,14 @@ internal sealed record SetupCopy(
             Words: new LampWords("bekliyor", "kuruluyor", "hazır", "kurulamadı")),
     };
 
-    /// <summary>"sürüm 0.0.1.0" for a release, "geliştirme sürümü" for a development build.</summary>
+    /// <summary>"sürüm 0.0.1.0" for a release, build identity for a development build.</summary>
     internal static string VersionText(string? informationalVersion)
     {
         var value = informationalVersion?.Trim() ?? string.Empty;
         var plus = value.IndexOf('+', StringComparison.Ordinal);
         var version = plus >= 0 ? value[..plus] : value;
         return version.Length == 0 || version.StartsWith("0.0.0.0-dev", StringComparison.Ordinal)
-            ? "geliştirme sürümü"
+            ? BuildIdentity.From(typeof(InstallerForm).Assembly).DisplayText(DateTimeOffset.Now)
             : "sürüm " + version;
     }
 }

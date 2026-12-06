@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "verifiedAtUtc": "2026-12-06T14:06:29Z",
-  "scope": "D148: release gates, version floor and release trim",
+  "verifiedAtUtc": "2026-12-06T14:24:02Z",
+  "scope": "D149: development build identity",
   "libraries": [],
-  "noLookup": "D148: gh release list/delete flags from gh help and PowerShell already used in the repository; no library API.",
+  "noLookup": "D149: AssemblyMetadata items, AssemblyMetadataAttribute and git describe used as documented; no new library API.",
   "vendorSources": []
 }
