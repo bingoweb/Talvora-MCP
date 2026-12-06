@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "verifiedAtUtc": "2026-12-06T14:55:05Z",
-  "scope": "D150: one-click release update",
+  "verifiedAtUtc": "2026-12-06T15:17:46Z",
+  "scope": "D147: HTTP User-Agent",
   "libraries": [],
-  "noLookup": "D150: BCL HttpClient, SHA256, TimeProvider and Process APIs already used in the repository; no new library API.",
+  "noLookup": "D147: HttpClient.DefaultRequestHeaders and ProductInfoHeaderValue are BCL members already used in the repository; no new library API.",
   "vendorSources": []
 }

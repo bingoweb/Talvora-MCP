@@ -65,6 +65,7 @@ internal static partial class SourceEditRegressionRunner
             ("watcher-bounds-and-resync-state", WatcherBoundsAndResyncStateAsync),
             ("http-mock-resource-bounds", HttpMockResourceBoundsAsync),
             ("http-mock-reply-cancellation-retry", HttpMockReplyCancellationCanRetryAsync),
+            ("http-tools-send-user-agent", HttpToolsSendUserAgentAsync),
             ("read-only-rejection", ReadOnlyRejectionAsync),
             ("reparse-point-rejection", ReparsePointRejectionAsync),
             ("legacy-source-mutation-policy", LegacyPolicyAsync),

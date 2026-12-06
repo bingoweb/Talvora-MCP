@@ -35,7 +35,7 @@ Legend: `[ ]` todo · `[x]` done · `[~]` done but waiting for user evidence · 
 - [~] D148 — the release test pins its real-run gates, refuses an old version, and GitHub keeps the newest five releases (audit 73); release pending (Claude): the trim step's log at the next real release, and five releases on GitHub.
 - [~] D149 — a development build names the release it stands on (user decision 2026-12-06); visual pending (Claude): the Settings "Sürüm" row and the Control Center footer on the installed build.
 - [~] D150 — a release build offers a new release and installs it with one click (user decision 2026-12-06); live pending (Claude): the next release offered and installed through "Şimdi güncelle" on a release build.
-- [ ] D147 — web requests carry Talvora's User-Agent (audit 72)
+- [x] D147 — web requests carry Talvora's User-Agent (audit 72)
 - [ ] D140 — git keeps a repository's own `core.excludesFile` above the user's global one (audit 71)
 - [ ] D139 — the PowerShell 7 that Talvora installed is removed safely and carries the pinned version (audit 71)
 - [ ] D143 — the PowerShell 7 that Talvora installed moves up with Talvora's pin (user decision 2026-11-27)
@@ -80,6 +80,12 @@ Legend: `[ ]` todo · `[x]` done · `[~]` done but waiting for user evidence · 
 (The agent adds one line per observation outside the current card: `file:line — what was seen`. Do not fix them.)
 
 ## Log
+
+- 2026-12-06 — D147 (ChatGPT): TalvoraHttp now adds a single default User-Agent product with the assembly informational version before '+'. Explicit request User-Agent overrides it; no callers, tray or installer changed. RED: FAIL http-tools-send-user-agent: HTTP requests and downloads must send one Talvora User-Agent without a commit suffix. GREEN: PASS http-tools-send-user-agent and TALVORA SOURCE EDIT CORE REGRESSION GREEN. Existing symlink fixtures skipped due to signed-in account privileges; no new skips. Signed-in Full gate: 76 checks, 0 errors, Hepsi geçti. modern-tara 0.7.1: 0 findings; Context7 noLookup per card. Baseline CI 47665057562 green; D150 CI 47664322819 and deployed MCP smokes green. D147 clean-HEAD installer, deployment, both installed smokes, Wikimedia live request and CI follow this commit. Gitea issue #9 comment 304.
+  - Self-review — cosmetics: no UI changes.
+  - Self-review — usability: standard HTTP requests and downloads identify Talvora; explicit custom header preserved.
+  - Self-review — Turkish: no user-facing strings changed.
+  - Self-review — correctness and security: only the default User-Agent is added, with no commit suffix; all three requests verified by loopback listener.
 
 - 2026-12-06 — Claude: D128 moves to modern-tara 0.7.1 (CI SHA pin `9abf169…`, tag v0.7.1) and gains decision 7: the new `Modern` gate check needs its Turkish stage name in `WorklogFollower.Stages` (`Modern yapı taraması`), else WL6 fails the Notification check; DESIGN-WORKLOG has the row. Rehearsed with prova.
 - 2026-12-06 — D150 (ChatGPT): release discovery persists NotifiedVersion and emits a single discovery event; the tray notification, tray menu and Settings button offer the user-initiated update. The separate download client checks trusted final hosts, bounded response lengths and the exact SHA-256 manifest entry, streams to a partial file, verifies before launch and writes a pending marker. Startup notices distinguish success, stale and recent attempts. Development builds remain excluded from normal release discovery. RED: CS0246 ReleaseUpdateService and CS1061 ReleaseDiscovered. GREEN: RL5_RELEASE_CHECK_GREEN and RL5_RELEASE_UPDATE_GREEN; signed-in Full gate 76 checks, 0 errors, Hepsi geçti. Modern-tara 0.7.0 gate passed: three low-confidence HttpClient findings in tests only (fake handlers, no connection pools); no production findings. Context7 noLookup as prescribed. D149 baseline CI 47661260290 green; D149 installed commit 1ac5b9a and both MCP smokes green. D150 clean-HEAD installer, deploy, both installed smokes and CI follow this commit. Live release-to-release update evidence pending (Claude). Gitea issue #9 comment 303.
