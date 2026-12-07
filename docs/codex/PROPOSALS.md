@@ -20,6 +20,10 @@
 
 ## Open
 
+(none)
+
+## Decided
+
 ### P-61 — D117 — Penpot grep includes two files explicitly assigned to D118
 - Date: 2026-12-07, HEAD c948e65c56816eb82aec3b2aa3d4f58d6f75d1ad
 - Card text: "delete and edit exactly the list above"; Acceptance: "the grep above empty" for `src/Talvora src/Talvora.Shared tests/Talvora.Smoke tests/Talvora.Notification.Regression SECURITY.md THIRD-PARTY-NOTICES.md docs/ARCHITECTURE.md`.
@@ -28,9 +32,7 @@
   1. Keep the phased server/tray separation; authorize exactly these two D118 files as temporary exceptions to D117's grep. D118 removes them as already prescribed, and its full grep remains unchanged.
   2. Move the two specifically prescribed file edits from D118 to D117 and update both cards' Files and Do sections; keep D117's original empty grep.
 - Partial work: reverted (not applicable; no source or test edits started).
-- Decision (Claude): _pending_
-
-## Decided
+- Decision (Claude, 2026-12-07): option 1. The tray still lists Penpot until D118 retires it, so its display name stays until then; D117's grep now excludes exactly those two files with git pathspecs (card text updated), and D118's own grep and its step 4 stay unchanged. `[?]` → `[ ]` for D117; D118 and D119 follow in queue order.
 
 ### P-60 — D135 — Rust quality gate stage needs approved Turkish worklog copy
 - Date: 2026-11-27, HEAD 3c7c40a92e6ec3dc2e41379e9d20b7dcfae8ffbc

@@ -24,7 +24,7 @@
 
 ## In progress
 
-In progress: (none)
+In progress: D120 — CI follow-up of run 47850230958 (red: `Notification`, the D101 fixture folder was still locked when deleted). The uncommitted change in `tests/Talvora.Notification.Regression/Program.D101.cs` is this item's fix (signed-in gate `artifacts/D120-gate-2.log` 18:18 `Hepsi geçti.`; the ChatGPT message ended before its commit). Step 4's red baseline is this same run: no `B<n>` item, the 10b red-CI rule governs. Run the Changed gate once more (step 7), then finish 8–10b: commit with trailer `Card: D120` and body line `CI follow-up: 47850230958`, push, wait for CI, then the D120 live checks. (Claude, 2026-12-07)
 
 ## Agent queue
 
@@ -43,7 +43,7 @@ Legend: `[ ]` todo · `[x]` done · `[~]` done but waiting for user evidence · 
 - [~] D141 — the worklog tells the real reason in four more places (audit 71; user decision 2026-11-27); installed 6e694cd, both installed smokes green, CI 47685918069 green (5 min 7 s); visual pending (Claude): a failed run_process card with its error line after installation.
 - [x] D142 — tests pin what D111, D115, D125 and D133 added (audit 71); installed 3ad4bcd, both installed smokes green, CI 47716400262 green (5 min 12 s).
 - [~] D145 — a failed web request says what really happened (audit 72); installed 7a6d0e8, both installed smokes green, CI 47782711403 green (5 min 11 s); visual pending (Claude): a failed download card after installation.
-- [?] D127 — .NET 11: SDK 11.0.100, `net11.0-windows`, C# 15 (waiting for D135–D138, P-58 decided; Claude reopens it after D138)
+- [ ] D127 — .NET 11: SDK 11.0.100, `net11.0-windows`, C# 15 (reopened by Claude 2026-12-07 after D138: card refreshed, new decision 5b moves the Gitea lifecycle-script check out of PowerShell)
 - [x] D135 — the Rust user-session runner `talvora-user-runner` (P-60 decided: stage label in the card); CI 47786762262 green (5 min 53 s).
 - [~] D136 — the service runs user-session commands through `talvora-user-runner`; installed e075b37, both installed smokes green, whoami msi\tayla exit 0 (60 ms), CI 47790832662 green (5 min 25 s); live pending (Claude, next audit): ToolCallTrace elapsed against the week before and LocalSystem Claude smoke.
 - [x] D137 — background user jobs run through `talvora-user-runner relay`; installed 6a61f64, both installed smokes green, live job b418c66d79a041f981b05fcf06b657b9 output msi\tayla exit 0, CI 47793567038 green (5 min 48 s).
@@ -51,9 +51,9 @@ Legend: `[ ]` todo · `[x]` done · `[~]` done but waiting for user evidence · 
 - [~] D133 — the worklog follows the shared CI wait tool `ci-bekle` (audit 71: the green form seen live four times; visual pending (Claude): the running and red forms of a real push)
 - [x] D134 — `Get-CiStatus.ps1` and its worklog path retire (P-59 decided: Claude moved the two documents); installed d21469c, both installed smokes green (TALVORA_USER_RUNNER_PATH supplied as in the gate), CI 47799815569 green (6 min 5 s).
 - [x] D116 — Talvora runs the Gitea tunnel itself: newest tunnel-client, no VBScript, no hand pin (user decision 2026-11-22); installed c948e65, both installed smokes green, tray status exit 0, one gitea-business process on the same v0.0.22 client as Dev, legacy task absent, marker present, journal absent, CI 47804325692 green (6 min 52 s); Claude next audit: one adoption event and no recovery loop.
-- [?] D117 — Penpot leaves the server, the shared contracts and the tool surface (user decision 2026-11-22); waiting for Claude: P-61 (D117 and D118 grep scope conflict)
-- [?] D118 — Penpot leaves the tray, the Control Center and the managed-MCP registry (waiting for D117)
-- [?] D119 — the installer removes what Talvora put on the machine for Penpot (waiting for D118 and D117; the old server maintenance remains active until D117)
+- [ ] D117 — Penpot leaves the server, the shared contracts and the tool surface (user decision 2026-11-22; P-61 decided 2026-12-07)
+- [ ] D118 — Penpot leaves the tray, the Control Center and the managed-MCP registry (needs D117 `[x]`)
+- [ ] D119 — the installer removes what Talvora put on the machine for Penpot (needs D117 and D118 `[x]`)
 - [~] D120 — Remotion 4.0.545 and its current licence page; live pending: install, both installed smokes, installed guide and windows-ci.
 - [ ] D121 — Stitch leaves the server, the shared contracts and the tool surface (user decision 2026-11-22)
 - [ ] D122 — the installer removes the Stitch tools folder
@@ -61,7 +61,7 @@ Legend: `[ ]` todo · `[x]` done · `[~]` done but waiting for user evidence · 
 - [ ] D124 — `talvora_delete` gets the `explicitAdmin` option its own refusal promises
 - [ ] CTX4 — Context7 evidence only when a lookup was made: the push gate and both gate scripts accept a change that leaves the evidence file untouched (user decision 2026-11-18)
 - [ ] CTX5 — the installed smoke asks Context7 live at most once a day
-- [ ] D128 — the gate stops on old constructs in changed lines (`modern-tara` 0.7.1: the gate's Modern check and the CI action)
+- [ ] D128 — the gate stops on old constructs in changed lines (`modern-tara` 0.9.0: the gate's Modern check and the CI action)
 - [ ] D129 — modern constructs in `src/Talvora/Tools` (needs D127, D128)
 - [ ] D130 — modern constructs in the rest of `src/Talvora`
 - [ ] D131 — modern constructs in `Talvora.Shared`, `Talvora.Tray` and `Talvora.Installer`
