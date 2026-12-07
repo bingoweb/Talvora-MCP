@@ -50,8 +50,8 @@ Legend: `[ ]` todo · `[x]` done · `[~]` done but waiting for user evidence · 
 - [x] D138 — the storage maintenance test runs in the smoke instead of a PowerShell `Add-Type`; CI 47796010117 green (5 min 47 s).
 - [~] D133 — the worklog follows the shared CI wait tool `ci-bekle` (audit 71: the green form seen live four times; visual pending (Claude): the running and red forms of a real push)
 - [x] D134 — `Get-CiStatus.ps1` and its worklog path retire (P-59 decided: Claude moved the two documents); installed d21469c, both installed smokes green (TALVORA_USER_RUNNER_PATH supplied as in the gate), CI 47799815569 green (6 min 5 s).
-- [~] D116 — Talvora runs the Gitea tunnel itself: newest tunnel-client, no VBScript, no hand pin (user decision 2026-11-22); live pending: install, both installed smokes, four adoption checks and windows-ci.
-- [ ] D117 — Penpot leaves the server, the shared contracts and the tool surface (user decision 2026-11-22)
+- [x] D116 — Talvora runs the Gitea tunnel itself: newest tunnel-client, no VBScript, no hand pin (user decision 2026-11-22); installed c948e65, both installed smokes green, tray status exit 0, one gitea-business process on the same v0.0.22 client as Dev, legacy task absent, marker present, journal absent, CI 47804325692 green (6 min 52 s); Claude next audit: one adoption event and no recovery loop.
+- [?] D117 — Penpot leaves the server, the shared contracts and the tool surface (user decision 2026-11-22); waiting for Claude: P-61 (D117 and D118 grep scope conflict)
 - [ ] D118 — Penpot leaves the tray, the Control Center and the managed-MCP registry
 - [ ] D119 — the installer removes what Talvora put on the machine for Penpot
 - [ ] D120 — Remotion 4.0.545 and its current licence page
@@ -83,6 +83,12 @@ Legend: `[ ]` todo · `[x]` done · `[~]` done but waiting for user evidence · 
 - `src/Talvora.Shared/TalvoraHttp.cs:8` — user decision 2026-12-06 supersedes D147: default web requests and downloads must identify as the latest stable Chrome, not Talvora, with automatic User-Agent switching and retry on failed downloads. New priority follow-up card requested; dynamic official Chrome version source, offline fallback, bounded compatibility retries, protocol-specific identities and regression coverage need a design. Preserve authentication, rate limits, cancellation and download integrity. Official sources and details in Gitea issue #9 comment 305.
 
 ## Log
+
+- 2026-12-07 — P-61 (ChatGPT): D117 acceptance grep reaches two explicitly D118-owned files; D118's own acceptance requires D117 removal, so reordering is not a solution. No implementation changes started. Baseline Changed gate 8 checks, 0 errors, Hepsi geçti.; origin/main CI 47804325692 green (6 min 52 s). D116 installed c948e65 and all four live checks and both installed smokes passed; evidence above and Gitea issue #9 comment 318. Penpot phase order remains unchanged.
+  - Self-review — cosmetics: no UI or copy changes.
+  - Self-review — usability: existing Penpot runtime remains intact pending the phase-scope decision.
+  - Self-review — Turkish: no user-visible text changed.
+  - Self-review — correctness and security: no acceptance test weakened and no runtime files removed.
 
 - 2026-12-07 — D116 (ChatGPT): ordered adoption planner, fresh Gitea config discovery, durable adoption journal and rollback, owned legacy task removal, local-only lifecycle, shared tunnel-client update and exact adoption events; notices updated. RED: missing planner/discovery overload (23 compile errors). GREEN: Notification suite and all five named regressions; signed-in Full gate 76 checks, 0 errors, Hepsi geçti.; modern-tara no findings, exit 0; Context7 noLookup per card. D134 installed d21469c, both installed smokes green (runner environment supplied), CI 47799815569 green (6 min 5 s). D116 deployment, four live checks and CI follow this commit. Gitea issue #9 comment 318.
   - Self-review — cosmetics: no layout changes; exact event copy from the card.

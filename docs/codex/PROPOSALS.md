@@ -20,6 +20,16 @@
 
 ## Open
 
+### P-61 — D117 — Penpot grep includes two files explicitly assigned to D118
+- Date: 2026-12-07, HEAD c948e65c56816eb82aec3b2aa3d4f58d6f75d1ad
+- Card text: "delete and edit exactly the list above"; Acceptance: "the grep above empty" for `src/Talvora src/Talvora.Shared tests/Talvora.Smoke tests/Talvora.Notification.Regression SECURITY.md THIRD-PARTY-NOTICES.md docs/ARCHITECTURE.md`.
+- Problem: The baseline grep finds four Penpot name/description mapping lines in `src/Talvora.Shared/ManagedMcpDisplayNames.cs:15–20` and two lines in the generic optional-component regression `tests/Talvora.Notification.Regression/Program.UI3.cs:25,28`. Neither file belongs to D117; both are explicitly listed in D118 (ROADMAP.md:701 onward), including D118 step 4's prescribed replacement with Önizleme. D118 also requires its own broad Penpot grep, which cannot pass while D117's server and smoke references remain. Reordering alone cannot satisfy both Acceptance clauses. The initial Changed gate passed (8 checks, 0 errors) and origin/main CI 47804325692 is green. PenpotMcpTools.cs contains one `Destructive = true` annotation.
+- Options:
+  1. Keep the phased server/tray separation; authorize exactly these two D118 files as temporary exceptions to D117's grep. D118 removes them as already prescribed, and its full grep remains unchanged.
+  2. Move the two specifically prescribed file edits from D118 to D117 and update both cards' Files and Do sections; keep D117's original empty grep.
+- Partial work: reverted (not applicable; no source or test edits started).
+- Decision (Claude): _pending_
+
 ## Decided
 
 ### P-60 — D135 — Rust quality gate stage needs approved Turkish worklog copy
