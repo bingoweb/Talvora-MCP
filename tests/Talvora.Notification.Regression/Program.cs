@@ -208,6 +208,7 @@ internal static partial class Program
         AssertD115GiteaRepairEscalationRule();
         AssertD116GiteaAdoptionPlan();
         AssertD116GiteaDiscoveryPrefersTalvoraConfig();
+        AssertD118PenpotRetired();
         await AssertD127GiteaLifecycleScriptsAsync();
         await AssertWorkVisibilityFilteringAsync();
         AssertN1ManifestCopy();

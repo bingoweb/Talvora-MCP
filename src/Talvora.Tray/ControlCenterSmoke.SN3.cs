@@ -11,12 +11,12 @@ internal static partial class ControlCenterSmoke
     {
         var sockets = overview.Model.Sockets;
         var ids = string.Join(",", sockets.Select(socket => socket.Id));
-        if (ids != "talvora,talvora-dev,talvora-admin,gitea,penpot")
+        if (ids != "talvora,talvora-dev,talvora-admin,gitea")
             throw new InvalidOperationException("SN3 switchboard sockets are not in exchange order: " + ids);
         var lines = string.Join(",", sockets.Select(socket => socket.Line ?? "-"));
-        if (lines != "core,dev,admin,-,-" || sockets[4].OutsideTitle is not null || sockets[3].OutsideTitle != "CHATGPT")
-            throw new InvalidOperationException("SN3 lines must follow the real surfaces; Gitea is not measured, Penpot has no outside line.");
-        if (sockets[2].State != ComponentVisualState.Attention || sockets[4].State != ComponentVisualState.Neutral)
+        if (lines != "core,dev,admin,-" || sockets[3].OutsideTitle != "CHATGPT")
+            throw new InvalidOperationException("SN3 lines must follow the real surfaces; Gitea is not measured.");
+        if (sockets[2].State != ComponentVisualState.Attention)
             throw new InvalidOperationException("SN3 socket states must come from the health snapshot.");
 
         // First read only sets the counters; lights start with calls that finish after it.
@@ -41,7 +41,7 @@ internal static partial class ControlCenterSmoke
         if (core.OutsideSub != "Codex")
             throw new InvalidOperationException("SN3 local line must name the clients really seen in the last hour, got " + core.OutsideSub);
         var names = board.Children.OfType<SwitchboardHotspot>().Select(AutomationProperties.GetName).ToArray();
-        if (names.Length != 5 || !names.Any(name => name.StartsWith("Admin, dikkat", StringComparison.Ordinal)) ||
+        if (names.Length != 4 || !names.Any(name => name.StartsWith("Admin, dikkat", StringComparison.Ordinal)) ||
             !names.Any(name => name.Contains("13 çağrı", StringComparison.Ordinal)))
             throw new InvalidOperationException("SN3 sockets must be reachable and named for screen readers: " + string.Join(" | ", names));
         // D29: fixture traffic must not leak into the live-data capture.

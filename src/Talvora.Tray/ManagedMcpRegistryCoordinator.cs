@@ -12,6 +12,7 @@ internal static class ManagedMcpRegistryCoordinator
         new(StringComparer.OrdinalIgnoreCase)
         {
             "playwright",
+            "penpot",
         };
 
     private static readonly IManagedMcpRecoveryDiscovery[] RecoveryDiscoveries =
@@ -34,8 +35,6 @@ internal static class ManagedMcpRegistryCoordinator
             "admin-business.json",
             ["talvora_service_get", "talvora_registry_get"]),
         new GiteaManagedMcpRecoveryDiscovery(),
-        new PenpotManagedMcpRecoveryDiscovery(),
-
     ];
 
     public static async Task<ManagedMcpRegistryDocument> LoadOrRecoverAsync(
@@ -254,22 +253,7 @@ internal static class ManagedMcpRegistryCoordinator
             .Cast<ManagedMcpRegistration>()
             .ToList();
 
-        var discoveredIds = discovered
-            .Select(entry => entry.Id)
-            .ToHashSet(StringComparer.OrdinalIgnoreCase);
-
-        var merged = new List<ManagedMcpRegistration>(discovered);
-        if (existing is not null)
-        {
-            merged.AddRange(
-                existing.Mcps.Where(entry =>
-                    !discoveredIds.Contains(entry.Id) &&
-                    !RetiredCanonicalMcpIds.Contains(entry.Id)));
-        }
-
-        merged = merged
-            .OrderBy(entry => entry.Id, StringComparer.OrdinalIgnoreCase)
-            .ToList();
+        var merged = MergeDiscovered(existing, discovered).ToList();
 
         if (existing is not null &&
             RegistrationsEqual(existing.Mcps, merged))
@@ -303,6 +287,20 @@ internal static class ManagedMcpRegistryCoordinator
             $"Managed MCP registry recovered. Count={recovered.Mcps.Count}; Path={path}");
 
         return recovered;
+    }
+
+    internal static IReadOnlyList<ManagedMcpRegistration> MergeDiscovered(
+        ManagedMcpRegistryDocument? existing,
+        IReadOnlyList<ManagedMcpRegistration> discovered)
+    {
+        var discoveredIds = discovered
+            .Select(entry => entry.Id)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        return [.. discovered.Concat(existing?.Mcps.Where(entry =>
+            !discoveredIds.Contains(entry.Id) &&
+            !RetiredCanonicalMcpIds.Contains(entry.Id)) ?? [])
+            .OrderBy(entry => entry.Id, StringComparer.OrdinalIgnoreCase)];
     }
 
     internal static async Task AssertPrimaryRefreshContractAsync(

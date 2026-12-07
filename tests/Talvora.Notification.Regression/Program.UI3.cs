@@ -22,10 +22,10 @@ internal static partial class Program
                  "The approved all-ready copy or check time changed.");
 
         var someOptionalOff = ready.Append(Item("Gitea", ComponentVisualState.Ready))
-            .Append(Item("Penpot", ComponentVisualState.Neutral, optional: true)).ToArray();
+            .Append(Item("Önizleme", ComponentVisualState.Neutral, optional: true)).ToArray();
         var optional = StatusNarrator.Build(someOptionalOff, checkedAt);
         Ui3Check(optional.Title == "Her şey yolunda." &&
-                 optional.Detail == "4/5 bileşen hazır; Penpot isteğe bağlı olarak kapalı.",
+                 optional.Detail == "4/5 bileşen hazır; Önizleme isteğe bağlı olarak kapalı.",
                  "The approved optional-off sentence changed.");
 
         var attention = ready.Append(Item("Talvora Admin", ComponentVisualState.Attention,

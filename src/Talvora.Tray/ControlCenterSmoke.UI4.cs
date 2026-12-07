@@ -12,16 +12,14 @@ internal static partial class ControlCenterSmoke
         var dev = Registration("talvora-dev", "Talvora Dev");
         var admin = Registration("talvora-admin", "Talvora Admin");
         var gitea = Registration("gitea", "Gitea");
-        var penpot = Registration("penpot", "Penpot") with { AutoStart = false };
         var states = new[]
         {
             State(core, ControlCenterHealthState.Ready, "Hazır"),
             State(dev, ControlCenterHealthState.Ready, "Hazır"),
             State(admin, ControlCenterHealthState.Attention, "Yanıt gecikiyor."),
             State(gitea, ControlCenterHealthState.Ready, "Hazır"),
-            State(penpot, ControlCenterHealthState.Offline, "İsteğe bağlı kapalı"),
         };
-        var snapshot = new ControlCenterDashboardSnapshot(states, "", "", 3, 1, 1);
+        var snapshot = new ControlCenterDashboardSnapshot(states, "", "", 3, 1, 0);
         window.ShellModel.SelectPage(1);
         if (window.ServicesContentHost.Content is not Views.ServicesView services)
             throw new InvalidOperationException("UI4 route did not load services.");
@@ -39,9 +37,9 @@ internal static partial class ControlCenterSmoke
         window.UpdateLayout();
         if (services.Model.FilteredRows.Count != states.Length)
             throw new InvalidOperationException("UI4 service list omitted one fixture.");
-        // WL3: services that need attention first, switched-off optional ones last, names in Turkish order.
+        // WL3: services that need attention first, names in Turkish order.
         var order = string.Join(" | ", services.Model.FilteredRows.Select(row => row.Name));
-        if (order != "Talvora Admin | Gitea | Talvora Çekirdeği | Talvora Dev | Penpot")
+        if (order != "Talvora Admin | Gitea | Talvora Çekirdeği | Talvora Dev")
             throw new InvalidOperationException("WL3: Hizmetler order is wrong: " + order);
         SaveVisualSnapshotIfRequested(window, "ui4-services-" + variant);
 

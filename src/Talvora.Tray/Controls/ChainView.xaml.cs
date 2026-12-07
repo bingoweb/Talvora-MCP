@@ -127,11 +127,6 @@ internal sealed partial class ChainView : System.Windows.Controls.UserControl
         var gitea = snapshot.Mcps.FirstOrDefault(s =>
             string.Equals(s.Registration.Id, "gitea", StringComparison.OrdinalIgnoreCase));
         if (gitea is not null) baseNodes.Add(Create("Gitea", gitea, now));
-        var penpot = snapshot.Mcps.FirstOrDefault(s =>
-            string.Equals(s.Registration.Id, "penpot", StringComparison.OrdinalIgnoreCase));
-        if (penpot is not null)
-            baseNodes.Add(Create("Penpot", penpot, now,
-                optional: penpot.Health != ControlCenterHealthState.Ready));
 
         if (full)
         {

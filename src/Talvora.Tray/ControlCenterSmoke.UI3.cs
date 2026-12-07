@@ -12,14 +12,12 @@ internal static partial class ControlCenterSmoke
         var dev = Registration("talvora-dev", "Talvora Dev");
         var admin = Registration("talvora-admin", "Talvora Admin");
         var gitea = Registration("gitea", "Gitea");
-        var penpot = Registration("penpot", "Penpot") with { AutoStart = false };
         var states = new[]
         {
             State(core, ControlCenterHealthState.Ready, "Hazır"),
             State(dev, ControlCenterHealthState.Ready, "Hazır"),
             State(admin, ControlCenterHealthState.Attention, "Yanıt gecikiyor."),
             State(gitea, ControlCenterHealthState.Ready, "Hazır"),
-            State(penpot, ControlCenterHealthState.Offline, "İsteğe bağlı kapalı"),
         };
         var snapshot = new ControlCenterDashboardSnapshot(
             states, "1 bileşen dikkat istiyor", "", 3, 1, 0);
@@ -46,8 +44,8 @@ internal static partial class ControlCenterSmoke
         overview.ApplySnapshot(snapshot, DateTimeOffset.Now, []);
         overview.ApplyComponents(snapshot, details);
         window.UpdateLayout();
-        if (overview.Model.AttentionCount != 1 || overview.Model.OptionalCount != 1 ||
-            overview.Model.Segments.Count != 5 || overview.Model.ReadyFraction != "3/5")
+        if (overview.Model.AttentionCount != 1 || overview.Model.OptionalCount != 0 ||
+            overview.Model.Segments.Count != 4 || overview.Model.ReadyFraction != "3/4")
             throw new InvalidOperationException("UI3 overview rendered unrelated status facts.");
         AssertSn3Switchboard(overview);
         AssertSn4DroppedLine(window, overview, snapshot, variant);

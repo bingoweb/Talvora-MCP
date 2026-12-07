@@ -12,12 +12,8 @@ public static class ManagedMcpDisplayNames
         ["Gitea MCP"] = "Gitea",
         ["Secure MCP Tunnel"] = "Güvenli tünel",
         ["Gitea MCP sunucusu"] = "Gitea araç sunucusu",
-        ["Penpot local MCP"] = "Penpot yerel araç sunucusu",
-        ["Penpot MCP"] = "Penpot araç sunucusu",
         ["Yerel Gitea, Caddy, resmi Gitea MCP sunucusu ve güvenli tünel zinciri."] =
             "Yerel Gitea, Caddy, resmi Gitea araç sunucusu ve güvenli tünel zinciri.",
-        ["İsteğe bağlı yerel Penpot tasarım platformu ve resmi Penpot MCP sunucusu."] =
-            "İsteğe bağlı yerel Penpot tasarım platformu ve resmi Penpot araç sunucusu.",
     };
 
     public static string For(string text) =>

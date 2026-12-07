@@ -51,8 +51,8 @@ Legend: `[ ]` todo · `[x]` done · `[~]` done but waiting for user evidence · 
 - [~] D133 — the worklog follows the shared CI wait tool `ci-bekle` (audit 71: the green form seen live four times; visual pending (Claude): the running and red forms of a real push)
 - [x] D134 — `Get-CiStatus.ps1` and its worklog path retire (P-59 decided: Claude moved the two documents); installed d21469c, both installed smokes green (TALVORA_USER_RUNNER_PATH supplied as in the gate), CI 47799815569 green (6 min 5 s).
 - [x] D116 — Talvora runs the Gitea tunnel itself: newest tunnel-client, no VBScript, no hand pin (user decision 2026-11-22); installed c948e65, both installed smokes green, tray status exit 0, one gitea-business process on the same v0.0.22 client as Dev, legacy task absent, marker present, journal absent, CI 47804325692 green (6 min 52 s); Claude next audit: one adoption event and no recovery loop.
-- [~] D117 — Penpot leaves the server, the shared contracts and the tool surface; local gate green, live pending: CI, clean-HEAD deployment, both installed smokes and tool count.
-- [ ] D118 — Penpot leaves the tray, the Control Center and the managed-MCP registry (needs D117 `[x]`)
+- [x] D117 — Penpot leaves the server, the shared contracts and the tool surface; installed 47d4959, both installed smokes green, live 246 tools with no Penpot and all seven Docker tools, CI 47886666006 green (5 min 7 s).
+- [~] D118 — Penpot leaves the tray, the Control Center and the managed-MCP registry; local gate green, live pending: CI, deployment, both installed smokes and four-socket screenshots (Claude visual review).
 - [ ] D119 — the installer removes what Talvora put on the machine for Penpot (needs D117 and D118 `[x]`)
 - [x] D120 — Remotion 4.0.545 and its current licence page; installed 7e2aa5f, both installed smokes green, installed guide version and licence verified, CI 47861565030 green (6 min 43 s).
 - [ ] D121 — Stitch leaves the server, the shared contracts and the tool surface (user decision 2026-11-22)
@@ -82,6 +82,18 @@ Legend: `[ ]` todo · `[x]` done · `[~]` done but waiting for user evidence · 
 - `src/Talvora.Shared/TalvoraHttp.cs:8` — user decision 2026-12-06 supersedes D147: default web requests and downloads must identify as the latest stable Chrome, not Talvora, with automatic User-Agent switching and retry on failed downloads. New priority follow-up card requested; dynamic official Chrome version source, offline fallback, bounded compatibility retries, protocol-specific identities and regression coverage need a design. Preserve authentication, rate limits, cancellation and download integrity. Official sources and details in Gitea issue #9 comment 305.
 
 ## Log
+
+- 2026-12-07 — D118 (ChatGPT): RED first, the extracted MergeDiscovered returned a retired Penpot registration (D118 assertion failed). Added the retired id, removed recovery/lifecycle/UI mappings and the Penpot-only source regression; generic optional behavior retained. UI3/UI4/SN3 fixtures use the four prescribed sockets. Scope grep contains only the retired id, D118 regression and its explicitly required call in Program.cs, and D119's ResetAndInstall fixture. MAIN_SURFACE_TURKISH_GREEN, MODERNIZATION_POLICY_GREEN, Notification and ControlCenter green; modern-tara 0.9.0 exit 0, signed-in Full gate 75 checks, 0 errors, Hepsi geçti.; Context7 noLookup (removal only). Before previews from installed 47d4959 in artifacts/D118/before; after, install and CI pending. Baseline CI 47886666006 green.
+  - Self-review — cosmetics: no theme or layout parameters changed; four sockets use the existing spacing.
+  - Self-review — usability: retired registry entry filtered on first load, optional mechanism retained.
+  - Self-review — Turkish: generic optional sentence regression retained with Önizleme.
+  - Self-review — correctness and security: no installer, Docker, theme or shared safety mechanism changes; full gate green.
+
+- 2026-12-07 — D117 acceptance (ChatGPT): CI 47886666006 green (5 min 7 s); clean-HEAD installer 47d4959924164ce1208858ccf043157387cc827f built and deployed; /healthz HTTP 200 and exact sourceCommit, service PID 32032. Installed metadata-policy and full MCP smokes GREEN; live tools=246, Penpot=0, Docker=7. Full gate 76 checks, 0 errors, modern-tara 0 findings. D118 and D119 remain separate. Post-push evidence joins the next card commit per AGENTS.md 10b.
+  - Self-review — cosmetics: no UI changes.
+  - Self-review — usability: all remaining tools preserved; retired Penpot tools absent from live discovery.
+  - Self-review — Turkish: unrelated user-facing text unchanged.
+  - Self-review — correctness and security: exact installed commit and CI green; existing Docker tools preserved.
 
 - 2026-12-07 — D117 (ChatGPT): red first, CodexCliIntegrationSourceRegression FocusedSurfaceCountUpdated and FocusedMcpSurfaceSourceRegression SurfaceCountsArePinned failed. Removed the four Penpot tools, endpoints, static plugin, Penpot-only maintenance, shared manifest/metadata/selection/guide/title entries and corresponding tests/notices. Exactly one Destructive = true annotation removed (106 → 105); counts Full=246, Dev=209, Admin=88, Shared=51, OpenWorld=80. P-61 scoped grep empty; the two D118 files, Docker tools, tray, installer, scripts and README unchanged. Six targeted regressions green; modern-tara 0.9.0 exit 0; signed-in Full gate 76 checks, 0 errors, Hepsi geçti.; Context7 noLookup (removal only). Baseline CI 47881701098 green; installed and CI evidence pending.
   - Self-review — cosmetics: no UI changes.
