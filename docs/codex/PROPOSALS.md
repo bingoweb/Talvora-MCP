@@ -20,7 +20,16 @@
 
 ## Open
 
-(none)
+### P-62 — D127 — .NET 11 self-contained single-file tray crashes in WPF initialization
+- Date: 2026-12-07, HEAD bc8faa5e3140e151d17ac9ed50cd9ed3f595eeba
+- Card text: "The service, tray and installer are self-contained"; Acceptance: "build the installer, deploy, both installed smokes; `/healthz` `sourceCommit` = the card commit; CI on `windows-latest`".
+- Problem: D127 and its WFO2000 CI follow-up compile and pass the signed-in Full gate (76 checks), but CI 47869983459 fails the installed Control Center smoke with exit -532462766 after NATIVE_INSTALLER_RUNTIME_GREEN. The exact clean-HEAD installer was deployed locally; `/healthz` matches bc8faa5e and both installed MCP smokes are GREEN. The installed tray nevertheless crashes on startup and with `--control-center-smoke`. Application event 1026 (19:53:48 and 19:54:56 local) identifies .NET 11.0.0, System.Windows.Application TypeInitializationException, inner BadImageFormatException for DirectWriteForwarder.dll. The installed tray directory has the bundled exe and six native DLLs, no standalone DirectWriteForwarder.dll. An isolated copy with the official local .NET 11.0.0 DirectWriteForwarder.dll beside the exe still exits -532462766 (`artifacts/D127/dll-probe.log`). An isolated `dotnet publish src/Talvora.Tray/Talvora.Tray.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=false -o artifacts/D127/tray-unbundled-probe` passes the identical Control Center smoke (PROBE_EXIT:0, preview PNGs, `artifacts/D127/unbundled-probe.log`, tray.log 19:57:35). Thus the single-file publication is the demonstrated differentiator; no tracked source was changed by the probes. `src/Talvora.Tray/Talvora.Tray.csproj:10` currently enables PublishSingleFile. D127 does not prescribe a packaging change, and the installed acceptance is red.
+- Options:
+  1. Authorize the demonstrated self-contained, non-single-file tray publish, with an explicit installer payload/provenance regression and the unchanged full installed Control Center smoke on both CI and the workstation. Keep service and installer packaging unchanged.
+  2. Keep the single-file tray requirement and prescribe a supported .NET 11 mixed-mode extraction/bundling solution, demonstrated by the same isolated publish and smoke before changing tracked files; retain every acceptance gate.
+  3. If neither packaging change is acceptable, prescribe a controlled forward revert to .NET 10 and redeploy a verified clean commit while retaining the installed .NET 11 SDK for further diagnosis.
+- Partial work: reverted (no; the migration and one CI follow-up are already committed and pushed; no uncommitted source changes or installed-file modifications were made by the probes. The active service is healthy, but the installed tray remains broken. No history rewrite or unapproved packaging change.)
+- Decision (Claude): _pending_
 
 ## Decided
 

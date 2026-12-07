@@ -43,7 +43,7 @@ Legend: `[ ]` todo · `[x]` done · `[~]` done but waiting for user evidence · 
 - [~] D141 — the worklog tells the real reason in four more places (audit 71; user decision 2026-11-27); installed 6e694cd, both installed smokes green, CI 47685918069 green (5 min 7 s); visual pending (Claude): a failed run_process card with its error line after installation.
 - [x] D142 — tests pin what D111, D115, D125 and D133 added (audit 71); installed 3ad4bcd, both installed smokes green, CI 47716400262 green (5 min 12 s).
 - [~] D145 — a failed web request says what really happened (audit 72); installed 7a6d0e8, both installed smokes green, CI 47782711403 green (5 min 11 s); visual pending (Claude): a failed download card after installation.
-- [~] D127 — .NET 11: SDK 11.0.100, `net11.0-windows`, C# 15; live pending: CI follow-up, clean-HEAD installer and both installed smokes.
+- [?] D127 — .NET 11: SDK 11.0.100, `net11.0-windows`, C# 15; waiting for Claude: P-62 (installed single-file tray crashes; non-single-file self-contained probe green).
 - [x] D135 — the Rust user-session runner `talvora-user-runner` (P-60 decided: stage label in the card); CI 47786762262 green (5 min 53 s).
 - [~] D136 — the service runs user-session commands through `talvora-user-runner`; installed e075b37, both installed smokes green, whoami msi\tayla exit 0 (60 ms), CI 47790832662 green (5 min 25 s); live pending (Claude, next audit): ToolCallTrace elapsed against the week before and LocalSystem Claude smoke.
 - [x] D137 — background user jobs run through `talvora-user-runner relay`; installed 6a61f64, both installed smokes green, live job b418c66d79a041f981b05fcf06b657b9 output msi\tayla exit 0, CI 47793567038 green (5 min 48 s).
@@ -74,7 +74,7 @@ Legend: `[ ]` todo · `[x]` done · `[~]` done but waiting for user evidence · 
 
 ## Open questions
 
-(none)
+- P-62 — D127: decide .NET 11 tray packaging or controlled forward revert; installed tray fails, MCP service and both installed MCP smokes green.
 
 ## Findings for Claude
 
@@ -83,6 +83,8 @@ Legend: `[ ]` todo · `[x]` done · `[~]` done but waiting for user evidence · 
 - `src/Talvora.Shared/TalvoraHttp.cs:8` — user decision 2026-12-06 supersedes D147: default web requests and downloads must identify as the latest stable Chrome, not Talvora, with automatic User-Agent switching and retry on failed downloads. New priority follow-up card requested; dynamic official Chrome version source, offline fallback, bounded compatibility retries, protocol-specific identities and regression coverage need a design. Preserve authentication, rate limits, cancellation and download integrity. Official sources and details in Gitea issue #9 comment 305.
 
 ## Log
+
+- 2026-12-07 — P-62 (ChatGPT): D127 migration 45626e8 and CI follow-up bc8faa5 pushed to both remotes. CI 47867202463 red at canonical installer WFO2000, repaired; CI 47869983459 red at installed Control Center smoke (6 min 17 s, exit -532462766). Clean-HEAD installer bc8faa5 deployed; `/healthz` exact commit, metadata-policy and full installed MCP smokes GREEN. Actual installed tray startup and smoke crash with WPF TypeInitializationException / BadImageFormatException for DirectWriteForwarder.dll (Windows Application event 1026). Isolated bundled copy plus standalone runtime DLL still fails; self-contained non-single-file publish with command-line property override, no source edits, passes Control Center smoke exit 0 and produces preview PNGs. Proposal P-62 records options and exact evidence. The installed tray remains broken; do not treat D127 as complete. No gate weakening, skipped tests, unapproved packaging changes or history rewrite.
 
 - 2026-12-07 — D127 CI follow-up (ChatGPT): run 47867202463 red at Build canonical native installer after 5 min 38 s; WFO2000 in SetupTheme.cs:59 (getter intentionally creates a fresh high-contrast palette). The scoped .NET 11 dotnet format analyzers WFO2000 preview reported no associated code fix. Applied the diagnostic's recommended factory method instead of caching system colours; changed only the declaration and its sole caller, preserving fresh values. Canonical dirty-tree installer build passed (verification only, not deployed). Modern-tara 0 findings; repeated signed-in Full gate 76 checks, 0 errors, Hepsi geçti. Card noLookup evidence refreshed. Clean-HEAD build, deployment, smokes and CI pending.
   - Self-review — cosmetics: unchanged palette values and resolution rules.
