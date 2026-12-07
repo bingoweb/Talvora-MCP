@@ -4,6 +4,12 @@ $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 
 $RepoRoot = Split-Path -Parent $PSScriptRoot
+if ([string]::IsNullOrWhiteSpace($env:TALVORA_USER_RUNNER_PATH)) {
+    $env:TALVORA_USER_RUNNER_PATH = Join-Path $RepoRoot 'src\Talvora.UserRunner\target\release\talvora-user-runner.exe'
+}
+if (-not [IO.File]::Exists($env:TALVORA_USER_RUNNER_PATH)) {
+    throw "talvora-user-runner.exe is missing: $env:TALVORA_USER_RUNNER_PATH; run cargo build --release --locked"
+}
 $Project = Join-Path $PSScriptRoot 'Talvora.Smoke\Talvora.Smoke.csproj'
 $SmokeDll = Join-Path $PSScriptRoot 'Talvora.Smoke\bin\Release\net10.0-windows\Talvora.Smoke.dll'
 

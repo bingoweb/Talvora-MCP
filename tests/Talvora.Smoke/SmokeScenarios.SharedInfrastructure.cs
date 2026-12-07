@@ -1,7 +1,6 @@
 using System.Diagnostics;
 using System.Globalization;
 using System.IO.Pipes;
-using System.Reflection;
 using System.Text;
 using System.Text.Json;
 using ModelContextProtocol.Client;
@@ -191,11 +190,12 @@ internal static partial class SmokeScenarios
 
             var runnerFolder = Path.Combine(root, "interactive");
             Directory.CreateDirectory(runnerFolder);
-            var runnerPath = Path.Combine(runnerFolder, "runner.ps1");
-            var runnerScript = (string)typeof(InteractiveUserProcessRunner)
-                .GetField("RunnerScript", BindingFlags.NonPublic | BindingFlags.Static)!
-                .GetRawConstantValue()!;
-            await File.WriteAllTextAsync(runnerPath, runnerScript, new UTF8Encoding(false));
+            var runnerPath = Environment.GetEnvironmentVariable("TALVORA_USER_RUNNER_PATH");
+            if (string.IsNullOrWhiteSpace(runnerPath) || !File.Exists(runnerPath))
+            {
+                throw new InvalidOperationException(
+                    $"talvora-user-runner.exe is missing: {runnerPath}; run cargo build --release --locked");
+            }
             var pwsh = CommandResolver.Resolve(["pwsh.exe", "pwsh"], [@"C:\Program Files\PowerShell\7\pwsh.exe"])
                 ?? throw new InvalidOperationException("PowerShell 7 was not found.");
             var relayFolder = Path.Combine(root, "relay");
@@ -285,7 +285,7 @@ internal static partial class SmokeScenarios
             async Task CheckInteractiveBatch(string[] arguments, string[] expected)
             {
                 var requestPath = Path.Combine(runnerFolder, "request.json");
-                var stdoutPath = Path.Combine(runnerFolder, "stdout.txt");
+                var stdoutPath = Path.Combine(runnerFolder, "stdout.raw");
                 await File.WriteAllTextAsync(requestPath, JsonSerializer.Serialize(new
                 {
                     Executable = batchPath,
@@ -293,22 +293,18 @@ internal static partial class SmokeScenarios
                     Arguments = arguments,
                     Environment = new Dictionary<string, string?>(),
                     StandardOutputPath = stdoutPath,
-                    StandardErrorPath = Path.Combine(runnerFolder, "stderr.txt"),
-                    ResultPath = Path.Combine(runnerFolder, "result.json"),
-                    HelperAssemblyPath = typeof(InteractiveUserProcessRunner).Assembly.Location,
-                    MaximumPersistedCharacters = ProcessRunner.DefaultMaximumCapturedCharacters,
-                    DiscardStandardError = false,
-                    CodexProgressPath = (string?)null,
-                    ClaudeProgressPath = (string?)null,
+                    StandardErrorPath = Path.Combine(runnerFolder, "stderr.raw"),
+                    MaximumRawBytes = 1_073_741_824UL,
                     CloseStandardInput = true,
                     StandardInputPath = (string?)null,
-                    ClaudeWorkspaceRoot = (string?)null,
                 }), new UTF8Encoding(false));
-                var run = await ProcessRunner.RunAsync(pwsh, root,
-                    ["-NoLogo", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass",
-                     "-File", runnerPath, "-RequestPath", requestPath], timeoutSeconds: 60);
+                var run = await ProcessRunner.RunAsync(runnerPath, root,
+                    ["run", "--request", requestPath], timeoutSeconds: 60);
+                using var result = JsonDocument.Parse(
+                    await File.ReadAllTextAsync(Path.Combine(runnerFolder, "result.json")));
                 var output = File.Exists(stdoutPath) ? await File.ReadAllTextAsync(stdoutPath) : "";
-                if (run.ExitCode != 0 || expected.Any(line => !output.Contains(line, StringComparison.Ordinal)))
+                if (run.ExitCode != 0 || result.RootElement.GetProperty("ExitCode").GetInt32() != 0 ||
+                    expected.Any(line => !output.Contains(line, StringComparison.Ordinal)))
                 {
                     throw new InvalidOperationException("D52: the interactive runner did not preserve batch-file arguments.");
                 }

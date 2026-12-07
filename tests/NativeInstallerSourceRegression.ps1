@@ -318,6 +318,7 @@ $result = [pscustomobject]@{
         $buildInstallerScript -match 'Get-FileHash.*SHA256' -and
         $buildInstallerScript -match 'Service/tools/ast-grep/ast-grep\.exe' -and
         $buildInstallerScript -match 'Service/tools/ast-grep/provenance\.json' -and
+        $buildInstallerScript -match 'Service/tools/user-runner/talvora-user-runner\.exe' -and
         $buildInstallerScript -match 'externalToolchains'
     )
     StructuralEditToolContract = (

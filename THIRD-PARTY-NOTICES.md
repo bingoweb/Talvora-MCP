@@ -175,6 +175,17 @@ The following projects are not Talvora-owned. They are separate products or comp
 | Penpot MCP | 2.18.0 source tree | KALEIDOS SUBSIDIARY SL / Penpot contributors | MPL-2.0 | optional local Penpot MCP integration |
 | OpenAI Secure MCP Tunnel client | v0.0.16 | OpenAI | Apache-2.0 | optional outbound transport for ChatGPT Business and managed companion tunnels |
 | ast-grep | 0.51.3 | Herrington Darkholme and ast-grep contributors | MIT | bundled structural-edit engine (installer `Service\tools\ast-grep`) |
+| itoa | 1.0.19 | David Tolnay <dtolnay@gmail.com> | MIT OR Apache-2.0 | compiled into the user-session runner (installer `Service\tools\user-runner`) |
+| memchr | 2.8.4 | Andrew Gallant <jamslam@gmail.com>, bluss | Unlicense OR MIT | compiled into the user-session runner (installer `Service\tools\user-runner`) |
+| proc-macro2 | 1.0.107 | David Tolnay <dtolnay@gmail.com>, Alex Crichton <alex@alexcrichton.com> | MIT OR Apache-2.0 | compiled into the user-session runner (installer `Service\tools\user-runner`) |
+| quote | 1.0.47 | David Tolnay <dtolnay@gmail.com> | MIT OR Apache-2.0 | compiled into the user-session runner (installer `Service\tools\user-runner`) |
+| serde | 1.0.229 | Erick Tryzelaar <erick.tryzelaar@gmail.com>, David Tolnay <dtolnay@gmail.com> | MIT OR Apache-2.0 | compiled into the user-session runner (installer `Service\tools\user-runner`) |
+| serde_core | 1.0.229 | Erick Tryzelaar <erick.tryzelaar@gmail.com>, David Tolnay <dtolnay@gmail.com> | MIT OR Apache-2.0 | compiled into the user-session runner (installer `Service\tools\user-runner`) |
+| serde_derive | 1.0.229 | Erick Tryzelaar <erick.tryzelaar@gmail.com>, David Tolnay <dtolnay@gmail.com> | MIT OR Apache-2.0 | compiled into the user-session runner (installer `Service\tools\user-runner`) |
+| serde_json | 1.0.157 | serde_json authors | MIT OR Apache-2.0 | compiled into the user-session runner (installer `Service\tools\user-runner`) |
+| syn | 3.0.10 | David Tolnay <dtolnay@gmail.com> | MIT OR Apache-2.0 | compiled into the user-session runner (installer `Service\tools\user-runner`) |
+| unicode-ident | 1.0.27 | David Tolnay <dtolnay@gmail.com> | (MIT OR Apache-2.0) AND Unicode-3.0 | compiled into the user-session runner (installer `Service\tools\user-runner`) |
+| zmij | 1.0.23 | David Tolnay <dtolnay@gmail.com> | MIT | compiled into the user-session runner (installer `Service\tools\user-runner`) |
 | Modal SDK / CLI | 1.5.5 | Modal Labs | Apache-2.0 | optional external SDK/CLI integration |
 
 Additional notes:

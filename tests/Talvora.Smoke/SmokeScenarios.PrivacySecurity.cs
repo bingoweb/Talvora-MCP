@@ -100,33 +100,6 @@ internal static partial class SmokeScenarios
             System.Reflection.BindingFlags.Static)
             ?? throw new InvalidOperationException(
                 "Interactive run stale-cleanup helper was not found.");
-        var runnerScriptField = runnerType.GetField(
-            "RunnerScript",
-            System.Reflection.BindingFlags.NonPublic |
-            System.Reflection.BindingFlags.Static)
-            ?? throw new InvalidOperationException(
-                "Interactive runner script field was not found.");
-        var runnerScript = runnerScriptField.GetRawConstantValue() as string
-            ?? throw new InvalidOperationException(
-                "Interactive runner script is unavailable.");
-
-        var requestReadIndex = runnerScript.IndexOf(
-            "Get-Content -Raw -LiteralPath $RequestPath",
-            StringComparison.Ordinal);
-        var requestDeleteIndex = runnerScript.IndexOf(
-            "[IO.File]::Delete($RequestPath)",
-            StringComparison.Ordinal);
-        var helperLoadIndex = runnerScript.IndexOf(
-            "[void][Reflection.Assembly]::LoadFrom",
-            StringComparison.Ordinal);
-        if (requestReadIndex < 0 ||
-            requestDeleteIndex <= requestReadIndex ||
-            helperLoadIndex <= requestDeleteIndex)
-        {
-            throw new InvalidOperationException(
-                "Interactive runner does not erase request.json immediately after reading it.");
-        }
-
         var runsRoot = Path.Combine(root, "interactive-runs");
         Directory.CreateDirectory(runsRoot);
         var staleWithoutLease = Path.Combine(runsRoot, Guid.NewGuid().ToString("N"));

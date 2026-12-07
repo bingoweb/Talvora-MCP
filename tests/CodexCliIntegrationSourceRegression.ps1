@@ -128,7 +128,7 @@ $checks = [ordered]@{
         $source.Contains('CodexCliInvocationPolicy.SafeErrorSummary(') -and
         $source.Contains('discardStandardError: true') -and
         $policy.Contains('[TASK_PROMPT_REDACTED]') -and
-        $runner.Contains('[Talvora.Shared.LiteralProcessStart]::Create(') -and
+        $runner.Contains('UserRunnerLocator.Resolve()') -and
         $literalStart.Contains('StandardOutputEncoding = ConsoleOutputEncoding.Instance') -and
         $literalStart.Contains('StandardErrorEncoding = ConsoleOutputEncoding.Instance') -and
         $runner.Contains('TextFileStore.ReadBoundedAsync(') -and

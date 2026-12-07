@@ -287,6 +287,7 @@ function Test-RuntimeBuildInput {
         'Directory.Build.targets',
         'Directory.Packages.props',
         'global.json',
+        'rust-toolchain.toml',
         'NuGet.config'
     )
 }
@@ -949,6 +950,16 @@ Write-Host 'Resolving and vendoring ast-grep structural toolchain...' -Foregroun
 $AstGrepPayloadRoot = Join-Path $ServicePayload 'tools\ast-grep'
 $AstGrepStagingRoot = Join-Path $WorkRoot 'ast-grep-package'
 $AstGrepProvenance = Install-AstGrepPayload -Rid $RuntimeIdentifier -DestinationRoot $AstGrepPayloadRoot -StagingRoot $AstGrepStagingRoot
+Write-Host 'Building the Rust user-session runner...' -ForegroundColor Cyan
+Push-Location -LiteralPath $SourceSnapshotRoot
+try {
+    & cargo build --manifest-path src\Talvora.UserRunner\Cargo.toml --release --locked
+    if ($LASTEXITCODE -ne 0) { throw "Talvora user runner build failed: $LASTEXITCODE" }
+    $UserRunnerPayloadRoot = Join-Path $ServicePayload 'tools\user-runner'
+    New-Item -ItemType Directory -Path $UserRunnerPayloadRoot -Force | Out-Null
+    Copy-Item -LiteralPath 'src\Talvora.UserRunner\target\release\talvora-user-runner.exe' -Destination $UserRunnerPayloadRoot
+}
+finally { Pop-Location }
 Assert-RuntimeBuildInputsUnchanged -Root $RepoRoot -ExpectedFingerprint $WorkingTreeFingerprint -Stage 'external-toolchain-vendor'
 
 
@@ -959,7 +970,8 @@ Assert-RequiredPayloadFiles -Files $ServicePayloadManifest -RequiredArchivePaths
     'Service/Talvora.exe',
     'Service/Talvora.dll',
     'Service/tools/ast-grep/ast-grep.exe',
-    'Service/tools/ast-grep/provenance.json'
+    'Service/tools/ast-grep/provenance.json',
+    'Service/tools/user-runner/talvora-user-runner.exe'
 )
 
 $TrayPayloadManifest = @(

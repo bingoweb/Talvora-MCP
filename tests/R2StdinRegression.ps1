@@ -1,12 +1,11 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
-$library = Join-Path $root 'src/Talvora.Shared/bin/Release/net10.0-windows/Talvora.Shared.dll'
-if (-not (Test-Path -LiteralPath $library)) { throw 'Talvora.Shared is not built.' }
-$assembly = [Reflection.Assembly]::LoadFrom($library)
-$type = $assembly.GetType('Talvora.Shared.InteractiveUserProcessRunner', $true)
-$field = $type.GetField('RunnerScript', [Reflection.BindingFlags]'NonPublic, Static')
-if ($null -eq $field) { throw 'Interactive runner script was not found.' }
-$runnerScript = [string]$field.GetRawConstantValue()
+if ([string]::IsNullOrWhiteSpace($env:TALVORA_USER_RUNNER_PATH)) {
+    $env:TALVORA_USER_RUNNER_PATH = Join-Path $root 'src\Talvora.UserRunner\target\release\talvora-user-runner.exe'
+}
+if (-not [IO.File]::Exists($env:TALVORA_USER_RUNNER_PATH)) {
+    throw "talvora-user-runner.exe is missing: $env:TALVORA_USER_RUNNER_PATH; run cargo build --release --locked"
+}
 
 $tempRoot = Join-Path ([IO.Path]::GetTempPath()) ('Talvora-R2-' + [Guid]::NewGuid().ToString('N'))
 [IO.Directory]::CreateDirectory($tempRoot) | Out-Null
@@ -22,14 +21,12 @@ try {
 
     $stdinPath = Join-Path $tempRoot 'stdin.txt'
     $requestPath = Join-Path $tempRoot 'request.json'
-    $scriptPath = Join-Path $tempRoot 'runner.ps1'
     $fakeChild = Join-Path $tempRoot 'fake-child.ps1'
     $signalPath = Join-Path $tempRoot 'child-read.flag'
-    $stdoutPath = Join-Path $tempRoot 'stdout.txt'
-    $stderrPath = Join-Path $tempRoot 'stderr.txt'
+    $stdoutPath = Join-Path $tempRoot 'stdout.raw'
+    $stderrPath = Join-Path $tempRoot 'stderr.raw'
     $resultPath = Join-Path $tempRoot 'result.json'
     [IO.File]::WriteAllText($stdinPath, $prompt, $utf8)
-    [IO.File]::WriteAllText($scriptPath, $runnerScript, $utf8)
     $childScript = @'
 param([string]$SignalFile)
 $ErrorActionPreference = 'Stop'
@@ -52,15 +49,9 @@ Start-Sleep -Milliseconds 1500
         Environment = @{}
         StandardOutputPath = $stdoutPath
         StandardErrorPath = $stderrPath
-        ResultPath = $resultPath
-        HelperAssemblyPath = $library
-        MaximumPersistedCharacters = 4096
-        DiscardStandardError = $false
-        CodexProgressPath = $null
-        ClaudeProgressPath = $null
+        MaximumRawBytes = 1073741824
         CloseStandardInput = $true
         StandardInputPath = $stdinPath
-        ClaudeWorkspaceRoot = $null
     }
     [IO.File]::WriteAllText($requestPath,
         ($request | ConvertTo-Json -Depth 8 -Compress), $utf8)
@@ -69,11 +60,10 @@ Start-Sleep -Milliseconds 1500
     }
 
     $start = [Diagnostics.ProcessStartInfo]::new()
-    $start.FileName = (Get-Command pwsh -ErrorAction Stop).Source
+    $start.FileName = $env:TALVORA_USER_RUNNER_PATH
     $start.UseShellExecute = $false
     $start.CreateNoWindow = $true
-    foreach ($arg in @('-NoProfile', '-NonInteractive', '-File', $scriptPath,
-        '-RequestPath', $requestPath)) {
+    foreach ($arg in @('run', '--request', $requestPath)) {
         [void]$start.ArgumentList.Add($arg)
     }
     $helper = [Diagnostics.Process]::Start($start)

@@ -18,24 +18,18 @@ public static class InteractiveUserProcessRunner
         IReadOnlyDictionary<string, string?> Environment,
         string StandardOutputPath,
         string StandardErrorPath,
-        string ResultPath,
-        string HelperAssemblyPath,
-        int MaximumPersistedCharacters,
-        bool DiscardStandardError,
-string? CodexProgressPath,
-        string? ClaudeProgressPath,
         bool CloseStandardInput,
         string? StandardInputPath,
-        string? ClaudeWorkspaceRoot);
+        ulong MaximumRawBytes);
 
     private sealed record Result(
         int ExitCode,
         string? Error,
         long ElapsedMilliseconds,
-        long StandardOutputTotalCharacters = 0,
-        long StandardErrorTotalCharacters = 0,
-        bool StandardOutputTruncated = false,
-        bool StandardErrorTruncated = false);
+        ulong StandardOutputBytes,
+        ulong StandardErrorBytes,
+        ulong StandardOutputBytesDropped,
+        ulong StandardErrorBytesDropped);
 
     public static async Task<ProcessExecutionResult> RunAsync(
         string executable,
@@ -94,8 +88,9 @@ Action<CodexCliEventResult>? onCodexProgress = null,
         var requestPath = Path.Combine(runRoot, "request.json");
         var stdoutPath = Path.Combine(runRoot, "stdout.txt");
         var stderrPath = Path.Combine(runRoot, "stderr.txt");
+        var stdoutRawPath = Path.Combine(runRoot, "stdout.raw");
+        var stderrRawPath = Path.Combine(runRoot, "stderr.raw");
         var resultPath = Path.Combine(runRoot, "result.json");
-        var scriptPath = Path.Combine(runRoot, "runner.ps1");
         var stdinPath = standardInputText is null
             ? null : Path.Combine(runRoot, "stdin.txt");
         var progressPath = onCodexProgress is null
@@ -112,19 +107,11 @@ Action<CodexCliEventResult>? onCodexProgress = null,
             environment is null
                 ? new Dictionary<string, string?>()
                 : new Dictionary<string, string?>(environment),
-            stdoutPath,
-            stderrPath,
-            resultPath,
-            typeof(InteractiveUserProcessRunner)
-                .Assembly
-                .Location,
-            maxCapturedCharactersPerStream,
-            discardStandardError,
-            progressPath,
-            claudeProgressPath,
+            stdoutRawPath,
+            stderrRawPath,
             closeStandardInput,
             stdinPath,
-            claudeWorkspaceRoot);
+            1_073_741_824);
 
         FileStream? runLease = null;
         try
@@ -150,31 +137,9 @@ Action<CodexCliEventResult>? onCodexProgress = null,
                 new UTF8Encoding(false),
                 cancellationToken).ConfigureAwait(false);
 
-            await File.WriteAllTextAsync(
-                scriptPath,
-                RunnerScript,
-                new UTF8Encoding(false),
-                cancellationToken).ConfigureAwait(false);
-
-            var pwsh = CommandResolver.Resolve(
-                ["pwsh.exe", "pwsh"],
-                [@"C:\Program Files\PowerShell\7\pwsh.exe"])
-                ?? throw new FileNotFoundException(
-                    "PowerShell 7 is required for interactive user execution.");
-
             var launch = WindowsSessionLauncher.StartProcess(
-                pwsh,
-                [
-                    "-NoLogo",
-                    "-NoProfile",
-                    "-NonInteractive",
-                    "-ExecutionPolicy",
-                    "Bypass",
-                    "-File",
-                    scriptPath,
-                    "-RequestPath",
-                    requestPath,
-                ],
+                UserRunnerLocator.Resolve(),
+                ["run", "--request", requestPath],
                 context.SessionId,
                 runRoot,
                 environment: null,
@@ -201,6 +166,16 @@ Action<CodexCliEventResult>? onCodexProgress = null,
                 CancellationTokenSource.CreateLinkedTokenSource(
                     cancellationToken,
                     timeoutCts.Token);
+            using var stdoutReader = new StreamReader(
+                new TailingFileStream(stdoutRawPath, () => process.HasExited), ConsoleOutputEncoding.Instance);
+            using var stderrReader = new StreamReader(
+                new TailingFileStream(stderrRawPath, () => process.HasExited), ConsoleOutputEncoding.Instance);
+            var stdoutPump = ProcessOutputPump.PumpToUtf8FileAsync(
+                stdoutReader, stdoutPath, maxCapturedCharactersPerStream, linkedCts.Token,
+                progressPath, claudeProgressPath, claudeWorkspaceRoot);
+            var stderrPump = ProcessOutputPump.PumpToUtf8FileAsync(
+                stderrReader, stderrPath, discardStandardError ? 0 : maxCapturedCharactersPerStream,
+                linkedCts.Token);
             using var progressCts = new CancellationTokenSource();
             var progressMonitor = onStandardOutputSnapshot is null
                 ? Task.CompletedTask
@@ -238,35 +213,59 @@ Action<CodexCliEventResult>? onCodexProgress = null,
             }
             finally
             {
-                progressCts.Cancel();
                 try
                 {
-                    await progressMonitor.ConfigureAwait(false);
+                    await Task.WhenAll(stdoutPump, stderrPump).ConfigureAwait(false);
                 }
-                catch (OperationCanceledException)
-                {
-                    // Expected when the interactive process exits.
-                }
-                try
-                {
-                    await codexMonitor.ConfigureAwait(false);
-                }
-                catch (OperationCanceledException)
-                {
-                    // Expected when the interactive process exits.
-                }
-                try { await claudeMonitor.ConfigureAwait(false); }
                 catch (OperationCanceledException) { }
-                if (onClaudeProgress is not null)
+                finally
                 {
-                    TryReadClaudeProgress(claudeProgressPath!, onClaudeProgress);
-                }
-                if (onCodexProgress is not null)
-                {
-                    TryReadCodexProgress(progressPath!, onCodexProgress);
+                    progressCts.Cancel();
+                    try
+                    {
+                        await progressMonitor.ConfigureAwait(false);
+                    }
+                    catch (OperationCanceledException)
+                    {
+                        // Expected when the interactive process exits.
+                    }
+                    try
+                    {
+                        await codexMonitor.ConfigureAwait(false);
+                    }
+                    catch (OperationCanceledException)
+                    {
+                        // Expected when the interactive process exits.
+                    }
+                    try { await claudeMonitor.ConfigureAwait(false); }
+                    catch (OperationCanceledException) { }
+                    if (onClaudeProgress is not null)
+                    {
+                        TryReadClaudeProgress(claudeProgressPath!, onClaudeProgress);
+                    }
+                    if (onCodexProgress is not null)
+                    {
+                        TryReadCodexProgress(progressPath!, onCodexProgress);
+                    }
                 }
             }
 
+            var stdoutPumpResult = stdoutPump.IsCompletedSuccessfully ? stdoutPump.Result : null;
+            var stderrPumpResult = stderrPump.IsCompletedSuccessfully ? stderrPump.Result : null;
+            Result? result = null;
+            // A timed-out helper may leave an incomplete result document.
+            // Report the timeout using the already bounded partial output.
+            if (!timedOut && File.Exists(resultPath))
+            {
+                result = JsonSerializer.Deserialize<Result>(
+                    await TextFileStore.ReadBoundedAsync(
+                        resultPath, 64 * 1024,
+                        cancellationToken).ConfigureAwait(false));
+            }
+            await AppendRawCapMarkerAsync(stdoutPath, result?.StandardOutputBytesDropped ?? 0,
+                cancellationToken).ConfigureAwait(false);
+            await AppendRawCapMarkerAsync(stderrPath, result?.StandardErrorBytesDropped ?? 0,
+                cancellationToken).ConfigureAwait(false);
             var stdoutCapture =
                 await BoundedTextCapture.ReadFileAsync(
                     stdoutPath,
@@ -281,17 +280,6 @@ Action<CodexCliEventResult>? onCodexProgress = null,
             var stderr = stderrCapture.Text;
             onStandardOutputSnapshot?.Invoke(stdout);
 
-            Result? result = null;
-            // A timed-out helper may leave an incomplete result document.
-            // Report the timeout using the already bounded partial output.
-            if (!timedOut && File.Exists(resultPath))
-            {
-                result = JsonSerializer.Deserialize<Result>(
-                    await TextFileStore.ReadBoundedAsync(
-                        resultPath, 64 * 1024,
-                        cancellationToken).ConfigureAwait(false));
-            }
-
             if (timedOut)
             {
                 return new ProcessExecutionResult(
@@ -304,11 +292,11 @@ Action<CodexCliEventResult>? onCodexProgress = null,
                     Path.GetFullPath(workingDirectory),
                     requestedArguments,
                     timeoutSeconds * 1000L,
-                    stdoutCapture.Truncated || result?.StandardOutputTruncated == true,
-                    stderrCapture.Truncated || result?.StandardErrorTruncated == true,
+                    stdoutCapture.Truncated || stdoutPumpResult?.Truncated == true,
+                    stderrCapture.Truncated || stderrPumpResult?.Truncated == true,
                     false,
-                    stdoutCapture.TotalCharacters,
-                    stderrCapture.TotalCharacters);
+                    stdoutPumpResult?.TotalCharacters ?? stdoutCapture.TotalCharacters,
+                    stderrPumpResult?.TotalCharacters ?? stderrCapture.TotalCharacters);
             }
 
             if (result is null)
@@ -341,12 +329,12 @@ Action<CodexCliEventResult>? onCodexProgress = null,
                 Path.GetFullPath(workingDirectory),
                 requestedArguments,
                 result.ElapsedMilliseconds,
-                stdoutCapture.Truncated || result.StandardOutputTruncated,
-                stderrCapture.Truncated || result.StandardErrorTruncated ||
+                stdoutCapture.Truncated || stdoutPumpResult?.Truncated == true || result.StandardOutputBytesDropped > 0,
+                stderrCapture.Truncated || stderrPumpResult?.Truncated == true || result.StandardErrorBytesDropped > 0 ||
                     stderr.Length >= maxCapturedCharactersPerStream,
                 false,
-                Math.Max(stdoutCapture.TotalCharacters, result.StandardOutputTotalCharacters),
-                Math.Max(stderrCapture.TotalCharacters, result.StandardErrorTotalCharacters));
+                stdoutPumpResult?.TotalCharacters ?? stdoutCapture.TotalCharacters,
+                stderrPumpResult?.TotalCharacters ?? stderrCapture.TotalCharacters);
         }
         finally
         {
@@ -368,6 +356,15 @@ Action<CodexCliEventResult>? onCodexProgress = null,
             {
             }
         }
+    }
+
+    private static async Task AppendRawCapMarkerAsync(string path, ulong droppedBytes, CancellationToken cancellationToken)
+    {
+        if (droppedBytes == 0) { return; }
+        var marker = Environment.NewLine +
+            FormattableString.Invariant($"...[Talvora raw output cap reached: droppedBytes={droppedBytes}]...") +
+            Environment.NewLine;
+        await File.AppendAllTextAsync(path, marker, new UTF8Encoding(false), cancellationToken).ConfigureAwait(false);
     }
 
     private static async Task MonitorClaudeProgressAsync(
@@ -570,115 +567,4 @@ Action<CodexCliEventResult>? onCodexProgress = null,
         }
     }
 
-    private const string RunnerScript = """
-param(
-    [Parameter(Mandatory=$true)]
-    [string]$RequestPath
-)
-
-$ErrorActionPreference = 'Stop'
-$sw = [Diagnostics.Stopwatch]::StartNew()
-$resultPath = Join-Path (Split-Path -Parent $RequestPath) 'result.json'
-$temporaryCommandScript = $null
-try {
-    $request = Get-Content -Raw -LiteralPath $RequestPath | ConvertFrom-Json
-    # .NET delete: Remove-Item also opens the parent folder, which the user may not read (S3).
-    try { [IO.File]::Delete($RequestPath) } catch { }
-    [void][Reflection.Assembly]::LoadFrom(
-        [string]$request.HelperAssemblyPath)
-
-    # D52: the same start path as ProcessRunner, so a .cmd/.bat program receives every argument literally.
-    $environmentMap = [Collections.Generic.Dictionary[string,string]]::new([StringComparer]::OrdinalIgnoreCase)
-    foreach ($property in $request.Environment.PSObject.Properties) {
-        $environmentMap[$property.Name] = if ($null -eq $property.Value) { $null } else { [string]$property.Value }
-    }
-    $temporaryCommandScript = $null
-    $psi = [Talvora.Shared.LiteralProcessStart]::Create(
-        [string]$request.Executable,
-        [string]$request.WorkingDirectory,
-        [string[]]@($request.Arguments),
-        $environmentMap,
-        $false,
-        [ref]$temporaryCommandScript)
-    $stdinPath = [string]$request.StandardInputPath
-    $psi.RedirectStandardInput = [bool]$request.CloseStandardInput -or
-        -not [string]::IsNullOrWhiteSpace($stdinPath)
-    if ($psi.RedirectStandardInput) {
-        $psi.StandardInputEncoding = [Text.UTF8Encoding]::new($false)
-    }
-
-    $process = [Diagnostics.Process]::new()
-    $process.StartInfo = $psi
-    if(-not $process.Start()) {
-        throw "Failed to start interactive child process."
-    }
-
-    try {
-        if (-not [string]::IsNullOrWhiteSpace($stdinPath)) {
-            $inputText = [IO.File]::ReadAllText($stdinPath, [Text.UTF8Encoding]::new($false))
-            $process.StandardInput.Write($inputText)
-        }
-    }
-    finally {
-        if ($psi.RedirectStandardInput) { $process.StandardInput.Close() }
-        if (-not [string]::IsNullOrWhiteSpace($stdinPath)) {
-            [IO.File]::Delete($stdinPath)
-        }
-    }
-    $pumpCts = [Threading.CancellationTokenSource]::new()
-    $stdoutTask = [Talvora.Shared.ProcessOutputPump]::PumpToUtf8FileAsync(
-        $process.StandardOutput,
-        [string]$request.StandardOutputPath,
-        [int]$request.MaximumPersistedCharacters,
-        $pumpCts.Token,
-        $request.CodexProgressPath,
-        $request.ClaudeProgressPath,
-        $request.ClaudeWorkspaceRoot)
-    $stderrBudget = if($request.DiscardStandardError) {
-        0
-    } else {
-        [int]$request.MaximumPersistedCharacters
-    }
-    $stderrTask = [Talvora.Shared.ProcessOutputPump]::PumpToUtf8FileAsync(
-        $process.StandardError,
-        [string]$request.StandardErrorPath,
-        $stderrBudget,
-        $pumpCts.Token,
-        $null,
-        $null)
-    $process.WaitForExit()
-    $drainTask = [Threading.Tasks.Task]::WhenAll(
-        [Threading.Tasks.Task[]]@($stdoutTask, $stderrTask))
-    if(-not $drainTask.Wait(5000)) {
-        $pumpCts.Cancel()
-        throw 'Interactive process output pipes did not close after process exit.'
-    }
-    $stdoutResult = $stdoutTask.GetAwaiter().GetResult()
-    $stderrResult = $stderrTask.GetAwaiter().GetResult()
-
-    $sw.Stop()
-    @{
-        ExitCode = $process.ExitCode
-        Error = $null
-        ElapsedMilliseconds = $sw.ElapsedMilliseconds
-        StandardOutputTotalCharacters = $stdoutResult.TotalCharacters
-        StandardErrorTotalCharacters = $stderrResult.TotalCharacters
-        StandardOutputTruncated = $stdoutResult.Truncated
-        StandardErrorTruncated = $stderrResult.Truncated
-    } | ConvertTo-Json -Compress |
-        Set-Content -LiteralPath $resultPath -Encoding utf8
-}
-catch {
-    $sw.Stop()
-    @{
-        ExitCode = 1
-        Error = $_.Exception.Message
-        ElapsedMilliseconds = $sw.ElapsedMilliseconds
-    } | ConvertTo-Json -Compress |
-        Set-Content -LiteralPath $resultPath -Encoding utf8
-}
-finally {
-    [Talvora.Shared.LiteralProcessStart]::DeleteTemporaryCommandScript($temporaryCommandScript)
-}
-""";
 }

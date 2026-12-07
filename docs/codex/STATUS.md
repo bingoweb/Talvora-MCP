@@ -44,8 +44,8 @@ Legend: `[ ]` todo · `[x]` done · `[~]` done but waiting for user evidence · 
 - [x] D142 — tests pin what D111, D115, D125 and D133 added (audit 71); installed 3ad4bcd, both installed smokes green, CI 47716400262 green (5 min 12 s).
 - [~] D145 — a failed web request says what really happened (audit 72); installed 7a6d0e8, both installed smokes green, CI 47782711403 green (5 min 11 s); visual pending (Claude): a failed download card after installation.
 - [?] D127 — .NET 11: SDK 11.0.100, `net11.0-windows`, C# 15 (waiting for D135–D138, P-58 decided; Claude reopens it after D138)
-- [~] D135 — the Rust user-session runner `talvora-user-runner` (P-60 decided: stage label in the card); CI pending: windows-ci of this commit.
-- [ ] D136 — the service runs user-session commands through `talvora-user-runner`
+- [x] D135 — the Rust user-session runner `talvora-user-runner` (P-60 decided: stage label in the card); CI 47786762262 green (5 min 53 s).
+- [~] D136 — the service runs user-session commands through `talvora-user-runner`; live pending: clean-HEAD deployment, both installed smokes, whoami and CI; live pending (Claude, next audit): ToolCallTrace elapsed against the week before and LocalSystem Claude smoke.
 - [ ] D137 — background user jobs run through `talvora-user-runner relay`
 - [ ] D138 — the storage maintenance test runs in the smoke instead of a PowerShell `Add-Type`
 - [~] D133 — the worklog follows the shared CI wait tool `ci-bekle` (audit 71: the green form seen live four times; visual pending (Claude): the running and red forms of a real push)
@@ -83,6 +83,12 @@ Legend: `[ ]` todo · `[x]` done · `[~]` done but waiting for user evidence · 
 - `src/Talvora.Shared/TalvoraHttp.cs:8` — user decision 2026-12-06 supersedes D147: default web requests and downloads must identify as the latest stable Chrome, not Talvora, with automatic User-Agent switching and retry on failed downloads. New priority follow-up card requested; dynamic official Chrome version source, offline fallback, bounded compatibility retries, protocol-specific identities and regression coverage need a design. Preserve authentication, rate limits, cancellation and download integrity. Official sources and details in Gitea issue #9 comment 305.
 
 ## Log
+
+- 2026-12-07 — D136 (ChatGPT): integrated the Rust runner into the Windows user-session service, moved the existing output pumps and Codex/Claude progress processing to the service, added tailing raw-file reads and the cap marker, removed RunnerScript and pwsh launch. Preserved ACLs, leases, cancellation and cleanup; included the binary in the installer snapshot and required archive paths; recorded 11 Cargo dependency notices. RED: CodexCliIntegrationSourceRegression failed BoundedTasksAndRedactedResults with the new locator pin. GREEN: TALVORA CODEX CLI INTEGRATION SOURCE REGRESSION GREEN, INTERACTIVE_RUNNER_PARENT_ACCESS_GREEN, R2_STDIN_REGRESSION_GREEN, signed-in Full gate 77 checks, 0 errors, Hepsi geçti. Modern-tara 0.9.0 zero findings; Context7 noLookup per card. D135 CI 47786762262 green (5 min 53 s). D136 clean-HEAD deployment, both installed smokes, whoami and CI follow this commit. Gitea issue #9 comment 314.
+  - Self-review — cosmetics: no layout or copy changes beyond prescribed cap marker.
+  - Self-review — usability: retained streaming progress and output format.
+  - Self-review — Turkish: no new Turkish UI copy required.
+  - Self-review — correctness and security: no pwsh fallback; existing request privacy, inaccessible-parent and literal batch regressions preserved; relay unchanged.
 
 - 2026-12-07 — D135 (ChatGPT): implemented the standalone Windows Rust user-session runner with PascalCase JSON, request and input deletion before child execution, literal batch wrapper, environment handling, concurrent capped raw output capture, five-second pipe deadline and atomic result publication. RED: argument-only stub, 0 passed / 7 failed (missing result.json); compiler E0061 confirmed two-argument DropGuard::new, corrected fixture setup before RED. GREEN: all seven runner tests, Clippy -D warnings, RustUserRunner quality stage (21 s); modern-tara 0.9.0 gate zero findings; signed-in Full gate 77 checks, 0 errors, Hepsi geçti. Rust 1.100.0; manifest requirements exactly as prescribed, Cargo resolved serde 1.0.229 and serde_json 1.0.157 in generated lock. Context7 noLookup per card. D145 installed 7a6d0e8, both installed smokes green, CI 47782711403 green (5 min 11 s). D135 CI follows this commit; no installer or deployment per card. Gitea issue #9 comment 313.
   - Self-review — cosmetics: exact P-60 stage label only.
