@@ -165,6 +165,12 @@ internal sealed partial class TalvoraDesktopProgressNotifier
             return new(OperationCategory.FileMutation, WorklogSubject.WithSubject(titles, file), file);
         }
 
+        if (normalized == "http_download")
+        {
+            var host = WorklogSubject.Host(WorklogSubject.Text(arguments, "url") ?? WorklogSubject.Text(arguments, "uri"));
+            return new(OperationCategory.NetworkOperation, WorklogSubject.WithSubject(WorklogCopy.Download, host), host);
+        }
+
         if (normalized.Contains("tunnel", StringComparison.OrdinalIgnoreCase) ||
             normalized.Contains("network", StringComparison.OrdinalIgnoreCase) ||
             normalized.Contains("http_", StringComparison.OrdinalIgnoreCase))

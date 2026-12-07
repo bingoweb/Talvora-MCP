@@ -45,6 +45,7 @@ internal static class WorklogCopy
     internal static readonly WorklogTitles FileWrite = new("Dosya yazılıyor", "Dosya yazıldı", "Dosya yazılamadı");
     internal static readonly WorklogTitles FileAppend = new("Dosyaya ekleniyor", "Dosyaya eklendi", "Dosyaya eklenemedi");
     internal static readonly WorklogTitles Network = new("Bağlantı denetleniyor", "Bağlantı denetlendi", "Bağlantı kurulamadı");
+    internal static readonly WorklogTitles Download = new("İndiriliyor", "İndirildi", "İndirilemedi");
     internal static readonly WorklogTitles Process = new("Program çalışıyor", "Program bitti", "Program hata ile bitti");
     internal static readonly WorklogTitles Codex = new("Codex çalışıyor", "Codex görevi tamamlandı", "Codex görevi tamamlanamadı");
     internal static readonly WorklogTitles Claude = new("Claude çalışıyor", "Claude görevi tamamlandı", "Claude görevi tamamlanamadı");

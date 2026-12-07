@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "verifiedAtUtc": "2026-12-06T23:08:51Z",
-  "scope": "D142",
+  "verifiedAtUtc": "2026-12-07T08:30:00Z",
+  "scope": "D145",
   "libraries": [],
-  "noLookup": "D142: tests and repository-internal refactors; no new library API.",
+  "noLookup": "D145: HttpRequestException.HttpRequestError, StatusCode and HttpIOException are BCL members available since .NET 8; no external library API.",
   "vendorSources": []
 }

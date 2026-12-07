@@ -224,6 +224,7 @@ internal static partial class Program
         await AssertWl6FollowerAsync();
         await AssertD133CiBekleFollowedAsync();
         await AssertD141RealReasonsAsync();
+        await AssertD145HttpReasonsAsync();
         await AssertD82CompactDeployAsync();
         await AssertRl5ReleaseCheckAsync();
         await AssertRl5ReleaseUpdateAsync();

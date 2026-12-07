@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Net;
 using System.Text.Json;
 using ModelContextProtocol;
 using ModelContextProtocol.Protocol;
@@ -50,6 +51,14 @@ internal static class WorklogFailureClassifier
         "Ajan talimatın bulunduğu proje klasörünü seçip yeniden isteyebilir.");
     private static readonly WorklogOutcome NotFound = new(
         WorklogFailureKind.NotFound, "Aranan dosya ya da klasör bulunamadı.", null);
+    private static readonly WorklogOutcome NameNotFound = new(
+        WorklogFailureKind.Other, "Sunucunun adresi bulunamadı.", null);
+    private static readonly WorklogOutcome SecureConnectionFailed = new(
+        WorklogFailureKind.Other, "Sunucuyla güvenli bağlantı kurulamadı.", null);
+    private static readonly WorklogOutcome ConnectionFailed = new(
+        WorklogFailureKind.Other, "Sunucuya bağlanılamadı.", null);
+    private static readonly WorklogOutcome ConnectionBroken = new(
+        WorklogFailureKind.Other, "Sunucuyla bağlantı yarıda kesildi.", null);
     internal static readonly WorklogOutcome Fallback =
         new(WorklogFailureKind.Other, "Bu adım tamamlanamadı.", null);
 
@@ -117,10 +126,34 @@ internal static class WorklogFailureClassifier
             FileNotFoundException when normalizedToolName == "agent_brief" => MissingAgents,
             FileNotFoundException or DirectoryNotFoundException => NotFound,
             TimeoutException => TimedOut,
+            HttpRequestException { StatusCode: { } status } => HttpStatusOutcome(status),
+            HttpRequestException { HttpRequestError: HttpRequestError.NameResolutionError } => NameNotFound,
+            HttpRequestException { HttpRequestError: HttpRequestError.SecureConnectionError } => SecureConnectionFailed,
+            HttpRequestException { HttpRequestError: HttpRequestError.ConnectionError } => ConnectionFailed,
+            HttpRequestException or HttpIOException => ConnectionBroken,
+            OperationCanceledException when normalizedToolName.StartsWith("http_", StringComparison.Ordinal) => TimedOut,
             SourceEditDomainException e when CodeOutcome(e.Code) is { } o => o,
             _ => Fallback,
         };
     }
+
+    private static WorklogOutcome HttpStatusOutcome(HttpStatusCode status) => (int)status switch
+    {
+        401 or 403 => new(WorklogFailureKind.Other,
+            string.Create(CultureInfo.InvariantCulture, $"Sunucu erişime izin vermedi ({(int)status})."), null),
+        404 or 410 => new(WorklogFailureKind.Other,
+            string.Create(CultureInfo.InvariantCulture, $"Sunucuda bu adres bulunamadı ({(int)status})."), null),
+        429 => new(WorklogFailureKind.Other,
+            string.Create(CultureInfo.InvariantCulture, $"Sunucu çok sık istek geldiğini bildirdi ({(int)status})."),
+            "Ajan biraz bekleyip yeniden deneyebilir."),
+        408 or 502 or 503 or 504 => new(WorklogFailureKind.Other,
+            string.Create(CultureInfo.InvariantCulture, $"Sunucu şu an yanıt veremiyor ({(int)status})."),
+            "Ajan biraz bekleyip yeniden deneyebilir."),
+        >= 500 and <= 599 => new(WorklogFailureKind.Other,
+            string.Create(CultureInfo.InvariantCulture, $"Sunucu bir hata bildirdi ({(int)status})."), null),
+        _ => new(WorklogFailureKind.Other,
+            string.Create(CultureInfo.InvariantCulture, $"Sunucu isteği kabul etmedi ({(int)status})."), null),
+    };
 
     private static WorklogOutcome? CodeOutcome(string code) => code switch
     {
