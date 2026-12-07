@@ -24,7 +24,7 @@
 
 ## In progress
 
-In progress: D120 — CI follow-up of run 47850230958 (red: `Notification`, the D101 fixture folder was still locked when deleted). The uncommitted change in `tests/Talvora.Notification.Regression/Program.D101.cs` is this item's fix (signed-in gate `artifacts/D120-gate-2.log` 18:18 `Hepsi geçti.`; the ChatGPT message ended before its commit). Step 4's red baseline is this same run: no `B<n>` item, the 10b red-CI rule governs. Run the Changed gate once more (step 7), then finish 8–10b: commit with trailer `Card: D120` and body line `CI follow-up: 47850230958`, push, wait for CI, then the D120 live checks. (Claude, 2026-12-07)
+(none)
 
 ## Agent queue
 
@@ -54,7 +54,7 @@ Legend: `[ ]` todo · `[x]` done · `[~]` done but waiting for user evidence · 
 - [ ] D117 — Penpot leaves the server, the shared contracts and the tool surface (user decision 2026-11-22; P-61 decided 2026-12-07)
 - [ ] D118 — Penpot leaves the tray, the Control Center and the managed-MCP registry (needs D117 `[x]`)
 - [ ] D119 — the installer removes what Talvora put on the machine for Penpot (needs D117 and D118 `[x]`)
-- [~] D120 — Remotion 4.0.545 and its current licence page; live pending: install, both installed smokes, installed guide and windows-ci.
+- [~] D120 — Remotion 4.0.545 and its current licence page; live pending: CI follow-up, install, both installed smokes and installed guide.
 - [ ] D121 — Stitch leaves the server, the shared contracts and the tool surface (user decision 2026-11-22)
 - [ ] D122 — the installer removes the Stitch tools folder
 - [ ] D123 — Hostinger's server gets its token as `HOSTINGER_API_TOKEN`
@@ -83,6 +83,12 @@ Legend: `[ ]` todo · `[x]` done · `[~]` done but waiting for user evidence · 
 - `src/Talvora.Shared/TalvoraHttp.cs:8` — user decision 2026-12-06 supersedes D147: default web requests and downloads must identify as the latest stable Chrome, not Talvora, with automatic User-Agent switching and retry on failed downloads. New priority follow-up card requested; dynamic official Chrome version source, offline fallback, bounded compatibility retries, protocol-specific identities and regression coverage need a design. Preserve authentication, rate limits, cancellation and download integrity. Official sources and details in Gitea issue #9 comment 305.
 
 ## Log
+
+- 2026-12-07 — D120 CI follow-up (ChatGPT): run 47850230958 failed in Notification when the D101 fixture directory was still locked. The sleeping child uses the system temporary working directory, is awaited on exit, and cleanup retries only sharing violations for a bounded period; persistent errors still fail. Signed-in Full gate 76 checks, 0 errors; repeated Changed gate 13 checks, 0 errors, Hepsi geçti.; modern-tara 0 findings, exit 0. Context7 noLookup: test-only fix. CI, installation and installed guide evidence follow this commit.
+  - Self-review — cosmetics: no layout changes.
+  - Self-review — usability: no product behaviour changed.
+  - Self-review — Turkish: no user-facing copy changed.
+  - Self-review — correctness and security: bounded cleanup retry preserves failure on persistent locks and all regression assertions.
 
 - 2026-12-07 — D120 (ChatGPT): changed only the Remotion pin from 4.0.538 to 4.0.545 and the exact licence sentence; installed guide before changes confirmed the old version and URL. D118 waits for D117; D119 waits for both, avoiding removal while server maintenance remains active. Modern-tara 0 findings, exit 0; signed-in Full gate 76 checks, 0 errors, Hepsi geçti.; Context7 noLookup per card. P-61 CI 47847543918 green (23 s). Installation, installed guide evidence and CI follow this commit.
   - Self-review — cosmetics: no layout changes.

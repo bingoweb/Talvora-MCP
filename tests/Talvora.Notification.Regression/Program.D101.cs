@@ -72,7 +72,8 @@ internal static partial class Program
                 var logPath = Path.Combine(directory, "d142-ci.log");
                 var startInfo = new ProcessStartInfo(@"C:\Program Files\PowerShell\7\pwsh.exe")
                 {
-                    WorkingDirectory = directory, UseShellExecute = false, CreateNoWindow = true,
+                    // The sleeping stand-in needs no repository working directory.
+                    WorkingDirectory = Path.GetTempPath(), UseShellExecute = false, CreateNoWindow = true,
                 };
                 string[] childArguments = ["-NoProfile", "-Command", "Start-Sleep -Seconds 30"];
                 foreach (var argument in childArguments)
@@ -97,8 +98,8 @@ internal static partial class Program
                     if (!child.HasExited)
                     {
                         child.Kill(entireProcessTree: true);
-                        await child.WaitForExitAsync();
                     }
+                    await child.WaitForExitAsync();
                 }
             }
 
@@ -118,7 +119,20 @@ internal static partial class Program
         }
         finally
         {
-            Directory.Delete(directory, recursive: true);
+            // Windows may briefly retain a directory handle after a child exits.
+            // Retry only sharing violations and still fail on a persistent lock.
+            for (var attempt = 0; ; attempt++)
+            {
+                try
+                {
+                    Directory.Delete(directory, recursive: true);
+                    break;
+                }
+                catch (IOException ex) when (attempt < 20 && (ex.HResult & 0xffff) == 32)
+                {
+                    await Task.Delay(100);
+                }
+            }
         }
         Console.WriteLine("D101_FOLLOWED_BUDGET_GREEN");
     }
