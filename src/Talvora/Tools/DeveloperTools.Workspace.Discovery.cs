@@ -43,10 +43,7 @@ public static partial class DeveloperTools
         bool followReparsePoints = false,
         CancellationToken cancellationToken = default)
     {
-        if (maxDepth < 0)
-        {
-            throw new ArgumentOutOfRangeException(nameof(maxDepth));
-        }
+        ArgumentOutOfRangeException.ThrowIfNegative(maxDepth);
 
         if (maxProjects < 0 || projectOffset < 0)
         {
@@ -90,15 +87,13 @@ public static partial class DeveloperTools
 
             try
             {
-                files = directory
+                files = [.. directory
                     .EnumerateFiles()
-                    .OrderBy(file => file.Name, StringComparer.OrdinalIgnoreCase)
-                    .ToArray();
+                    .OrderBy(file => file.Name, StringComparer.OrdinalIgnoreCase)];
 
-                directories = directory
+                directories = [.. directory
                     .EnumerateDirectories()
-                    .OrderBy(item => item.Name, StringComparer.OrdinalIgnoreCase)
-                    .ToArray();
+                    .OrderBy(item => item.Name, StringComparer.OrdinalIgnoreCase)];
             }
             catch (Exception ex) when (
                 ex is IOException or UnauthorizedAccessException)
@@ -197,10 +192,9 @@ public static partial class DeveloperTools
             fullRoot,
             projects.Count,
             truncated,
-            projects
+            [.. projects
                 .OrderBy(project => project.Directory, PathComparer)
-                .ThenBy(project => project.Ecosystem, StringComparer.Ordinal)
-                .ToArray(),
+                .ThenBy(project => project.Ecosystem, StringComparer.Ordinal)],
             errors,
             projectOffset,
             truncated
@@ -454,11 +448,10 @@ public static partial class DeveloperTools
             if (root.TryGetProperty("scripts", out var scriptsValue) &&
                 scriptsValue.ValueKind == JsonValueKind.Object)
             {
-                scripts = scriptsValue
+                scripts = [.. scriptsValue
                     .EnumerateObject()
                     .Select(property => property.Name)
-                    .OrderBy(value => value, StringComparer.Ordinal)
-                    .ToArray();
+                    .OrderBy(value => value, StringComparer.Ordinal)];
             }
         }
         catch (Exception ex) when (
@@ -486,9 +479,7 @@ public static partial class DeveloperTools
             directory,
             "node",
             name,
-            new[] { "package.json" }
-                .Concat(lockFiles)
-                .ToArray(),
+            ["package.json", .. lockFiles],
             packageManager,
             null,
             scripts);
@@ -615,6 +606,9 @@ public static partial class DeveloperTools
             : line.Trim()["module ".Length..].Trim();
     }
 
+    [GeneratedRegex(@"(?m)^\s*channel\s*=\s*[""'](?<value>[^""']+)[""']\s*$", RegexOptions.CultureInvariant)]
+    private static partial Regex RustToolchainChannelPattern { get; }
+
     private static string? ReadRustToolchain(
         string directory,
         List<string> errors)
@@ -623,10 +617,7 @@ public static partial class DeveloperTools
         if (File.Exists(toml))
         {
             var text = ReadAllTextSafe(toml, errors);
-            var match = Regex.Match(
-                text,
-                @"(?m)^\s*channel\s*=\s*[""'](?<value>[^""']+)[""']\s*$",
-                RegexOptions.CultureInvariant);
+            var match = RustToolchainChannelPattern.Match(text);
             return match.Success
                 ? match.Groups["value"].Value
                 : null;
@@ -684,21 +675,24 @@ public static partial class DeveloperTools
             : null;
     }
 
+    [GeneratedRegex(@"(?m)^\s*name\s*=\s*[""'](?<value>[^""']+)[""']\s*$", RegexOptions.CultureInvariant)]
+    private static partial Regex TomlNamePattern { get; }
+
     private static string ReadTomlName(
         string path,
         string fallback,
         List<string> errors)
     {
         var text = ReadAllTextSafe(path, errors);
-        var match = Regex.Match(
-            text,
-            @"(?m)^\s*name\s*=\s*[""'](?<value>[^""']+)[""']\s*$",
-            RegexOptions.CultureInvariant);
+        var match = TomlNamePattern.Match(text);
 
         return match.Success
             ? match.Groups["value"].Value
             : fallback;
     }
+
+    [GeneratedRegex(@"(?m)^name:\s*(?<value>[^#\r\n]+)", RegexOptions.CultureInvariant)]
+    private static partial Regex YamlNamePattern { get; }
 
     private static string ReadYamlName(
         string path,
@@ -706,41 +700,41 @@ public static partial class DeveloperTools
         List<string> errors)
     {
         var text = ReadAllTextSafe(path, errors);
-        var match = Regex.Match(
-            text,
-            @"(?m)^name:\s*(?<value>[^#\r\n]+)",
-            RegexOptions.CultureInvariant);
+        var match = YamlNamePattern.Match(text);
 
         return match.Success
             ? match.Groups["value"].Value.Trim()
             : fallback;
     }
 
+    [GeneratedRegex(@"(?m)^\s*sdk:\s*flutter\s*$", RegexOptions.CultureInvariant)]
+    private static partial Regex FlutterSdkPattern { get; }
+
     private static bool IsFlutterPubspec(
         string path,
         List<string> errors)
     {
         var text = ReadAllTextSafe(path, errors);
-        return Regex.IsMatch(
-            text,
-            @"(?m)^\s*sdk:\s*flutter\s*$",
-            RegexOptions.CultureInvariant);
+        return FlutterSdkPattern.IsMatch(text);
     }
+
+    [GeneratedRegex(@"(?m)^\s*sdk:\s*[""']?(?<value>[^""'#\r\n]+)", RegexOptions.CultureInvariant)]
+    private static partial Regex DartSdkConstraintPattern { get; }
 
     private static string? ReadDartSdkConstraint(
         string path,
         List<string> errors)
     {
         var text = ReadAllTextSafe(path, errors);
-        var match = Regex.Match(
-            text,
-            @"(?m)^\s*sdk:\s*[""']?(?<value>[^""'#\r\n]+)",
-            RegexOptions.CultureInvariant);
+        var match = DartSdkConstraintPattern.Match(text);
 
         return match.Success
             ? match.Groups["value"].Value.Trim()
             : null;
     }
+
+    [GeneratedRegex(@"(?m)^\s*requires-python\s*=\s*[""'](?<value>[^""']+)[""']", RegexOptions.CultureInvariant)]
+    private static partial Regex PythonVersionHintPattern { get; }
 
     private static string? ReadPythonVersionHint(
         string? pyprojectPath,
@@ -752,10 +746,7 @@ public static partial class DeveloperTools
         }
 
         var text = ReadAllTextSafe(pyprojectPath, errors);
-        var match = Regex.Match(
-            text,
-            @"(?m)^\s*requires-python\s*=\s*[""'](?<value>[^""']+)[""']",
-            RegexOptions.CultureInvariant);
+        var match = PythonVersionHintPattern.Match(text);
 
         return match.Success
             ? match.Groups["value"].Value

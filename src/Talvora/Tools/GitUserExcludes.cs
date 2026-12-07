@@ -8,7 +8,7 @@ internal static class GitUserExcludes
     private static readonly Lock Gate = new();
     private static (string Home, long Stamp, string? Path)? _cached;
     private static readonly Dictionary<string, (long Stamp, bool RepositoryScope)> RepositoryCache =
-        new(StringComparer.OrdinalIgnoreCase);
+        [with(StringComparer.OrdinalIgnoreCase)];
 
     internal static string? ResolvePath(
         string home, string? xdgConfigHome, string? configuredValue)

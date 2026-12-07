@@ -60,11 +60,7 @@ public static partial class JobTools
         int maximumResponseBytes,
         CancellationToken cancellationToken)
     {
-        if (maximumResponseBytes <= 0)
-        {
-            throw new ArgumentOutOfRangeException(
-                nameof(maximumResponseBytes));
-        }
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maximumResponseBytes);
 
         var opened =
             await OpenStableJobLogSnapshotAsync(

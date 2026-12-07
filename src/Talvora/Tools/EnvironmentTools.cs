@@ -120,7 +120,7 @@ public static class EnvironmentTools
                 result.Variables ?? [];
             return new TalvoraEnvironmentListResponse(
                 CanonicalTarget(scope),
-                interactiveVariables
+                [.. interactiveVariables
                     .Where(item =>
                         string.IsNullOrWhiteSpace(query) ||
                         item.Name.Contains(
@@ -131,8 +131,7 @@ public static class EnvironmentTools
                         StringComparer.OrdinalIgnoreCase)
                     .ThenBy(
                         item => item.Name,
-                        StringComparer.Ordinal)
-                    .ToArray());
+                        StringComparer.Ordinal)]);
         }
 
         var resolvedTarget = ResolveDirectTarget(scope);
@@ -156,10 +155,9 @@ public static class EnvironmentTools
 
         return new TalvoraEnvironmentListResponse(
             CanonicalTarget(scope),
-            items
+            [.. items
                 .OrderBy(item => item.Name, StringComparer.OrdinalIgnoreCase)
-                .ThenBy(item => item.Name, StringComparer.Ordinal)
-                .ToArray());
+                .ThenBy(item => item.Name, StringComparer.Ordinal)]);
     }
 
     [McpServerTool(

@@ -60,7 +60,7 @@ public static class HostingerMcpTools
                 ReadPackageVersion(runtime.PackageJson),
                 true,
                 tools.Count,
-                tools.Select(tool => new HostingerMcpEntrypoint(
+                [.. tools.Select(tool => new HostingerMcpEntrypoint(
                         tool.Name,
                         tool.ProtocolTool.Title,
                         tool.Description,
@@ -68,8 +68,7 @@ public static class HostingerMcpTools
                         tool.ProtocolTool.Annotations?.ReadOnlyHint,
                         tool.ProtocolTool.Annotations?.DestructiveHint,
                         tool.ProtocolTool.Annotations?.IdempotentHint))
-                    .OrderBy(tool => tool.Name, StringComparer.Ordinal)
-                    .ToArray(),
+                    .OrderBy(tool => tool.Name, StringComparer.Ordinal)],
                 null);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)

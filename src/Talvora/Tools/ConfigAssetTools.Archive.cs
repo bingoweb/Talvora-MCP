@@ -660,9 +660,8 @@ public static partial class ConfigAssetTools
     private static int ResolveArchiveEntryCountLimit(
         int requested)
     {
-        if (requested < 0 ||
-            requested >
-            ArchiveAbsoluteMaxEntries)
+        if (requested is < 0 or
+            > ArchiveAbsoluteMaxEntries)
         {
             throw new ArgumentOutOfRangeException(
                 nameof(requested),
@@ -898,7 +897,7 @@ public static partial class ConfigAssetTools
             entry.ExternalAttributes);
 
     private static bool IsDirectoryEntry(ZipArchiveEntry entry) =>
-        entry.FullName.EndsWith("/", StringComparison.Ordinal) ||
-        entry.FullName.EndsWith("\\", StringComparison.Ordinal) ||
+        entry.FullName.EndsWith('/') ||
+        entry.FullName.EndsWith('\\') ||
         string.IsNullOrEmpty(entry.Name);
 }

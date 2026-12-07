@@ -77,7 +77,7 @@ public static class ServiceTools
         }
 
         return new TalvoraServiceListResponse(
-            items.OrderBy(item => item.ServiceName, StringComparer.Ordinal).ToArray());
+            [.. items.OrderBy(item => item.ServiceName, StringComparer.Ordinal)]);
     }
 
     [McpServerTool(
@@ -484,10 +484,7 @@ public static class ServiceTools
 
     private static void ValidateTimeout(int timeoutSeconds)
     {
-        if (timeoutSeconds <= 0)
-        {
-            throw new ArgumentOutOfRangeException(nameof(timeoutSeconds));
-        }
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(timeoutSeconds);
     }
 
     private static TimeSpan Remaining(int timeoutSeconds, Stopwatch stopwatch)

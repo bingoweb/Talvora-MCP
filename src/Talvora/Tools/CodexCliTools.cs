@@ -45,16 +45,16 @@ public sealed record TalvoraCodexCliExecResponse(
 /// No Codex copy, API key, or LocalSystem Codex profile is needed.
 /// </summary>
 [McpServerToolType]
-public static class CodexCliTools
+public static partial class CodexCliTools
 {
     private const string DefaultModel = "gpt-6.1-sol";
     private const string DefaultReasoningEffort = "medium";
     private const string ProtectedSandbox = "workspace-write";
     private const int MaximumPromptCharacters = 100_000;
     private const int MaximumOutputCharacters = 256 * 1024;
-    private static readonly Regex ModelNamePattern = new(
-        @"^[A-Za-z0-9][A-Za-z0-9._-]{0,95}$",
-        RegexOptions.Compiled | RegexOptions.CultureInvariant);
+
+    [GeneratedRegex(@"^[A-Za-z0-9][A-Za-z0-9._-]{0,95}$", RegexOptions.Compiled | RegexOptions.CultureInvariant)]
+    private static partial Regex ModelNamePattern { get; }
 
     [McpServerTool(
         Name = "talvora_codex_info",
@@ -298,10 +298,9 @@ public static class CodexCliTools
             events.CompletedCommands,
             events.FailedCommands,
             events.McpToolCalls,
-            events.RecentActivities
+            [.. events.RecentActivities
                 .Select(activity => CodexCliInvocationPolicy.SanitizeFinalAnswer(
-                    activity, prompt))
-                .ToArray(),
+                    activity, prompt))],
             safeError);
     }
 
@@ -346,15 +345,14 @@ public static class CodexCliTools
         string[] directories;
         try
         {
-            directories = Directory.EnumerateDirectories(
+            directories = [.. Directory.EnumerateDirectories(
                     root, isAppPackage ? "OpenAI.Codex_*" : "*",
                     SearchOption.TopDirectoryOnly)
                 .Where(directory => isAppPackage ||
                     (new DirectoryInfo(directory).Name is { Length: 16 } name &&
                      name.All(Uri.IsHexDigit)))
                 .OrderByDescending(Directory.GetLastWriteTimeUtc)
-                .Take(128)
-                .ToArray();
+                .Take(128)];
         }
         catch (Exception ex) when (
             ex is IOException or UnauthorizedAccessException or ArgumentException)

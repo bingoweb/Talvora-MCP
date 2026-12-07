@@ -137,14 +137,9 @@ public static partial class RuntimeTools
         if (!string.IsNullOrWhiteSpace(requested))
         {
             var explicitPath =
-                ResolveExecutable(requested);
-            if (explicitPath is null)
-            {
-                throw new FileNotFoundException(
+                ResolveExecutable(requested) ?? throw new FileNotFoundException(
                     "Requested Python executable was not found.",
                     requested);
-            }
-
             return IsPythonLauncher(explicitPath)
                 ? new PythonCommand(
                     explicitPath,

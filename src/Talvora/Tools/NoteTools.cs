@@ -10,15 +10,14 @@ public sealed record TalvoraNoteWriteResponse(string Path, string Mode, int Char
 
 /// <summary>OB1: writes Markdown notes into the user's Obsidian vault; the repository stays the only source of project docs.</summary>
 [McpServerToolType]
-public static class NoteTools
+public static partial class NoteTools
 {
     internal const int MaximumNoteCharacters = 64_000;
     internal const string LinkedDocsFolderName = "Repo belgeleri";
 
     // Turkish password lines ("şifre: …", "parola = …") that the shared English redaction patterns do not cover.
-    private static readonly Regex TurkishSecretLineRegex = new(
-        @"\b(?:şifre|parola)\s*[:=]\s*\S+",
-        RegexOptions.Compiled | RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
+    [GeneratedRegex(@"\b(?:şifre|parola)\s*[:=]\s*\S+", RegexOptions.IgnoreCase | RegexOptions.Compiled | RegexOptions.CultureInvariant)]
+    private static partial Regex TurkishSecretLineRegex { get; }
 
     [McpServerTool(
         Name = "talvora_note_write",

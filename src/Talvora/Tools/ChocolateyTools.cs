@@ -81,11 +81,10 @@ public static class ChocolateyTools
         var packages = ParsePackages(result.StandardOutput);
         if (!string.IsNullOrWhiteSpace(query))
         {
-            packages = packages
+            packages = [.. packages
                 .Where(package => exact
                     ? string.Equals(package.Name, query, StringComparison.OrdinalIgnoreCase)
-                    : package.Name.Contains(query, StringComparison.OrdinalIgnoreCase))
-                .ToArray();
+                    : package.Name.Contains(query, StringComparison.OrdinalIgnoreCase))];
         }
 
         return new TalvoraChocolateyQueryResponse(
@@ -388,7 +387,7 @@ public static class ChocolateyTools
         var packages = new List<TalvoraChocolateyPackage>();
 
         foreach (var raw in output.Split(
-                     new[] { "\r\n", "\n", "\r" },
+                     ["\r\n", "\n", "\r"],
                      StringSplitOptions.RemoveEmptyEntries))
         {
             var line = raw.Trim();
@@ -409,7 +408,7 @@ public static class ChocolateyTools
             packages.Add(new TalvoraChocolateyPackage(name, version));
         }
 
-        return packages.ToArray();
+        return [.. packages];
     }
 
     private static async Task<TalvoraChocolateyCommandResponse> RunChocolateyAsync(

@@ -6,7 +6,7 @@ using Talvora.Shared;
 
 namespace Talvora.Tools;
 
-internal static class ProtectedSecretPaths
+internal static partial class ProtectedSecretPaths
 {
     private const string DeniedMessage =
         "Bu konum gizli anahtarlar için ayrılmıştır; Talvora dosya araçları burayı okumaz ve değiştirmez.";
@@ -186,8 +186,8 @@ internal static class ProtectedSecretPaths
         return Path.GetFullPath(resolved);
     }
 
-    [DllImport("kernel32.dll", EntryPoint = "CreateFileW", CharSet = CharSet.Unicode, SetLastError = true)]
-    private static extern SafeFileHandle CreateFileW(
+    [LibraryImport("kernel32.dll", EntryPoint = "CreateFileW", SetLastError = true, StringMarshalling = StringMarshalling.Utf16)]
+    private static partial SafeFileHandle CreateFileW(
         string fileName, uint desiredAccess, uint shareMode, IntPtr securityAttributes,
         uint creationDisposition, uint flagsAndAttributes, IntPtr templateFile);
 

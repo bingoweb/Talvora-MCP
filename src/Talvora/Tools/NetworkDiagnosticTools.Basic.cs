@@ -40,23 +40,19 @@ public static partial class NetworkDiagnosticTools
                     networkInterface.OperationalStatus.ToString(),
                     networkInterface.Speed,
                     string.IsNullOrWhiteSpace(properties.DnsSuffix) ? null : properties.DnsSuffix,
-                    properties.UnicastAddresses
+                    [.. properties.UnicastAddresses
                         .Select(address => address.Address.ToString())
-                        .Distinct(StringComparer.OrdinalIgnoreCase)
-                        .ToArray(),
-                    properties.GatewayAddresses
+                        .Distinct(StringComparer.OrdinalIgnoreCase)],
+                    [.. properties.GatewayAddresses
                         .Select(gateway => gateway.Address.ToString())
                         .Where(value => !string.IsNullOrWhiteSpace(value))
-                        .Distinct(StringComparer.OrdinalIgnoreCase)
-                        .ToArray(),
-                    properties.DnsAddresses
+                        .Distinct(StringComparer.OrdinalIgnoreCase)],
+                    [.. properties.DnsAddresses
                         .Select(address => address.ToString())
-                        .Distinct(StringComparer.OrdinalIgnoreCase)
-                        .ToArray(),
-                    properties.DhcpServerAddresses
+                        .Distinct(StringComparer.OrdinalIgnoreCase)],
+                    [.. properties.DhcpServerAddresses
                         .Select(address => address.ToString())
-                        .Distinct(StringComparer.OrdinalIgnoreCase)
-                        .ToArray()));
+                        .Distinct(StringComparer.OrdinalIgnoreCase)]));
             }
             catch (NetworkInformationException)
             {
@@ -100,7 +96,7 @@ public static partial class NetworkDiagnosticTools
             host,
             result.HostName,
             result.Aliases,
-            result.AddressList.Select(address => address.ToString()).ToArray());
+            [.. result.AddressList.Select(address => address.ToString())]);
     }
 
     [McpServerTool(
@@ -122,10 +118,7 @@ public static partial class NetworkDiagnosticTools
         {
             throw new ArgumentException("host is required.", nameof(host));
         }
-        if (timeoutMilliseconds < 1)
-        {
-            throw new ArgumentOutOfRangeException(nameof(timeoutMilliseconds));
-        }
+        ArgumentOutOfRangeException.ThrowIfLessThan(timeoutMilliseconds, 1);
         if (ttl is < 1 or > 255)
         {
             throw new ArgumentOutOfRangeException(nameof(ttl));

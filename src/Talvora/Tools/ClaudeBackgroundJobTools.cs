@@ -23,7 +23,7 @@ public static class ClaudeBackgroundJobTools
 
     private sealed class Runtime(AgentJobRegistry.Job job)
     {
-        private readonly object _gate = new();
+        private readonly Lock _gate = new();
         private ClaudeCliProgress? _progress;
         private TalvoraClaudeExecResponse? _result;
         private string? _lastCodeResultId;

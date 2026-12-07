@@ -86,7 +86,7 @@ private static async Task<bool> TrySendResponseAsync(
     private static string NormalizePrefix(string prefix)
     {
         var normalized = prefix.Trim();
-        if (!normalized.EndsWith("/", StringComparison.Ordinal))
+        if (!normalized.EndsWith('/'))
         {
             normalized += "/";
         }

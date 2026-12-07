@@ -151,7 +151,7 @@ public static partial class DeveloperTools
                             "package-lock.json",
                             StringComparison.OrdinalIgnoreCase))
                     ? new[] { "ci" }
-                    : new[] { "install" };
+                    : ["install"];
 
                 yield return Command(
                     project,

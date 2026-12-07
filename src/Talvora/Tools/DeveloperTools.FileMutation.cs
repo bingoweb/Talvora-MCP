@@ -38,10 +38,7 @@ public static partial class DeveloperTools
         {
             throw new ArgumentException("Search value cannot be empty.", nameof(search));
         }
-        if (expectedMatches < -1)
-        {
-            throw new ArgumentOutOfRangeException(nameof(expectedMatches));
-        }
+        ArgumentOutOfRangeException.ThrowIfLessThan(expectedMatches, -1);
 
         var fullPath = Path.GetFullPath(path);
         SourceMutationPolicy.EnsureLegacyTextMutationAllowed(

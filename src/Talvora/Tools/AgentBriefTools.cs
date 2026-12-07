@@ -13,7 +13,7 @@ public sealed record TalvoraAgentBriefResponse(
     bool Truncated);
 
 [McpServerToolType]
-public static class AgentBriefTools
+public static partial class AgentBriefTools
 {
     private const int MaxTotalCharacters = 60_000;
     private const int MaxRecentWorkspaces = 10;
@@ -122,10 +122,12 @@ public static class AgentBriefTools
             root, sections, context, truncated);
     }
 
+    [GeneratedRegex(@"^## [^\r\n]+", RegexOptions.Multiline)]
+    private static partial Regex AgentSectionHeadingPattern { get; }
+
     private static string ExtractSections(string agents)
     {
-        var headings = Regex.Matches(
-            agents, @"^## [^\r\n]+", RegexOptions.Multiline);
+        var headings = AgentSectionHeadingPattern.Matches(agents);
         var selected = new List<string>();
         for (var index = 0; index < headings.Count; index++)
         {

@@ -22,14 +22,15 @@ public sealed record TalvoraFetchResponse(
     TalvoraFetchMetadata Metadata);
 
 [McpServerToolType]
-public static class KnowledgeTools
+public static partial class KnowledgeTools
 {
     private const int MaxResults = 20;
     private const long MaxSearchFileBytes = 4L * 1024 * 1024;
     private static readonly TimeSpan SearchBudget = TimeSpan.FromSeconds(8);
 
-    private static readonly HashSet<string> TextExtensions = new(StringComparer.OrdinalIgnoreCase)
-    {
+    private static readonly HashSet<string> TextExtensions =
+    [
+        with(StringComparer.OrdinalIgnoreCase),
         "",
         ".txt", ".md", ".markdown", ".json", ".jsonl", ".yaml", ".yml", ".xml",
         ".csv", ".tsv", ".log", ".ini", ".toml", ".config", ".conf", ".properties",
@@ -37,7 +38,7 @@ public static class KnowledgeTools
         ".props", ".targets", ".js", ".jsx", ".ts", ".tsx", ".py", ".sql", ".sh",
         ".html", ".htm", ".css", ".scss", ".java", ".kt", ".kts", ".go", ".rs",
         ".rb", ".php", ".env",
-    };
+    ];
 
     [McpServerTool(
         Name = "search",
@@ -190,7 +191,7 @@ public static class KnowledgeTools
         }
 
         fullPath = ResolveFinalPath(fullPath);
-        if (!IsWithinSearchRoot(fullPath, GetSearchRoots().ToArray()))
+        if (!IsWithinSearchRoot(fullPath, [.. GetSearchRoots()]))
         {
             throw new McpException(
                 "Belge izin verilen bilgi klasörlerinin dışında. Genel erişim için talvora_read_text_range aracını kullanın.");
@@ -540,13 +541,12 @@ public static class KnowledgeTools
     private static extern IntPtr FindFirstFileW(
         string path, out Win32FindData findData);
 
-    [DllImport("kernel32.dll", SetLastError = true)]
+    [LibraryImport("kernel32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool FindClose(IntPtr findHandle);
+    private static partial bool FindClose(IntPtr findHandle);
 
-    [DllImport("kernel32.dll", EntryPoint = "CreateFileW",
-        CharSet = CharSet.Unicode, SetLastError = true)]
-    private static extern SafeFileHandle CreateFileW(
+    [LibraryImport("kernel32.dll", EntryPoint = "CreateFileW", SetLastError = true, StringMarshalling = StringMarshalling.Utf16)]
+    private static partial SafeFileHandle CreateFileW(
         string fileName,
         uint desiredAccess,
         uint shareMode,

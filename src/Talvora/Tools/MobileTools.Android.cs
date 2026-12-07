@@ -83,19 +83,13 @@ public static partial class MobileTools
     {
         ArgumentNullException.ThrowIfNull(arguments);
         var sdkRoot = ResolveAndroidSdkRoot();
-        var executable = adbExecutable is null
+        var executable = (adbExecutable is null
             ? ResolveAdb(sdkRoot)
             : ResolveRequiredExecutable(
                 adbExecutable,
                 "adb",
-                [adbExecutable]);
-
-        if (executable is null)
-        {
-            throw new FileNotFoundException(
+                [adbExecutable])) ?? throw new FileNotFoundException(
                 "Modern Android SDK platform-tools adb executable was not found.");
-        }
-
         return RunCliAsync(
             executable,
             workingDirectory ?? sdkRoot,
@@ -123,19 +117,13 @@ public static partial class MobileTools
     {
         ArgumentNullException.ThrowIfNull(arguments);
         var sdkRoot = ResolveAndroidSdkRoot();
-        var executable = androidExecutable is null
+        var executable = (androidExecutable is null
             ? ResolveAndroidCli(sdkRoot)
             : ResolveRequiredExecutable(
                 androidExecutable,
                 "Android CLI",
-                [androidExecutable]);
-
-        if (executable is null)
-        {
-            throw new FileNotFoundException(
+                [androidExecutable])) ?? throw new FileNotFoundException(
                 "Modern Android CLI was not found under cmdline-tools/latest.");
-        }
-
         return RunCliAsync(
             executable,
             workingDirectory ?? sdkRoot,
@@ -163,19 +151,13 @@ public static partial class MobileTools
     {
         ArgumentNullException.ThrowIfNull(arguments);
         var sdkRoot = ResolveAndroidSdkRoot();
-        var executable = emulatorExecutable is null
+        var executable = (emulatorExecutable is null
             ? ResolveEmulator(sdkRoot)
             : ResolveRequiredExecutable(
                 emulatorExecutable,
                 "Android emulator",
-                [emulatorExecutable]);
-
-        if (executable is null)
-        {
-            throw new FileNotFoundException(
+                [emulatorExecutable])) ?? throw new FileNotFoundException(
                 "Modern Android SDK emulator executable was not found.");
-        }
-
         return RunCliAsync(
             executable,
             workingDirectory ?? sdkRoot,
@@ -288,12 +270,11 @@ public static partial class MobileTools
             return [];
         }
 
-        return Directory
+        return [.. Directory
             .EnumerateDirectories(root)
             .Select(Path.GetFileName)
             .Where(name => !string.IsNullOrWhiteSpace(name))
             .OrderBy(name => name, StringComparer.OrdinalIgnoreCase)
-            .Cast<string>()
-            .ToArray();
+            .Cast<string>()];
     }
 }

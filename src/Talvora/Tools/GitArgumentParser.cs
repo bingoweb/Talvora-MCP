@@ -2,10 +2,10 @@ namespace Talvora.Tools;
 
 internal static class GitArgumentParser
 {
-    private static readonly HashSet<string> GlobalOptionsWithValue = new(StringComparer.Ordinal)
-    {
-        "-C", "-c", "--git-dir", "--work-tree", "--namespace", "--super-prefix", "--config-env", "--exec-path",
-    };
+    private static readonly HashSet<string> GlobalOptionsWithValue =
+    [
+with(StringComparer.Ordinal),         "-C", "-c", "--git-dir", "--work-tree", "--namespace", "--super-prefix", "--config-env", "--exec-path",
+    ];
 
     public static string? GetSubcommand(IReadOnlyList<string> args)
     {

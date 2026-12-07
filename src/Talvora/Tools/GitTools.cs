@@ -306,10 +306,7 @@ public static class GitTools
         int contextLines = 3,
         CancellationToken cancellationToken = default)
     {
-        if (contextLines < 0)
-        {
-            throw new ArgumentOutOfRangeException(nameof(contextLines));
-        }
+        ArgumentOutOfRangeException.ThrowIfNegative(contextLines);
 
         var path = NormalizeRepositoryPath(repositoryPath);
         var args = new List<string>
@@ -399,9 +396,8 @@ public static class GitTools
             "log",
             "--date=iso-strict",
             $"--format=%H%x1f%h%x1f%an%x1f%ae%x1f%aI%x1f%s",
+            $"--max-count={effectiveMaxCount + 1}"
         };
-
-        args.Add($"--max-count={effectiveMaxCount + 1}");
         if (skip > 0)
         {
             args.Add($"--skip={skip}");
@@ -467,11 +463,11 @@ public static class GitTools
             detail switch
             {
                 "full" => commits.Cast<object>().ToArray(),
-                "compact" => commits.Select(commit =>
+                "compact" => [.. commits.Select(commit =>
                     (object)new TalvoraGitCompactCommitEntry(
                         commit.ShortCommit,
                         commit.AuthorDate.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture),
-                        commit.Subject)).ToArray(),
+                        commit.Subject))],
                 _ => throw new ArgumentOutOfRangeException(nameof(detail)),
             },
             skip,
@@ -570,10 +566,7 @@ public static class GitTools
         int timeoutSeconds = 300,
         CancellationToken cancellationToken = default)
     {
-        if (arguments is null)
-        {
-            throw new ArgumentNullException(nameof(arguments));
-        }
+        ArgumentNullException.ThrowIfNull(arguments);
 
         if (GitArgumentParser.DefinesAlias(arguments))
         {
@@ -763,9 +756,9 @@ public static class GitTools
                 requestedArguments,
                 cancellationToken).ConfigureAwait(false))
         {
-            var interactiveEnvironment = environment is null
-                ? new Dictionary<string, string?>()
-                : new Dictionary<string, string?>(environment);
+            Dictionary<string, string?> interactiveEnvironment = environment is null
+                ? []
+                : [with(environment)];
 
             interactiveEnvironment["GIT_TERMINAL_PROMPT"] = "0";
             interactiveEnvironment["GCM_INTERACTIVE"] = "0";
@@ -937,7 +930,7 @@ public static class GitTools
                 continue;
             }
 
-            if (value.StartsWith("-", StringComparison.Ordinal))
+            if (value.StartsWith('-'))
             {
                 continue;
             }

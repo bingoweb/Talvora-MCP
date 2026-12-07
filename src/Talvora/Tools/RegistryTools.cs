@@ -632,7 +632,7 @@ public static class RegistryTools
             throw new ArgumentException("number or numeric is required for DWord values.");
         }
 
-        if (number.Value < int.MinValue || number.Value > uint.MaxValue)
+        if (number.Value is < int.MinValue or > uint.MaxValue)
         {
             throw new ArgumentOutOfRangeException(nameof(number), "DWord must fit in 32 bits.");
         }

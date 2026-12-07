@@ -24,10 +24,7 @@ public static partial class JobTools
         int timeoutSeconds = 15,
         CancellationToken cancellationToken = default)
     {
-        if (timeoutSeconds < 0)
-        {
-            throw new ArgumentOutOfRangeException(nameof(timeoutSeconds));
-        }
+        ArgumentOutOfRangeException.ThrowIfNegative(timeoutSeconds);
 
         var metadata = await ReadMetadataAsync(jobId, cancellationToken);
         Process? process = null;

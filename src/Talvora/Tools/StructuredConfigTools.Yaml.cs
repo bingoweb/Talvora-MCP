@@ -192,9 +192,9 @@ public static partial class StructuredConfigTools
             return result;
         }
 
-        if (value is IEnumerable enumerable &&
-            value is not string &&
-            value is not byte[])
+        if (value is IEnumerable enumerable and
+            not string and
+            not byte[])
         {
             var result = new JsonArray();
             foreach (var item in enumerable)

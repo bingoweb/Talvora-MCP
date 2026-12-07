@@ -564,11 +564,7 @@ public static class SqliteTools
     private static void ValidateTimeout(
         int timeoutSeconds)
     {
-        if (timeoutSeconds <= 0)
-        {
-            throw new ArgumentOutOfRangeException(
-                nameof(timeoutSeconds));
-        }
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(timeoutSeconds);
     }
 
     private static void BindParameters(

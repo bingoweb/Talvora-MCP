@@ -38,10 +38,7 @@ public static partial class NetworkDiagnosticTools
         {
             throw new ArgumentOutOfRangeException(nameof(port));
         }
-        if (timeoutSeconds < 0)
-        {
-            throw new ArgumentOutOfRangeException(nameof(timeoutSeconds));
-        }
+        ArgumentOutOfRangeException.ThrowIfNegative(timeoutSeconds);
 
         var effectiveServerName = string.IsNullOrWhiteSpace(serverName)
             ? host
@@ -78,10 +75,9 @@ public static partial class NetworkDiagnosticTools
 
         if (applicationProtocols is { Length: > 0 })
         {
-            authenticationOptions.ApplicationProtocols = applicationProtocols
+            authenticationOptions.ApplicationProtocols = [.. applicationProtocols
                 .Where(value => !string.IsNullOrWhiteSpace(value))
-                .Select(value => new SslApplicationProtocol(value))
-                .ToList();
+                .Select(value => new SslApplicationProtocol(value))];
         }
 
         await ssl.AuthenticateAsClientAsync(authenticationOptions, timeout.Token);

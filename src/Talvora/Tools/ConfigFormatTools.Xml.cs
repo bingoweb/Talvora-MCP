@@ -161,11 +161,7 @@ public static partial class ConfigFormatTools
         Dictionary<string, string>? namespaces = null,
         int expectedMatches = -1)
     {
-        if (expectedMatches < -1)
-        {
-            throw new ArgumentOutOfRangeException(
-                nameof(expectedMatches));
-        }
+        ArgumentOutOfRangeException.ThrowIfLessThan(expectedMatches, -1);
 
         var fullPath = Path.GetFullPath(path);
         var originalEncoding =
@@ -243,11 +239,7 @@ public static partial class ConfigFormatTools
         Dictionary<string, string>? namespaces = null,
         int expectedMatches = -1)
     {
-        if (expectedMatches < -1)
-        {
-            throw new ArgumentOutOfRangeException(
-                nameof(expectedMatches));
-        }
+        ArgumentOutOfRangeException.ThrowIfLessThan(expectedMatches, -1);
 
         var fullPath = Path.GetFullPath(path);
         var originalEncoding =
@@ -360,7 +352,7 @@ public static partial class ConfigFormatTools
             new XmlNamespaceManager(nameTable);
 
         foreach (var pair in namespaces
-                     ?? new Dictionary<string, string>())
+                     ?? [])
         {
             manager.AddNamespace(
                 pair.Key,

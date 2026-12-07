@@ -180,27 +180,23 @@ private static readonly JsonSerializerOptions CompactJsonOptions =
 
     internal static string[] ParsePointer(string pointer)
     {
-        if (pointer is null)
-        {
-            throw new ArgumentNullException(nameof(pointer));
-        }
+        ArgumentNullException.ThrowIfNull(pointer);
 
         if (pointer.Length == 0)
         {
             return [];
         }
 
-        if (!pointer.StartsWith("/", StringComparison.Ordinal))
+        if (!pointer.StartsWith('/'))
         {
             throw new ArgumentException(
                 "JSON Pointer must be empty or begin with '/'.",
                 nameof(pointer));
         }
 
-        return pointer[1..]
+        return [.. pointer[1..]
             .Split('/')
-            .Select(token => token.Replace("~1", "/").Replace("~0", "~"))
-            .ToArray();
+            .Select(token => token.Replace("~1", "/").Replace("~0", "~"))];
     }
 
     internal static bool TryResolve(

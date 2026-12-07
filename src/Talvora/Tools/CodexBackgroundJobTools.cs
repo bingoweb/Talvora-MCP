@@ -34,7 +34,7 @@ public static class CodexBackgroundJobTools
 
     private sealed class Runtime(AgentJobRegistry.Job job, string prompt)
     {
-        private readonly object _gate = new();
+        private readonly Lock _gate = new();
         private string[] _activities = [];
         private string[] _changedFiles = [];
         private TalvoraCodexCliExecResponse? _result;
@@ -49,10 +49,10 @@ public static class CodexBackgroundJobTools
             bool notify;
             lock (_gate)
             {
-                _activities = progress.RecentActivities
+                _activities = [.. progress.RecentActivities
                     .Select(value => CodexCliInvocationPolicy.SanitizeFinalAnswer(
-                        value, prompt)).ToArray();
-                _changedFiles = progress.ChangedFiles.Take(2000).ToArray();
+                        value, prompt))];
+                _changedFiles = [.. progress.ChangedFiles.Take(2000)];
                 changedFiles = _changedFiles;
                 commands = progress.CompletedCommands;
                 mcpCalls = progress.McpToolCalls;
@@ -77,8 +77,8 @@ public static class CodexBackgroundJobTools
             {
                 _result = result;
                 if (result.RecentActivities is { Count: > 0 } && !result.StandardOutputTruncated)
-                    _activities = result.RecentActivities.Select(value =>
-                        CodexCliInvocationPolicy.SanitizeFinalAnswer(value, prompt)).ToArray();
+                    _activities = [.. result.RecentActivities.Select(value =>
+                        CodexCliInvocationPolicy.SanitizeFinalAnswer(value, prompt))];
             }
             Registry.Progress(job, sessionId: result.SessionId,
                 completedCommands: result.CompletedCommands,

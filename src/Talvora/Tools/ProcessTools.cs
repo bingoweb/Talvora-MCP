@@ -24,10 +24,7 @@ internal static class ToolOutputCompactor
 
     internal static string Compact(string value, int maxOutputCharacters)
     {
-        if (maxOutputCharacters < 0)
-        {
-            throw new ArgumentOutOfRangeException(nameof(maxOutputCharacters));
-        }
+        ArgumentOutOfRangeException.ThrowIfNegative(maxOutputCharacters);
 
         if (maxOutputCharacters == 0 || value.Length <= maxOutputCharacters)
         {
@@ -56,10 +53,7 @@ public static class ProcessTools
         int maxOutputCharacters = ToolOutputCompactor.DefaultMaximumOutputCharacters,
         CancellationToken cancellationToken = default)
     {
-        if (timeoutSeconds <= 0)
-        {
-            throw new ArgumentOutOfRangeException(nameof(timeoutSeconds));
-        }
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(timeoutSeconds);
 
         var result = await ProcessRunner.RunAsync(
             executable,

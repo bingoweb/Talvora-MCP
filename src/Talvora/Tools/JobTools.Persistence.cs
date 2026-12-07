@@ -100,11 +100,7 @@ private static string GetJobsRoot()
         string path,
         long maximumBytes = MaximumJobLogFileBytes)
     {
-        if (maximumBytes <= 0)
-        {
-            throw new ArgumentOutOfRangeException(
-                nameof(maximumBytes));
-        }
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maximumBytes);
 
         var buffer = new char[8192];
         var encoding = new UTF8Encoding(

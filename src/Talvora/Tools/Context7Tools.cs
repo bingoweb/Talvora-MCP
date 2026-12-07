@@ -14,16 +14,17 @@ public sealed record TalvoraContext7Response(string LibraryId, string Query, str
 
 /// <summary>CTX1: look up pinned Context7 documentation and persist the question, never the answer.</summary>
 [McpServerToolType]
-public static class Context7Tools
+public static partial class Context7Tools
 {
     private const int MaximumResponseBytes = 64 * 1024;
     private static readonly HttpClient Client = new() { Timeout = TimeSpan.FromSeconds(30) };
-    private static readonly Regex LibraryIdPattern = new(
-        @"^/[^/\s]+/[^/\s]+(/[^/\s]+)?$",
-        RegexOptions.Compiled | RegexOptions.CultureInvariant);
-    private static readonly Regex ApiKeyPattern = new(
-        @"^ctx7sk[-_A-Za-z0-9]{8,200}$",
-        RegexOptions.Compiled | RegexOptions.CultureInvariant);
+
+    [GeneratedRegex(@"^/[^/\s]+/[^/\s]+(/[^/\s]+)?$", RegexOptions.Compiled | RegexOptions.CultureInvariant)]
+    private static partial Regex LibraryIdPattern { get; }
+
+
+    [GeneratedRegex(@"^ctx7sk[-_A-Za-z0-9]{8,200}$", RegexOptions.Compiled | RegexOptions.CultureInvariant)]
+    private static partial Regex ApiKeyPattern { get; }
 
     /// <summary>CTX3: the user's Context7 API key. The file sits in the SYSTEM-only ledger folder; its value is sent only in the Authorization header and never logged or returned.</summary>
     internal static string ApiKeyPath { get; } = Path.Combine(

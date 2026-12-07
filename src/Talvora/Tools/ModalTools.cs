@@ -256,15 +256,10 @@ public static class ModalTools
         CancellationToken cancellationToken)
     {
         var executable =
-            string.IsNullOrWhiteSpace(modalExecutable)
+            (string.IsNullOrWhiteSpace(modalExecutable)
                 ? ResolveModal()
-                : ResolveExplicitModal(modalExecutable);
-        if (executable is null)
-        {
-            throw new FileNotFoundException(
+                : ResolveExplicitModal(modalExecutable)) ?? throw new FileNotFoundException(
                 "Modal CLI executable was not found.");
-        }
-
         var result =
             await InteractiveUserProcessRunner.RunAsync(
                 executable,

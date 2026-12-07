@@ -85,8 +85,8 @@ public static class EventLogTools
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(logName);
         ArgumentException.ThrowIfNullOrWhiteSpace(xpath);
-        if (maxEvents <= 0 ||
-            maxEvents > MaximumEventsPerQuery)
+        if (maxEvents is <= 0 or
+            > MaximumEventsPerQuery)
         {
             throw new ArgumentOutOfRangeException(
                 nameof(maxEvents),

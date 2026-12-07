@@ -320,23 +320,11 @@ private static readonly HttpClient NormalHttpClient =
         int pollIntervalMilliseconds,
         int logTailBytes)
     {
-        if (timeoutSeconds < 0)
-        {
-            throw new ArgumentOutOfRangeException(
-                nameof(timeoutSeconds));
-        }
+        ArgumentOutOfRangeException.ThrowIfNegative(timeoutSeconds);
 
-        if (probeTimeoutSeconds < 0)
-        {
-            throw new ArgumentOutOfRangeException(
-                nameof(probeTimeoutSeconds));
-        }
+        ArgumentOutOfRangeException.ThrowIfNegative(probeTimeoutSeconds);
 
-        if (pollIntervalMilliseconds < 1)
-        {
-            throw new ArgumentOutOfRangeException(
-                nameof(pollIntervalMilliseconds));
-        }
+        ArgumentOutOfRangeException.ThrowIfLessThan(pollIntervalMilliseconds, 1);
 
         ValidateLogTailBytes(logTailBytes);
 
@@ -389,10 +377,6 @@ private static readonly HttpClient NormalHttpClient =
     private static void ValidateLogTailBytes(
         int logTailBytes)
     {
-        if (logTailBytes < 0)
-        {
-            throw new ArgumentOutOfRangeException(
-                nameof(logTailBytes));
-        }
+        ArgumentOutOfRangeException.ThrowIfNegative(logTailBytes);
     }
 }

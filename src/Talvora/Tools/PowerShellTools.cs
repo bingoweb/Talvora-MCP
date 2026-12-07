@@ -42,10 +42,7 @@ public static class PowerShellTools
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(script);
-        if (timeoutSeconds <= 0)
-        {
-            throw new ArgumentOutOfRangeException(nameof(timeoutSeconds));
-        }
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(timeoutSeconds);
 
         var resolved = ResolveEngine(engine);
         var encoded = Convert.ToBase64String(Encoding.Unicode.GetBytes(script));
@@ -99,12 +96,7 @@ public static class PowerShellTools
 
         if (normalized is "pwsh" or "powershell7" or "powershell-core")
         {
-            var pwsh = FindOnPath("pwsh.exe") ?? FindCommonPwsh();
-            if (pwsh is null)
-            {
-                throw new FileNotFoundException("PowerShell 7 (pwsh.exe) was not found.");
-            }
-
+            var pwsh = (FindOnPath("pwsh.exe") ?? FindCommonPwsh()) ?? throw new FileNotFoundException("PowerShell 7 (pwsh.exe) was not found.");
             return ("pwsh", pwsh);
         }
 

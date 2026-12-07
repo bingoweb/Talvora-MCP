@@ -85,17 +85,14 @@ public static partial class DeveloperTools
             request.Content.Headers.ContentType = MediaTypeHeaderValue.Parse(contentType);
         }
 
-        foreach (var pair in headers ?? new Dictionary<string, string>())
+        foreach (var pair in headers ?? [])
         {
             if (request.Headers.TryAddWithoutValidation(pair.Key, pair.Value))
             {
                 continue;
             }
 
-            if (request.Content is null)
-            {
-                request.Content = new ByteArrayContent([]);
-            }
+            request.Content ??= new ByteArrayContent([]);
 
             if (!request.Content.Headers.TryAddWithoutValidation(pair.Key, pair.Value))
             {
@@ -119,11 +116,11 @@ public static partial class DeveloperTools
         var responseHeaders = new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase);
         foreach (var header in response.Headers)
         {
-            responseHeaders[header.Key] = header.Value.ToArray();
+            responseHeaders[header.Key] = [.. header.Value];
         }
         foreach (var header in response.Content.Headers)
         {
-            responseHeaders[header.Key] = header.Value.ToArray();
+            responseHeaders[header.Key] = [.. header.Value];
         }
 
         string? responseBody = null;

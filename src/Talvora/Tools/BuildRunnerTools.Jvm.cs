@@ -573,6 +573,10 @@ public static partial class BuildRunnerTools
         return null;
     }
 
+    [GeneratedRegex(@"gradle-(?<version>[^/\\-]+(?:\.[^/\\-]+)*)-(?:bin|all)\.zip",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex GradleDistributionVersionPattern { get; }
+
     private static string? TryExtractGradleVersion(
         string? distribution)
     {
@@ -581,16 +585,16 @@ public static partial class BuildRunnerTools
             return null;
         }
 
-        var match = Regex.Match(
-            distribution,
-            @"gradle-(?<version>[^/\\-]+(?:\.[^/\\-]+)*)-(?:bin|all)\.zip",
-            RegexOptions.IgnoreCase |
-            RegexOptions.CultureInvariant);
+        var match = GradleDistributionVersionPattern.Match(distribution);
 
         return match.Success
             ? match.Groups["version"].Value
             : null;
     }
+
+    [GeneratedRegex(@"apache-maven-(?<version>[^/\\]+?)-bin\.(?:zip|tar\.gz)",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex MavenDistributionVersionPattern { get; }
 
     private static string? TryExtractMavenVersion(
         string? distribution)
@@ -600,11 +604,7 @@ public static partial class BuildRunnerTools
             return null;
         }
 
-        var match = Regex.Match(
-            distribution,
-            @"apache-maven-(?<version>[^/\\]+?)-bin\.(?:zip|tar\.gz)",
-            RegexOptions.IgnoreCase |
-            RegexOptions.CultureInvariant);
+        var match = MavenDistributionVersionPattern.Match(distribution);
 
         return match.Success
             ? match.Groups["version"].Value

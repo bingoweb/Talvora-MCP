@@ -14,6 +14,9 @@ namespace Talvora.Tools;
 
 public static partial class DeveloperTools
 {
+    [GeneratedRegex(@"\s+")]
+    private static partial Regex NetstatWhitespacePattern { get; }
+
 [McpServerTool(
         Name = "talvora_tcp_connections",
         ReadOnly = true,
@@ -205,7 +208,7 @@ public static partial class DeveloperTools
         }
 
         var result = new List<TalvoraTcpConnectionEntry>();
-        foreach (var rawLine in processResult.StandardOutput.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries))
+        foreach (var rawLine in processResult.StandardOutput.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries))
         {
             var line = rawLine.Trim();
             if (!line.StartsWith("TCP", StringComparison.OrdinalIgnoreCase))
@@ -213,7 +216,7 @@ public static partial class DeveloperTools
                 continue;
             }
 
-            var parts = Regex.Split(line, @"\s+");
+            var parts = NetstatWhitespacePattern.Split(line);
             if (parts.Length < 5)
             {
                 continue;
@@ -266,7 +269,7 @@ public static partial class DeveloperTools
         address = string.Empty;
         port = 0;
 
-        if (value.StartsWith("[", StringComparison.Ordinal))
+        if (value.StartsWith('['))
         {
             var bracket = value.LastIndexOf(']');
             if (bracket < 0 || bracket + 2 > value.Length)

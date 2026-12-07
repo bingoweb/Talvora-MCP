@@ -62,8 +62,8 @@ Legend: `[ ]` todo · `[x]` done · `[~]` done but waiting for user evidence · 
 - [x] D124 — `talvora_delete` gets the `explicitAdmin` option its own refusal promises; installed dff0058, both MCP smokes green, live schema optional boolean default false; covering CI 47907709839 green (5 min 48 s).
 - [x] CTX4 — Context7 evidence only when a lookup was made: the push gate and both gate scripts accept a change that leaves the evidence file untouched (user decision 2026-11-18); installed 4deed76, both MCP smokes green, CI 47907709839 green (5 min 48 s).
 - [x] CTX5 — the installed smoke asks Context7 live at most once a day; live count 36→38→38, both pushes without evidence changes, CI 47911726797 green (5 min 38 s).
-- [~] D128 — the gate stops on old constructs in changed lines (`modern-tara` 0.9.0: the gate's Modern check and the CI action); local Full green with PASS Modern; CI and pushes pending
-- [ ] D129 — modern constructs in `src/Talvora/Tools` (needs D127, D128)
+- [x] D128 — the gate stops on old constructs in changed lines (`modern-tara` 0.9.0: the gate's Modern check and the CI action); Full PASS Modern, 77 checks green, CI 47914392726 including Modern step green (5 min 47 s).
+- [~] D129 — modern constructs in `src/Talvora/Tools` (needs D127, D128); local Full 77 checks green, five documented exceptions; live pending: deploy, both installed smokes and CI
 - [ ] D130 — modern constructs in the rest of `src/Talvora`
 - [ ] D131 — modern constructs in `Talvora.Shared`, `Talvora.Tray` and `Talvora.Installer`
 - [ ] D132 — modern constructs in the C# test projects
@@ -80,9 +80,27 @@ Legend: `[ ]` todo · `[x]` done · `[~]` done but waiting for user evidence · 
 
 (The agent adds one line per observation outside the current card: `file:line — what was seen`. Do not fix them.)
 
+- `src/Talvora/Tools/BuildRunnerTools.Dotnet.cs:291` — D129 SYSLIB1045: diagnostic regex uses current-culture IgnoreCase; generated regex fixes casing at compile time and changes matching in tr-TR (decision 3 behaviour exception).
+- `src/Talvora/Tools/BuildRunnerTools.Dotnet.cs:310` — D129 SYSLIB1045: warning/error totals regex has the same current-culture IgnoreCase contract.
+- `src/Talvora/Tools/BuildRunnerTools.Dotnet.cs:324` — D129 SYSLIB1045: test counts regex uses current-culture IgnoreCase (FAILED differs in tr-TR).
+- `src/Talvora/Tools/ClaudeCliTools.cs:160` — D129 SYSLIB1045: sensitive environment key regex uses current-culture IgnoreCase; changing it changes redaction matching (CREDENTIAL differs in tr-TR); security decision reserved.
+- `src/Talvora/Tools/KnowledgeTools.cs:541` — D129 SYSLIB1054: SDK fix did not convert FindFirstFileW with out Win32FindData and ByValTStr fields; manual marshalling change forbidden.
+
 - `src/Talvora.Shared/TalvoraHttp.cs:8` — user decision 2026-12-06 supersedes D147: default web requests and downloads must identify as the latest stable Chrome, not Talvora, with automatic User-Agent switching and retry on failed downloads. New priority follow-up card requested; dynamic official Chrome version source, offline fallback, bounded compatibility retries, protocol-specific identities and regression coverage need a design. Preserve authentication, rate limits, cancellation and download integrity. Official sources and details in Gitea issue #9 comment 305.
 
 ## Log
+
+- 2026-12-08 — D129 (ChatGPT): before scan 114 files, 153 high and 29 low (EXIT:1); SDK fixes in an isolated HEAD archive, then applied only through revision-checked patches; manual fixed-pattern and collection-expression conversions. Final scan 5 high (decision 3 exceptions below), 29 low untouched: 148 high findings removed across 58 C# files. RED build CS0173 at GitTools.cs:759 (two targetless collection expressions); explicit Dictionary<string,string?> target restored the type, focused build 0 warnings/errors. Full PASS Modern (42.5 s), changed-line report 0 findings, no unscanned files; Full 77 checks, 0 errors, Hepsi geçti. No pinned-test literals needed changes. No Context7 lookup per card; evidence untouched. Deployment, both installed smokes and CI pending.
+  - Self-review — cosmetics: no UI changes.
+  - Self-review — usability: existing tool names, response shapes and tests retained.
+  - Self-review — Turkish: UTF-8 patch comparison matched SDK snapshot before manual changes; original explicit message strings retained.
+  - Self-review — correctness and security: four culture-sensitive regex findings preserved after en-US/tr-TR fixture showed runtime versus generated differences; unsupported FindFirstFileW marshalling unchanged.
+
+- 2026-12-07 — D128 acceptance (ChatGPT): CI 47914392726 green (5 min 47 s); Modern constructs on changed lines step explicitly verified success. Both remotes accepted d451a9bf3f10c76208dd6376130149fad33949c9. Signed-in Full PASS Modern (30.6 s), 77 checks, 0 errors, Hepsi geçti.; C# and PowerShell scanned with 0 findings, waivers, warnings or unscanned files. Context7 evidence unchanged, no deploy per card. Gitea issue #9 comment 331. Post-push evidence joins the next card commit per AGENTS.md 10b.
+  - Self-review — cosmetics: only the prescribed stage label; no layout changes.
+  - Self-review — usability: local and CI Modern checks both proven.
+  - Self-review — Turkish: prescribed Modern yapı taraması label retained.
+  - Self-review — correctness and security: release SHA pin, no bypass flags or permission changes, full gate and CI green.
 
 - 2026-12-07 — D128 (ChatGPT): installed modern-tara 0.9.0 confirmed; RED first: 'D128: the quality gate must contain exactly one modern-tara scan --gate command line.' GREEN: QualityGateModernRegression, QualityGateRegression, ModernizationPolicyRegression and ReleaseWorkflowRegression. Modern check directly after Delivery, worktree git-safe scan with JSON report and no bypass flags; CI delegates to release SHA e4b919c45ed78eae5d56f67a03f82700a6f603ca (v0.9.0), docs-only guard preserved, no inputs or permission changes. Added 18 suggestion-level .editorconfig options, Dependabot ignore and Turkish stage label. Signed-in Full gate PASS Modern (30.6 s), 77 checks, 0 errors, Hepsi geçti.; modern-gate.json: C# 1 file and PowerShell 2 files, 0 findings/waivers/warnings, no unscanned files. Baseline Changed 10 checks green and CI 47911726797 green. No Context7 lookup per card/CTX4; evidence unchanged. No deployment per card. CI and pushes pending.
   - Self-review — cosmetics: only the prescribed Turkish stage label added; no layout changes.

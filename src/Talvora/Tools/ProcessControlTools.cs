@@ -72,9 +72,7 @@ public static class ProcessControlTools
         }
 
         return new TalvoraProcessListResponse(
-            items
-                .OrderBy(item => item.ProcessId)
-                .ToArray());
+            [.. items.OrderBy(item => item.ProcessId)]);
     }
 
     [McpServerTool(
@@ -91,10 +89,7 @@ public static class ProcessControlTools
         CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        if (processId < 0)
-        {
-            throw new ArgumentOutOfRangeException(nameof(processId));
-        }
+        ArgumentOutOfRangeException.ThrowIfNegative(processId);
 
         using var process = TryGetProcess(processId);
         if (process is null)
@@ -131,15 +126,9 @@ public static class ProcessControlTools
         int timeoutSeconds = 30,
         CancellationToken cancellationToken = default)
     {
-        if (processId < 0)
-        {
-            throw new ArgumentOutOfRangeException(nameof(processId));
-        }
+        ArgumentOutOfRangeException.ThrowIfNegative(processId);
 
-        if (timeoutSeconds <= 0)
-        {
-            throw new ArgumentOutOfRangeException(nameof(timeoutSeconds));
-        }
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(timeoutSeconds);
 
         using var process = TryGetProcess(processId);
         if (process is null)

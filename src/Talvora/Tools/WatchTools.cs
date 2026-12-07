@@ -205,15 +205,12 @@ public static class WatchTools
         int internalBufferSize = 32768,
         int maxQueuedEvents = DefaultMaxQueuedEvents)
     {
-        if (maxQueuedEvents < 0 ||
-            maxQueuedEvents > AbsoluteMaxQueuedEvents)
+        if (maxQueuedEvents is < 0 or
+            > AbsoluteMaxQueuedEvents)
         {
             throw new ArgumentOutOfRangeException(nameof(maxQueuedEvents));
         }
-        if (internalBufferSize < 0)
-        {
-            throw new ArgumentOutOfRangeException(nameof(internalBufferSize));
-        }
+        ArgumentOutOfRangeException.ThrowIfNegative(internalBufferSize);
 
         var fullPath = Path.GetFullPath(path);
         if (!Directory.Exists(fullPath))
@@ -351,7 +348,7 @@ public static class WatchTools
 
         if (consume)
         {
-            result = new List<TalvoraWatchEvent>();
+            result = [];
 
             while (runtime.Events.TryPeek(out var head) &&
                    head.Sequence <= afterSequence)
@@ -383,7 +380,7 @@ public static class WatchTools
                 query = query.Take(maxEvents);
             }
 
-            result = query.ToList();
+            result = [.. query];
         }
 
         var resyncRequired =

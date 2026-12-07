@@ -117,7 +117,7 @@ public static partial class DeveloperTools
             "service" => CommandResolver.ResolveAll([command]),
             _ => throw new ArgumentOutOfRangeException(nameof(scope), scope, "scope is user or service."),
         };
-        var result = includeAll ? matches : matches.Take(1).ToArray();
+        var result = includeAll ? matches : [.. matches.Take(1)];
 
         return new TalvoraCommandResolveResponse(
             command,

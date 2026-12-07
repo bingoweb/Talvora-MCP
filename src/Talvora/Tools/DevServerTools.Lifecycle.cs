@@ -80,7 +80,7 @@ public static partial class DevServerTools
             normalizedHttpUrl,
             httpMethod.Trim(),
             new Dictionary<string, string?>(
-                httpHeaders ?? new Dictionary<string, string?>(),
+                httpHeaders ?? [],
                 StringComparer.OrdinalIgnoreCase),
             expectedStatusCodes?.Distinct().Order().ToArray() ?? [],
             requireAll,
@@ -270,11 +270,7 @@ public static partial class DevServerTools
         int logTailBytes = 16 * 1024,
         CancellationToken cancellationToken = default)
     {
-        if (timeoutSeconds < 0)
-        {
-            throw new ArgumentOutOfRangeException(
-                nameof(timeoutSeconds));
-        }
+        ArgumentOutOfRangeException.ThrowIfNegative(timeoutSeconds);
 
         ValidateLogTailBytes(logTailBytes);
 
@@ -306,11 +302,7 @@ public static partial class DevServerTools
         bool deleteArtifacts = false,
         CancellationToken cancellationToken = default)
     {
-        if (timeoutSeconds < 0)
-        {
-            throw new ArgumentOutOfRangeException(
-                nameof(timeoutSeconds));
-        }
+        ArgumentOutOfRangeException.ThrowIfNegative(timeoutSeconds);
 
         _ = await ReadMetadataAsync(jobId, cancellationToken);
 
@@ -352,11 +344,7 @@ public static partial class DevServerTools
             int logTailBytes,
             CancellationToken cancellationToken)
     {
-        if (timeoutSeconds < 0)
-        {
-            throw new ArgumentOutOfRangeException(
-                nameof(timeoutSeconds));
-        }
+        ArgumentOutOfRangeException.ThrowIfNegative(timeoutSeconds);
 
         var stopwatch = Stopwatch.StartNew();
 

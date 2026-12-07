@@ -70,7 +70,7 @@ public static partial class NetworkDiagnosticTools
 
         using var socket = new ClientWebSocket();
 
-        foreach (var pair in headers ?? new Dictionary<string, string>())
+        foreach (var pair in headers ?? [])
         {
             socket.Options.SetRequestHeader(pair.Key, pair.Value);
         }

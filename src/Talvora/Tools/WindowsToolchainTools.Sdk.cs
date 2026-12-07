@@ -86,10 +86,9 @@ public static partial class WindowsToolchainTools
             }
         }
 
-        return result
+        return [.. result
             .GroupBy(item => item.Version, StringComparer.OrdinalIgnoreCase)
             .Select(group => group.First())
-            .OrderByDescending(item => Version.Parse(item.Version))
-            .ToArray();
+            .OrderByDescending(item => Version.Parse(item.Version))];
     }
 }

@@ -277,7 +277,7 @@ public static partial class DeveloperTools
         IEnumerable<FileSystemInfo> candidates;
         if (File.Exists(fullRoot))
         {
-            candidates = new FileSystemInfo[] { new FileInfo(fullRoot) };
+            candidates = [new FileInfo(fullRoot)];
         }
         else if (Directory.Exists(fullRoot))
         {
@@ -473,7 +473,7 @@ public static partial class DeveloperTools
 
     private static string[] NormalizePatterns(string[]? patterns) =>
         patterns is { Length: > 0 }
-            ? patterns.Where(value => !string.IsNullOrWhiteSpace(value)).ToArray()
+            ? [.. patterns.Where(value => !string.IsNullOrWhiteSpace(value))]
             : ["*"];
 
     private static bool MatchesAny(
@@ -529,10 +529,10 @@ public static partial class DeveloperTools
         string detail) =>
         detail == "full"
             ? entries.Cast<object>().ToArray()
-            : entries.Select(entry =>
+            : [.. entries.Select(entry =>
                 (object)new TalvoraCompactFileSearchEntry(
                     Path.GetRelativePath(root, entry.Path),
-                    entry.Length)).ToArray();
+                    entry.Length))];
 
     private static TalvoraFileSearchEntry ToSearchEntry(FileSystemInfo info)
     {
@@ -566,7 +566,7 @@ public static partial class DeveloperTools
             FileSystemInfo[] children;
             try
             {
-                children = directory.EnumerateFileSystemInfos().ToArray();
+                children = [.. directory.EnumerateFileSystemInfos()];
                 Array.Sort(
                     children,
                     (left, right) =>

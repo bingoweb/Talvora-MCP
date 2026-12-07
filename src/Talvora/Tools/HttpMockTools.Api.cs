@@ -121,7 +121,7 @@ public static partial class HttpMockTools
                 defaultStatusCode,
                 defaultContentType,
                 new Dictionary<string, string>(
-                    defaultHeaders ?? new Dictionary<string, string>(),
+                    defaultHeaders ?? [],
                     StringComparer.OrdinalIgnoreCase),
                 responseBody),
             MaxQueuedRequests = effectiveMaxQueuedRequests,
@@ -218,7 +218,7 @@ public static partial class HttpMockTools
 
         if (consume)
         {
-            result = new List<TalvoraHttpMockRequest>();
+            result = [];
 
             while (runtime.Requests.TryPeek(out var head) &&
                    head.Sequence <= afterSequence)
@@ -246,7 +246,7 @@ public static partial class HttpMockTools
                 query = query.Take(maxRequests);
             }
 
-            result = query.ToList();
+            result = [.. query];
         }
 
         return new TalvoraHttpMockReadResponse(
@@ -300,7 +300,7 @@ public static partial class HttpMockTools
             statusCode,
             contentType,
             new Dictionary<string, string>(
-                headers ?? new Dictionary<string, string>(),
+                headers ?? [],
                 StringComparer.OrdinalIgnoreCase),
             bytes);
 

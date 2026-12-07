@@ -38,8 +38,8 @@ internal sealed class AgentJobRegistry
     private const int MaximumActiveJobs = 4;
     private const int MaximumRememberedJobs = 120;
     private const int RetainedJobsAfterPrune = 100;
-    private readonly object _gate = new();
-    private readonly Dictionary<string, Job> _jobs = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Lock _gate = new();
+    private readonly Dictionary<string, Job> _jobs = [with(StringComparer.OrdinalIgnoreCase)];
     private readonly string _root;
 
     internal sealed class Job
@@ -133,9 +133,9 @@ internal sealed class AgentJobRegistry
             throw new ArgumentOutOfRangeException(nameof(maxResults));
         lock (_gate)
         {
-            return _jobs.Values.Where(job => job.Metadata.Engine == engine)
+            return [.. _jobs.Values.Where(job => job.Metadata.Engine == engine)
                 .OrderByDescending(job => job.Metadata.CreatedAtUtc)
-                .Take(maxResults).ToArray();
+                .Take(maxResults)];
         }
     }
 
@@ -165,7 +165,7 @@ internal sealed class AgentJobRegistry
 
     internal void RecordProcess(Job job, int pid, DateTimeOffset startTimeUtc)
     {
-        if (pid <= 0) throw new ArgumentOutOfRangeException(nameof(pid));
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(pid);
         lock (_gate)
         {
             var old = job.Metadata;

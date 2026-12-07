@@ -13,16 +13,8 @@ internal static class BoundedTextTailReader
         bool serverLineCeilingApplied,
         CancellationToken cancellationToken)
     {
-        if (effectiveLineCount <= 0)
-        {
-            throw new ArgumentOutOfRangeException(
-                nameof(effectiveLineCount));
-        }
-        if (characterLimit <= 0)
-        {
-            throw new ArgumentOutOfRangeException(
-                nameof(characterLimit));
-        }
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(effectiveLineCount);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(characterLimit);
 
         using var stream = new FileStream(
             fullPath,
@@ -207,18 +199,13 @@ internal static class BoundedTextTailReader
         string Text,
         bool Truncated);
 
-    private sealed class BoundedLineSuffixBuffer
+    private sealed class BoundedLineSuffixBuffer(
+        int limit)
     {
-        private readonly int limit;
+        private readonly int limit = limit;
         private readonly StringBuilder builder = new();
         private char[]? ring;
         private int next;
-
-        public BoundedLineSuffixBuffer(
-            int limit)
-        {
-            this.limit = limit;
-        }
 
         public bool Truncated { get; private set; }
 

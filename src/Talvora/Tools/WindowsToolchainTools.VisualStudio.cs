@@ -61,10 +61,7 @@ public static partial class WindowsToolchainTools
         int timeoutSeconds = 60,
         CancellationToken cancellationToken = default)
     {
-        if (timeoutSeconds < 0)
-        {
-            throw new ArgumentOutOfRangeException(nameof(timeoutSeconds));
-        }
+        ArgumentOutOfRangeException.ThrowIfNegative(timeoutSeconds);
 
         var instances = await DiscoverVisualStudioInstancesAsync(cancellationToken);
         var selectedPath = string.IsNullOrWhiteSpace(installationPath)

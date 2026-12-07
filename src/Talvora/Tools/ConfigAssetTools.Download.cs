@@ -37,10 +37,7 @@ public static partial class ConfigAssetTools
         {
             throw new ArgumentException("A valid absolute URI is required.", nameof(url));
         }
-        if (timeoutSeconds < 0)
-        {
-            throw new ArgumentOutOfRangeException(nameof(timeoutSeconds));
-        }
+        ArgumentOutOfRangeException.ThrowIfNegative(timeoutSeconds);
 
         var destination = Path.GetFullPath(destinationPath);
         SourceMutationPolicy.EnsureGenericDestinationMutationAllowed(
@@ -67,7 +64,7 @@ public static partial class ConfigAssetTools
             allowAutoRedirect);
         using var request = new HttpRequestMessage(HttpMethod.Get, uri);
 
-        foreach (var pair in headers ?? new Dictionary<string, string>())
+        foreach (var pair in headers ?? [])
         {
             if (!request.Headers.TryAddWithoutValidation(pair.Key, pair.Value))
             {

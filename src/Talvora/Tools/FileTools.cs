@@ -105,15 +105,8 @@ public static class FileTools
         long maxResponseCharacters,
         CancellationToken cancellationToken)
     {
-        if (maxResults <= 0)
-        {
-            throw new ArgumentOutOfRangeException(nameof(maxResults));
-        }
-        if (maxResponseCharacters <= 0)
-        {
-            throw new ArgumentOutOfRangeException(
-                nameof(maxResponseCharacters));
-        }
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxResults);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxResponseCharacters);
 
         var fullPath = Path.GetFullPath(path);
         var option = recursive ? SearchOption.AllDirectories : SearchOption.TopDirectoryOnly;

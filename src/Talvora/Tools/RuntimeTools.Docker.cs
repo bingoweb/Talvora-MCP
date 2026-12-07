@@ -244,7 +244,7 @@ public static partial class RuntimeTools
         arguments.Add(container);
 
         return DockerRun(
-            arguments.ToArray(),
+            [.. arguments],
             dockerExecutable,
             workingDirectory,
             environment: null,
@@ -301,7 +301,7 @@ public static partial class RuntimeTools
         }
 
         foreach (var pair in containerEnvironment
-                     ?? new Dictionary<string, string>())
+                     ?? [])
         {
             arguments.Add("--env");
             arguments.Add($"{pair.Key}={pair.Value}");
@@ -311,7 +311,7 @@ public static partial class RuntimeTools
         arguments.AddRange(command);
 
         return DockerRun(
-            arguments.ToArray(),
+            [.. arguments],
             dockerExecutable,
             workingDirectory,
             environment,
@@ -366,7 +366,7 @@ public static partial class RuntimeTools
         ArgumentNullException.ThrowIfNull(arguments);
 
         return DockerRun(
-            new[] { "compose" }.Concat(arguments).ToArray(),
+            ["compose", .. arguments],
             dockerExecutable,
             workingDirectory,
             environment,

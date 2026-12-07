@@ -30,18 +30,9 @@ public static partial class ConfigAssetTools
         CancellationToken cancellationToken = default)
     {
         ProtectedSecretPaths.ThrowIfProtected(path);
-        if (startLine < 1)
-        {
-            throw new ArgumentOutOfRangeException(nameof(startLine));
-        }
-        if (lineCount < 0)
-        {
-            throw new ArgumentOutOfRangeException(nameof(lineCount));
-        }
-        if (startCharacter < 0)
-        {
-            throw new ArgumentOutOfRangeException(nameof(startCharacter));
-        }
+        ArgumentOutOfRangeException.ThrowIfLessThan(startLine, 1);
+        ArgumentOutOfRangeException.ThrowIfNegative(lineCount);
+        ArgumentOutOfRangeException.ThrowIfNegative(startCharacter);
 
         var effectiveLineCount =
             lineCount == 0
@@ -112,7 +103,7 @@ public static partial class ConfigAssetTools
             effectiveLineCount,
             beforeLine,
             AbsoluteTextResponseCharacters,
-            lineCount == 0 || lineCount > AbsoluteTextResponseLines,
+            lineCount is 0 or > AbsoluteTextResponseLines,
             cancellationToken);
 
         if (waitForPattern is null || waitSeconds == 0)

@@ -69,9 +69,7 @@ public static partial class QualityTools
 
         var effectivePatterns =
             patterns is { Length: > 0 }
-                ? patterns
-                    .Where(value => !string.IsNullOrWhiteSpace(value))
-                    .ToArray()
+                ? [.. patterns.Where(value => !string.IsNullOrWhiteSpace(value))]
                 : DefaultArtifactPatterns;
 
         var artifacts = new List<TalvoraArtifactEntry>();
@@ -96,16 +94,14 @@ public static partial class QualityTools
             DirectoryInfo[] directories;
             try
             {
-                files = directory
+                files = [.. directory
                     .EnumerateFiles()
-                    .OrderBy(file => file.FullName, StringComparer.OrdinalIgnoreCase)
-                    .ToArray();
+                    .OrderBy(file => file.FullName, StringComparer.OrdinalIgnoreCase)];
 
                 directories = recursive
-                    ? directory
+                    ? [.. directory
                         .EnumerateDirectories()
-                        .OrderBy(item => item.FullName, StringComparer.OrdinalIgnoreCase)
-                        .ToArray()
+                        .OrderBy(item => item.FullName, StringComparer.OrdinalIgnoreCase)]
                     : [];
             }
             catch (Exception ex) when (

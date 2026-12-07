@@ -88,16 +88,10 @@ public static class GitHubCliTools
     {
         ArgumentNullException.ThrowIfNull(arguments);
 
-        var executable = string.IsNullOrWhiteSpace(ghExecutable)
+        var executable = (string.IsNullOrWhiteSpace(ghExecutable)
             ? ResolveGh()
-            : ResolveExplicitGh(ghExecutable);
-
-        if (executable is null)
-        {
-            throw new FileNotFoundException(
+            : ResolveExplicitGh(ghExecutable)) ?? throw new FileNotFoundException(
                 "GitHub CLI executable was not found.");
-        }
-
         var result = await InteractiveUserProcessRunner.RunAsync(
             executable,
             NormalizeWorkingDirectory(workingDirectory),

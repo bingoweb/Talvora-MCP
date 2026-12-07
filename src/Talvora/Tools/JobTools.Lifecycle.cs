@@ -123,7 +123,7 @@ public static partial class JobTools
                 var requestPath = Path.Combine(userFolder, "request.json");
                 var prefix = "talvora-job-" + jobId;
                 var request = new UserJobRelay.UserJobRequest(
-                    resolved, cwd, arguments ?? [], environment ?? new Dictionary<string, string?>(),
+                    resolved, cwd, arguments ?? [], environment ?? [],
                     clearEnvironment, prefix + "-in", prefix + "-out", prefix + "-err",
                     Path.Combine(userFolder, "child.pid"), Path.Combine(userFolder, "exit.code"));
                 await File.WriteAllTextAsync(requestPath,
