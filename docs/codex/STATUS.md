@@ -64,9 +64,9 @@ Legend: `[ ]` todo · `[x]` done · `[~]` done but waiting for user evidence · 
 - [x] CTX5 — the installed smoke asks Context7 live at most once a day; live count 36→38→38, both pushes without evidence changes, CI 47911726797 green (5 min 38 s).
 - [x] D128 — the gate stops on old constructs in changed lines (`modern-tara` 0.9.0: the gate's Modern check and the CI action); Full PASS Modern, 77 checks green, CI 47914392726 including Modern step green (5 min 47 s).
 - [x] D129 — modern constructs in `src/Talvora/Tools` (needs D127, D128); 153→5 high findings with documented exceptions, Full 77 checks green, installed 74dad88, both smokes green, CI 47920022559 green (6 min 37 s).
-- [~] D130 — modern constructs in the rest of `src/Talvora`; 140→3 high findings in scope, Full 77 checks green; live pending: deploy, both installed smokes and CI
-- [ ] D131 — modern constructs in `Talvora.Shared`, `Talvora.Tray` and `Talvora.Installer`
-- [ ] D132 — modern constructs in the C# test projects
+- [x] D130 — modern constructs in the rest of `src/Talvora`; 140→3 high findings in scope with documented exceptions, Full 77 checks green, installed 1c06053, both smokes green, CI 47924609006 green (4 min 55 s).
+- [?] D131 — modern constructs in `Talvora.Shared`, `Talvora.Tray` and `Talvora.Installer`; waiting for Claude: P-63
+- [?] D132 — modern constructs in the C# test projects; waiting for D131
 - [C] D118v — README and `docs/media` screenshots retaken without Penpot, both themes; DESIGN-SANTRAL and DESIGN-CONTROL-CENTER without Penpot (Claude; needs D118 installed)
 
 ## User queue
@@ -93,6 +93,18 @@ Legend: `[ ]` todo · `[x]` done · `[~]` done but waiting for user evidence · 
 - `src/Talvora.Shared/TalvoraHttp.cs:8` — user decision 2026-12-06 supersedes D147: default web requests and downloads must identify as the latest stable Chrome, not Talvora, with automatic User-Agent switching and retry on failed downloads. New priority follow-up card requested; dynamic official Chrome version source, offline fallback, bounded compatibility retries, protocol-specific identities and regression coverage need a design. Preserve authentication, rate limits, cancellation and download integrity. Official sources and details in Gitea issue #9 comment 305.
 
 ## Log
+
+- 2026-12-08 — P-63 / D131 blocked (ChatGPT): baseline 200 high / 41 low; trial 11 high / 41 low; standalone manifest regression green after retaining three initializers, culture-sensitive classifications preserved; Build and Modern passed, Full 69 checks / 1 error at PS:ModernizationPolicyRegression (immutable N5 checksum). Reverted all 77 trial source/project files; git status confirms no remaining source changes. Proposal P-63 records the eight findings in three hash-pinned sources and options, without changing the approved reference manifest or tests. No Context7 lookup per card; evidence file untouched. No installer or runtime changes. D132 waits for D131. Gitea issue #9 comment 334.
+  - Self-review — cosmetics: approved design sources restored; no visible changes.
+  - Self-review — usability: no runtime or tool-surface change shipped.
+  - Self-review — Turkish: existing messages retained, no new visible copy.
+  - Self-review — correctness and security: preserved immutable design check, standalone compilation and culture-sensitive matching; no red gate reported as green.
+
+- 2026-12-08 — D130 acceptance (ChatGPT): CI 47924609006 green (4 min 55 s), required Modern step passed; both remotes accepted 1c06053ef5950e67b0ba843f084b3c42f16a5f4e. Clean-HEAD installer deployed; /healthz HTTP 200 exact sourceCommit, PID 22188. Both installed MCP smokes GREEN (228 tools). Full 77 checks, 0 errors, PASS Modern (27.9 s), changed-line report 0 findings/warnings/unscanned; in-scope high findings 140→3 with documented decision 3 exceptions, low 3 unchanged. Gitea issue #9 comment 333. Post-push evidence joins the next card commit per AGENTS.md 10b.
+  - Self-review — cosmetics: no visible design changes.
+  - Self-review — usability: same tool surface and installed smokes green.
+  - Self-review — Turkish: explicit strings retained; UTF-8 patches checked.
+  - Self-review — correctness and security: preserved culture-sensitive matching and unsupported native marshalling; full gate and CI green.
 
 - 2026-12-08 — D130 (ChatGPT): before scan 173 files, 145 high (140 in scope) and 32 low, EXIT:1. Applied SDK style/analyzer fixes from a scoped isolated HEAD archive through revision-checked patches, then remaining safe collection and regex changes. Final scan 8 high (5 D129 and 3 D130 decision-3 exceptions), 32 low untouched: 137 high findings removed across 34 C# files. Culture fixture across 890 cultures: Passed 0 differences, Failed 897 differences; preserved Failed and the two unsupported native marshaling conversions. Focused builds 0 errors/warnings; signed-in Full PASS Modern (27.9 s), 77 checks, 0 errors, Hepsi geçti.; changed-line report 0 findings/warnings/unscanned. No pinned-test changes or Context7 lookup; evidence untouched. Deployment, installed smokes and CI pending.
   - Self-review — cosmetics: no visible design changes.

@@ -20,7 +20,15 @@
 
 ## Open
 
-(none)
+### P-63 — D131 — modernisation conflicts with immutable Phosphor source checksums
+- Date: 2026-12-08, HEAD 1c06053ef5950e67b0ba843f084b3c42f16a5f4e
+- Card text: "src/Talvora.Shared/**/*.cs", "src/Talvora.Tray/**/*.cs", "src/Talvora.Installer/**/*.cs"; D129 Acceptance "signed-in Full gate Hepsi geçti." Decision 3 allows only behaviour, unsupported marshalling and standalone compilation exceptions.
+- Problem: D131's prescribed SDK and manual fixes reduced 200 high-confidence findings to 11; 41 low-confidence findings unchanged. The signed-in Full gate passed Build, Context7 and Modern (23.9 s), but stopped at 69 checks, one error, PS:ModernizationPolicyRegression: tests/ModernizationPolicyRegression.ps1:98, "N5 Phosphor source differs from approved checksum: src/Talvora.Tray/DesktopProgressNotificationWindow.cs". Lines 76–99 compare immutable reference and live source against docs/codex/reference/worklog-phosphor/SHA256SUMS.txt. The three modernised, hash-pinned sources have eight baseline findings: DesktopProgressNotificationWindow.cs:541,544,548,553 (SYSLIB1054); Worklog/UnifiedDiffViewParser.cs:265 (IDE0056); Worklog/WorklogCardMapper.cs:63,81,196 (IDE0305). Updating the reference manifest or removing its check is outside D131's Files and would alter an approved design guard. Evidence: artifacts/D131/before.json, after-sdk.json, final.json, format-retry.log and artifacts/D131-gate2.log. The trial also confirmed standalone Add-Type CS0103 for the C# 15 with(...) syntax at TalvoraMcpToolSurfacePolicy.cs:26; three current-culture RegexOptions.IgnoreCase command classifications differed from invariant under tr-TR (VITEST, MSBUILD, GIT STATUS); the SDK declined two Process32First/Next marshalling fixes, and the three installer findings were retained per D131's explicit Add-Type/anchor exception. ToolManifestDocumentationRegression passed after retaining the three standalone collection initializers. The SDK analyzer initially threw NotSupportedException changing compilation options; AllowUnsafeBlocks in the isolated Shared project resolved that. A target-typed conditional failed with CS1503 in InteractiveUserProcessRunner.cs:106 and was corrected with an explicit Dictionary local without changing the concrete type. No Context7 lookup required.
+- Options:
+  1. Exclude precisely the three hash-pinned live sources from D131's scan/modernisation or allow their eight findings as explicit exceptions; keep the immutable reference manifest and regression unchanged.
+  2. Claude reviews the three source changes, updates the approved reference copies and their SHA-256 manifest itself, and reconciles D131's scope and acceptance; keep the same checksum check, both-theme visual verification and all other gates.
+- Partial work: reverted (yes; all 77 trial source/project file edits reverted by revision-checked talvora_apply_patch. Only proposal/status documents remain changed; no installer deployment, no test weakening, no runtime changes. Gitea issue #9 comment 334.)
+- Decision (Claude): _pending_
 
 ## Decided
 
