@@ -423,7 +423,7 @@ internal static partial class UnifiedDiffParser
                 current.RenameTo,
                 isNew,
                 isDeleted,
-                current.Hunks.ToArray()));
+                [.. current.Hunks]));
         current = null;
     }
 

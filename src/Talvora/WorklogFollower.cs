@@ -55,10 +55,37 @@ internal static partial class WorklogFollower
         ["BusinessBootstrap"] = "Başlangıç kurulumu testi",
     };
 
+    [GeneratedRegex(@"^[A-Za-z0-9._-]+$", RegexOptions.CultureInvariant)]
+    private static partial Regex PowerShellStageNamePattern { get; }
+
+    [GeneratedRegex(@"(?:\*>\s*|(?<=\s)>\s*)(?<path>""[^""]+""|'[^']+'|[^\s;&|]+)", RegexOptions.CultureInvariant)]
+    private static partial Regex LogRedirectPathPattern { get; }
+
+    [GeneratedRegex(@"(?m)^START\s+(?<name>[A-Za-z]+)(?:\s+(?<count>\d+))?\s*$", RegexOptions.CultureInvariant)]
+    private static partial Regex GateStartPattern { get; }
+
+    [GeneratedRegex(@"(?m)^(?<kind>START|PASS|FAIL)\s+(?<name>[A-Za-z]+)(?:\s+(?<count>\d+))?", RegexOptions.CultureInvariant)]
+    private static partial Regex GateStagePattern { get; }
+
+    [GeneratedRegex(@"(?m)^PASS\s+", RegexOptions.CultureInvariant)]
+    private static partial Regex GatePassPattern { get; }
+
+    [GeneratedRegex(@"(?m)^FAIL\s+", RegexOptions.CultureInvariant)]
+    private static partial Regex GateFailPattern { get; }
+
+    [GeneratedRegex(@"(?m)^(?<checks>\d+) kontrol, (?<errors>\d+) hata\s*$", RegexOptions.CultureInvariant)]
+    private static partial Regex GateSummaryPattern { get; }
+
+    [GeneratedRegex(@"(?m)^Kontrol başarısız:\s*(?<name>[^\r\n]+)")]
+    private static partial Regex GateFailureReasonPattern { get; }
+
+    [GeneratedRegex(@"""SizeBytes""\s*:\s*(?<bytes>\d+)[^\r\n]*?""Sha256""\s*:\s*""(?<sha>[0-9a-fA-F]{64})""")]
+    private static partial Regex InstallerBuildResultPattern { get; }
+
     internal static string? StageLabel(string name) =>
         Stages.TryGetValue(name, out var label) ? label
         : name.StartsWith("PS:", StringComparison.Ordinal) &&
-          Regex.IsMatch(name[3..], @"^[A-Za-z0-9._-]+$", RegexOptions.CultureInvariant)
+          PowerShellStageNamePattern.IsMatch(name[3..])
             ? "PowerShell test betiği · " + name[3..] + ".ps1"
             : null;
 
@@ -80,9 +107,7 @@ internal static partial class WorklogFollower
     /// <summary>Untrusted redirect paths are allowed only within the requested workspace.</summary>
     internal static string? ResolveLogPath(IReadOnlyList<string> args, string workspace)
     {
-        var match = Regex.Match(string.Join(' ', args),
-            @"(?:\*>\s*|(?<=\s)>\s*)(?<path>""[^""]+""|'[^']+'|[^\s;&|]+)",
-            RegexOptions.CultureInvariant);
+        var match = LogRedirectPathPattern.Match(string.Join(' ', args));
         if (!match.Success) return null;
         var candidate = match.Groups["path"].Value.Trim('"', '\'');
         return ResolveContainedLogPath(candidate, workspace);
@@ -182,14 +207,10 @@ internal static partial class WorklogFollower
         var elapsed = Duration(started);
         if (kind == JobKind.Ci) return "GitHub denetimi sürüyor · " + elapsed;
         if (kind != JobKind.QualityGate) return elapsed;
-        var stages = Regex.Matches(log,
-            @"(?m)^START\s+(?<name>[A-Za-z]+)(?:\s+(?<count>\d+))?\s*$",
-            RegexOptions.CultureInvariant);
+        var stages = GateStartPattern.Matches(log);
         if (stages.Count == 0) return elapsed;
         var open = new List<Match>();
-        foreach (Match entry in Regex.Matches(log,
-            @"(?m)^(?<kind>START|PASS|FAIL)\s+(?<name>[A-Za-z]+)(?:\s+(?<count>\d+))?",
-            RegexOptions.CultureInvariant))
+        foreach (Match entry in GateStagePattern.Matches(log))
         {
             if (entry.Groups["kind"].Value == "START")
             {
@@ -206,8 +227,8 @@ internal static partial class WorklogFollower
         var latest = open.Count == 0 ? stages[^1] : open[^1];
         var stage = StageLabel(latest.Groups["name"].Value);
         if (stage is null) return elapsed;
-        var passed = Regex.Matches(log, @"(?m)^PASS\s+", RegexOptions.CultureInvariant).Count;
-        var errors = Regex.Matches(log, @"(?m)^FAIL\s+", RegexOptions.CultureInvariant).Count;
+        var passed = GatePassPattern.Matches(log).Count;
+        var errors = GateFailPattern.Matches(log).Count;
         if (latest.Groups["name"].Value == "ParallelPhase" &&
             latest.Groups["count"].Success)
             stage = "Paralel testler (" + latest.Groups["count"].Value + " kontrol birlikte)";
@@ -223,16 +244,14 @@ internal static partial class WorklogFollower
         var validExit = exitCode == 0;
         if (kind == JobKind.QualityGate)
         {
-            var summary = Regex.Match(log,
-                @"(?m)^(?<checks>\d+) kontrol, (?<errors>\d+) hata\s*$",
-                RegexOptions.CultureInvariant);
+            var summary = GateSummaryPattern.Match(log);
             if (summary.Success)
             {
                 var fact = summary.Groups["checks"].Value + " kontrol · " +
                     summary.Groups["errors"].Value + " hata · " + duration;
                 var failed = summary.Groups["errors"].Value != "0" ||
                     !log.Contains("Hepsi geçti.", StringComparison.Ordinal);
-                var reason = Regex.Match(log, @"(?m)^Kontrol başarısız:\s*(?<name>[^\r\n]+)");
+                var reason = GateFailureReasonPattern.Match(log);
                 var label = reason.Success ? StageLabel(reason.Groups["name"].Value) : null;
                 return new Outcome(validExit && !failed,
                     validExit && !failed ? "Kalite kontrolü geçti" : "Kalite kontrolü başarısız",
@@ -255,8 +274,7 @@ internal static partial class WorklogFollower
         }
         if (kind == JobKind.InstallerBuild && validExit)
         {
-            var json = Regex.Match(log,
-                @"""SizeBytes""\s*:\s*(?<bytes>\d+)[^\r\n]*?""Sha256""\s*:\s*""(?<sha>[0-9a-fA-F]{64})""");
+            var json = InstallerBuildResultPattern.Match(log);
             if (json.Success &&
                 long.TryParse(json.Groups["bytes"].Value, CultureInfo.InvariantCulture, out var bytes))
                 return new Outcome(true, "Kurulum paketi hazırlandı",
@@ -515,15 +533,20 @@ internal sealed partial class TalvoraDesktopProgressNotifier
         return true;
     }
 
+    [GeneratedRegex(@"""launched""\s*:\s*true(?=\s*[,}])")]
+    private static partial Regex DeployLaunchedPattern { get; }
+
+    [GeneratedRegex(@"""sourceCommit""\s*:\s*""(?<commit>[0-9a-fA-F]{7,64})""")]
+    private static partial Regex DeploySourceCommitPattern { get; }
+
     private async Task<bool> TryPersistFollowedDeployAsync<T>(
         string operationId, OperationNarrative narrative, T result, DateTimeOffset started)
     {
         if (narrative.Category != OperationCategory.Deployment) return false;
         var output = FactText(ResultJson(result), "standardOutput");
         var launched = !string.IsNullOrWhiteSpace(output) &&
-            Regex.IsMatch(output, @"""launched""\s*:\s*true(?=\s*[,}])");
-        var commit = Regex.Match(output ?? string.Empty,
-            @"""sourceCommit""\s*:\s*""(?<commit>[0-9a-fA-F]{7,64})""");
+            DeployLaunchedPattern.IsMatch(output);
+        var commit = DeploySourceCommitPattern.Match(output ?? string.Empty);
         if (!launched || !commit.Success)
         {
             _logger.LogInformation(
@@ -541,9 +564,9 @@ internal sealed partial class TalvoraDesktopProgressNotifier
                     SessionKey = active.Session.Key,
                     BeganUtc = active.Session.BeganUtc,
                     Steps = active.Session.Steps,
-                    Timeline = active.Session.Timeline.Take(DesktopProgressProtocol.MaximumTimelineEntries).ToArray(),
+                    Timeline = [.. active.Session.Timeline.Take(DesktopProgressProtocol.MaximumTimelineEntries)],
                     TaskNote = active.Session.TaskNote,
-                    ChangedFiles = active.Session.ChangedFiles.Take(500).ToArray(),
+                    ChangedFiles = [.. active.Session.ChangedFiles.Take(500)],
                     LastBuild = active.Session.LastBuild,
                     LastTests = active.Session.LastTests,
                 };

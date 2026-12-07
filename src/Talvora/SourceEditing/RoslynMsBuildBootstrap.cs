@@ -8,7 +8,7 @@ internal sealed record RoslynMsBuildRegistration(
 
 internal static class RoslynMsBuildBootstrap
 {
-    private static readonly object Gate = new();
+    private static readonly Lock Gate = new();
     private static RoslynMsBuildRegistration? registration;
 
     public static RoslynMsBuildRegistration EnsureRegistered(
@@ -38,7 +38,7 @@ internal static class RoslynMsBuildBootstrap
             try
             {
                 instances =
-                    MSBuildLocator
+                    [.. MSBuildLocator
                         .QueryVisualStudioInstances(
                             new VisualStudioInstanceQueryOptions
                             {
@@ -52,8 +52,7 @@ internal static class RoslynMsBuildBootstrap
                         .OrderByDescending(instance => instance.Version)
                         .ThenBy(
                             instance => instance.MSBuildPath,
-                            StringComparer.OrdinalIgnoreCase)
-                        .ToArray();
+                            StringComparer.OrdinalIgnoreCase)];
             }
             catch (Exception ex) when (
                 ex is InvalidOperationException or

@@ -40,11 +40,12 @@ internal static partial class DeclarationLine
         return null;
     }
 
-    private static readonly HashSet<string> Keywords = new(StringComparer.Ordinal)
-    {
+    private static readonly HashSet<string> Keywords =
+    [
+        with(StringComparer.Ordinal),
         "if", "for", "foreach", "while", "switch", "catch", "using", "return", "lock", "fixed",
         "sizeof", "typeof", "nameof", "default", "new", "await", "function", "elif", "else",
-    };
+    ];
 
     private static string Clip(string value) =>
         value.Length <= DesktopProgressProtocol.MaximumPlaceCharacters

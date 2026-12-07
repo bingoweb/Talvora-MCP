@@ -110,7 +110,7 @@ internal sealed class TalvoraSystemStorageMaintenanceService(
                                 DateTimeOffset.UtcNow -
                                 TestArtifactRetention,
                                 TalvoraOwnedTempCleanup.TestPrefixes,
-                                Array.Empty<string>(),
+                                [],
                                 cancellationToken,
                                 IsSystemOwnedCleanupCandidate,
                                 IsSystemOwnedCleanupCandidate);
@@ -301,7 +301,7 @@ internal sealed class TalvoraSystemStorageMaintenanceService(
                     "Temp"));
         }
 
-        return roots.ToArray();
+        return [.. roots];
     }
 
     private static void AddRoot(

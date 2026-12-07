@@ -21,8 +21,7 @@ internal sealed partial class TalvoraDesktopProgressNotifier
 
     private static string[] FactStrings(JsonElement value, string key) =>
         TryGetPropertyIgnoreCase(value, key, out var field) && field.ValueKind == JsonValueKind.Array
-            ? field.EnumerateArray().Where(item => item.ValueKind == JsonValueKind.String)
-                .Select(item => item.GetString()!).ToArray() : [];
+            ? [.. field.EnumerateArray().Where(item => item.ValueKind == JsonValueKind.String).Select(item => item.GetString()!)] : [];
 
     private static string DescribeFactFiles(IReadOnlyList<string> files)
     {
@@ -45,6 +44,39 @@ internal sealed partial class TalvoraDesktopProgressNotifier
         }
         return added <= int.MaxValue && removed <= int.MaxValue ? ((int)added, (int)removed) : (null, null);
     }
+
+    [GeneratedRegex(@"(?m)^\s*(?<files>\d+) files? changed(?:, (?<added>\d+) insertions?\(\+\))?(?:, (?<removed>\d+) deletions?\(-\))?\s*$",
+        RegexOptions.CultureInvariant)]
+    private static partial Regex GitStatisticsPattern { get; }
+
+    [GeneratedRegex(@"(?m)^(?<added>\d+)\t(?<removed>\d+)\t[^\r\n]+$", RegexOptions.CultureInvariant)]
+    private static partial Regex GitNumstatPattern { get; }
+
+    [GeneratedRegex(@"(?m)^\s*[+*]?\s*[0-9a-f]{4,40}\.\.{1,2}[0-9a-f]{4,40}\s+[^\r\n]+\s+->\s+\S+",
+        RegexOptions.CultureInvariant)]
+    private static partial Regex GitFetchUpdatePattern { get; }
+
+    [GeneratedRegex(@"(?m)^commit [a-f0-9]{7,40}\b", RegexOptions.CultureInvariant)]
+    private static partial Regex GitCommitLogPattern { get; }
+
+    [GeneratedRegex(@"(?m)^\[[^\r\n\]]+ (?<hash>[0-9a-f]{7,40})\] ", RegexOptions.CultureInvariant)]
+    private static partial Regex GitCommitHeaderPattern { get; }
+
+    [GeneratedRegex(@"(?m)^\s*[+*]?\s*(?<old>[0-9a-f]{7,40})\.\.{1,2}(?<new>[0-9a-f]{7,40})\s+[^\r\n]+\s+->\s+\S+",
+        RegexOptions.CultureInvariant)]
+    private static partial Regex GitPushUpdatePattern { get; }
+
+    [GeneratedRegex(@"(?m)^(?<checks>\d+) kontrol, (?<errors>\d+) hata\s*$")]
+    private static partial Regex QualityGateFactPattern { get; }
+
+    [GeneratedRegex(@"^(\d+) hata")]
+    private static partial Regex BuildErrorTitlePattern { get; }
+
+    [GeneratedRegex(@"^(\d+) test başarısız")]
+    private static partial Regex TestFailureTitlePattern { get; }
+
+    [GeneratedRegex(@"\bPassed:\s*(?<n>\d+)", RegexOptions.IgnoreCase)]
+    private static partial Regex PassedTestCountPattern { get; }
 
     /// <summary>WL5: facts from captured output or actual staged-file measurements only.</summary>
     private static string? DescribeWl5ResultFact(
@@ -69,7 +101,7 @@ internal sealed partial class TalvoraDesktopProgressNotifier
                 arg.Contains(".Regression", StringComparison.OrdinalIgnoreCase) ||
                 arg.Contains(".Tests", StringComparison.OrdinalIgnoreCase)))
             {
-                var passed = Regex.Match(combined, @"\bPassed:\s*(?<n>\d+)", RegexOptions.IgnoreCase);
+                var passed = PassedTestCountPattern.Match(combined);
                 var failed = Regex.Match(combined, @"\bFailed:\s*(?<n>\d+)", RegexOptions.IgnoreCase);
                 if (passed.Success && failed.Success)
                     return passed.Groups["n"].Value + " test geçti · " +
@@ -84,19 +116,16 @@ internal sealed partial class TalvoraDesktopProgressNotifier
         var pos = subcommand is null ? -1 : argv.ToList().FindIndex(arg =>
             string.Equals(arg, subcommand, StringComparison.OrdinalIgnoreCase));
         var operands = pos < 0 ? [] : argv.Skip(pos + 1)
-            .Where(arg => !arg.StartsWith("-", StringComparison.Ordinal) && arg != "--").ToArray();
+            .Where(arg => !arg.StartsWith('-') && arg != "--").ToArray();
 
         static string? Statistics(string text)
         {
-            var stat = Regex.Match(text,
-                @"(?m)^\s*(?<files>\d+) files? changed(?:, (?<added>\d+) insertions?\(\+\))?(?:, (?<removed>\d+) deletions?\(-\))?\s*$",
-                RegexOptions.CultureInvariant);
+            var stat = GitStatisticsPattern.Match(text);
             if (stat.Success)
                 return stat.Groups["files"].Value + " dosya · +" +
                     (stat.Groups["added"].Success ? stat.Groups["added"].Value : "0") +
                     " −" + (stat.Groups["removed"].Success ? stat.Groups["removed"].Value : "0");
-            var rows = Regex.Matches(text,
-                @"(?m)^(?<added>\d+)\t(?<removed>\d+)\t[^\r\n]+$", RegexOptions.CultureInvariant);
+            var rows = GitNumstatPattern.Matches(text);
             if (rows.Count == 0) return null;
             long adds = 0, removes = 0;
             foreach (Match row in rows)
@@ -111,9 +140,7 @@ internal sealed partial class TalvoraDesktopProgressNotifier
         {
             case "fetch":
                 if (argv.Any(arg => arg is "-q" or "--quiet")) return null;
-                var updates = Regex.Matches(combined,
-                    @"(?m)^\s*[+*]?\s*[0-9a-f]{4,40}\.\.{1,2}[0-9a-f]{4,40}\s+[^\r\n]+\s+->\s+\S+",
-                    RegexOptions.CultureInvariant).Count;
+                var updates = GitFetchUpdatePattern.Matches(combined).Count;
                 return updates == 0 ? "yeni commit yok" : updates + " dalda yeni commit";
             case "pull":
                 return combined.Contains("Already up to date", StringComparison.OrdinalIgnoreCase)
@@ -132,20 +159,15 @@ internal sealed partial class TalvoraDesktopProgressNotifier
                         !line.StartsWith("## ", StringComparison.Ordinal));
                 return changed == 0 ? "değişiklik yok" : changed + " değişmiş dosya";
             case "log":
-                var commits = Regex.Matches(output,
-                    @"(?m)^commit [a-f0-9]{7,40}\b", RegexOptions.CultureInvariant).Count;
+                var commits = GitCommitLogPattern.Matches(output).Count;
                 return commits > 0 ? commits + " commit" : null;
             case "commit":
-                var header = Regex.Match(output,
-                    @"(?m)^\[[^\r\n\]]+ (?<hash>[0-9a-f]{7,40})\] ",
-                    RegexOptions.CultureInvariant);
+                var header = GitCommitHeaderPattern.Match(output);
                 var stats = Statistics(output);
                 return header.Success && stats is not null
                     ? header.Groups["hash"].Value + " · " + stats : null;
             case "push":
-                var refUpdate = Regex.Match(combined,
-                    @"(?m)^\s*[+*]?\s*(?<old>[0-9a-f]{7,40})\.\.{1,2}(?<new>[0-9a-f]{7,40})\s+[^\r\n]+\s+->\s+\S+",
-                    RegexOptions.CultureInvariant);
+                var refUpdate = GitPushUpdatePattern.Match(combined);
                 if (refUpdate.Success)
                     return refUpdate.Groups["old"].Value[..7] + ".." + refUpdate.Groups["new"].Value[..7];
                 return combined.Contains("Everything up-to-date", StringComparison.OrdinalIgnoreCase)
@@ -193,15 +215,15 @@ internal sealed partial class TalvoraDesktopProgressNotifier
             var names = FactStrings(summary, "failedTests");
             if (TryGetPropertyIgnoreCase(summary, "failures", out var failures) &&
                 failures.ValueKind == JsonValueKind.Array)
-                names = failures.EnumerateArray().Select(item => FactText(item, "name"))
-                    .Where(name => !string.IsNullOrWhiteSpace(name)).Select(name => name!).ToArray();
+                names = [.. failures.EnumerateArray().Select(item => FactText(item, "name"))
+                    .Where(name => !string.IsNullOrWhiteSpace(name)).Select(name => name!)];
             if (passed is null && failed is null && output.Length + error.Length > 0)
             {
                 var parsed = BuildRunnerTools.FormatDotnetResult(
                     new TalvoraCliCommandResponse(0, output, error, false, 0, "", "", [], 0), true).Summary!;
                 passed = parsed.TestsPassed;
                 failed = parsed.TestsFailed;
-                names = parsed.FailedTests.ToArray();
+                names = [.. parsed.FailedTests];
             }
             if (failed > 0)
                 return $"{failed} test başarısız" + (names.Length > 0 ? ": " + string.Join(", ", names.Take(3)) : "");
@@ -230,7 +252,7 @@ internal sealed partial class TalvoraDesktopProgressNotifier
             }
         }
         // Quality gate summary line (scripts/Invoke-QualityGate.ps1): "56 kontrol, 0 hata".
-        var gate = Regex.Match(output, @"(?m)^(?<checks>\d+) kontrol, (?<errors>\d+) hata\s*$");
+        var gate = QualityGateFactPattern.Match(output);
         if (gate.Success)
             return gate.Groups["checks"].Value + " kontrol · " + gate.Groups["errors"].Value + " hata";
         var matches = FactNumber(json, "matchCount");
@@ -244,13 +266,13 @@ internal sealed partial class TalvoraDesktopProgressNotifier
     {
         if (tool == "dotnet_build")
         {
-            var match = Regex.Match(evidence?.Summary ?? "", @"^(\d+) hata");
+            var match = BuildErrorTitlePattern.Match(evidence?.Summary ?? "");
             if (match.Success && match.Groups[1].Value != "0")
                 return title + " · " + match.Groups[1].Value + " hata";
         }
         if (tool == "dotnet_test")
         {
-            var match = Regex.Match(evidence?.Summary ?? "", @"^(\d+) test başarısız");
+            var match = TestFailureTitlePattern.Match(evidence?.Summary ?? "");
             if (match.Success) return match.Value;
         }
         return title;

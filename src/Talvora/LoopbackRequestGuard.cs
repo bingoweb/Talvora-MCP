@@ -3,7 +3,7 @@ namespace Talvora;
 internal static class LoopbackRequestGuard
 {
     private static readonly HashSet<string> AllowedOriginHosts =
-        new(StringComparer.OrdinalIgnoreCase) { "localhost", "127.0.0.1", "[::1]" };
+        [with(StringComparer.OrdinalIgnoreCase), "localhost", "127.0.0.1", "[::1]"];
 
     public static WebApplication UseLoopbackOriginGuard(this WebApplication app)
     {

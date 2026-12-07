@@ -11,11 +11,16 @@ internal interface ISourceEditCommitGuard : IAsyncDisposable
         CancellationToken cancellationToken);
 }
 
-internal sealed class SourceEditEngine
+internal sealed class SourceEditEngine(
+    SourceEditEngineOptions? options = null,
+    ISourceEditFaultInjector? faultInjector = null)
 {
-    private readonly SourceEditTransactionStore store;
-    private readonly SourceEditCommitter committer;
-    private readonly ISourceEditFaultInjector faultInjector;
+    private readonly SourceEditTransactionStore store = new(
+            options?.StateRoot);
+    private readonly SourceEditCommitter committer = new();
+    private readonly ISourceEditFaultInjector faultInjector =
+            faultInjector ??
+            NullSourceEditFaultInjector.Instance;
     private readonly SourceEditAsyncKeyedLock workspaceLocks =
         new(StringComparer.OrdinalIgnoreCase);
     private readonly SourceEditAsyncKeyedLock transactionLocks =
@@ -29,18 +34,6 @@ internal sealed class SourceEditEngine
         get;
         private set;
     } = [];
-
-    public SourceEditEngine(
-        SourceEditEngineOptions? options = null,
-        ISourceEditFaultInjector? faultInjector = null)
-    {
-        store = new SourceEditTransactionStore(
-            options?.StateRoot);
-        committer = new SourceEditCommitter();
-        this.faultInjector =
-            faultInjector ??
-            NullSourceEditFaultInjector.Instance;
-    }
 
     public async Task<TalvoraSourceReadResponse> ReadSourceAsync(
         string path,
@@ -65,21 +58,11 @@ internal sealed class SourceEditEngine
         int maxCharacters,
         CancellationToken cancellationToken)
     {
-        if (startLine < 1)
-        {
-            throw new ArgumentOutOfRangeException(nameof(startLine));
-        }
+        ArgumentOutOfRangeException.ThrowIfLessThan(startLine, 1);
 
-        if (lineCount < 0)
-        {
-            throw new ArgumentOutOfRangeException(nameof(lineCount));
-        }
+        ArgumentOutOfRangeException.ThrowIfNegative(lineCount);
 
-        if (startCharacter < 0)
-        {
-            throw new ArgumentOutOfRangeException(
-                nameof(startCharacter));
-        }
+        ArgumentOutOfRangeException.ThrowIfNegative(startCharacter);
 
         var fullPath = Path.GetFullPath(path);
         var workspaceRoot =
@@ -1569,8 +1552,8 @@ internal sealed class SourceEditEngine
     {
         var result =
             failure.Details is null
-                ? new Dictionary<string, string>(
-                    StringComparer.Ordinal)
+                ? [with(
+                    StringComparer.Ordinal)]
                 : new Dictionary<string, string>(
                     failure.Details,
                     StringComparer.Ordinal);

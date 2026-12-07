@@ -3,9 +3,11 @@ using System.Text.RegularExpressions;
 
 namespace Talvora.SourceEditing;
 
-internal static class WorkContractGate
+internal static partial class WorkContractGate
 {
     private const string ContractFile = "work-contract.json";
+    [GeneratedRegex(@"(?m)^CI follow-up: [^\r\n]+$", RegexOptions.CultureInvariant)]
+    private static partial Regex CiFollowUpPattern { get; }
 
     public static async Task<string?> ValidateAsync(
         string repositoryPath,
@@ -116,9 +118,7 @@ internal static class WorkContractGate
             .Any(commit => FindTrailers(commit, configuration)
                 .Any(trailer => string.Equals(
                     trailer.Id, cardId, StringComparison.Ordinal)));
-        if (repeated && !Regex.IsMatch(
-                message, @"(?m)^CI follow-up: [^\r\n]+$",
-                RegexOptions.CultureInvariant))
+        if (repeated && !CiFollowUpPattern.IsMatch(message))
         {
             return $"A commit for card {cardId} already exists after the newest audit tag.";
         }
@@ -144,12 +144,11 @@ internal static class WorkContractGate
             @"^(?:" + string.Join("|", names) +
             @"):[ \t]+(?<id>[A-Za-z0-9][A-Za-z0-9._-]*)[ \t]*$",
             RegexOptions.CultureInvariant);
-        return message.Replace("\r\n", "\n").Split('\n')
+        return [.. message.Replace("\r\n", "\n").Split('\n')
             .Select(line => (Line: line, Match: expression.Match(line)))
             .Where(pair => pair.Match.Success)
             .Select(pair => new Trailer(
-                pair.Line, pair.Match.Groups["id"].Value))
-            .ToArray();
+                pair.Line, pair.Match.Groups["id"].Value))];
     }
 
     private static async Task<string?> ReadMessageAsync(

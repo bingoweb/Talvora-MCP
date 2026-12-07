@@ -12,6 +12,8 @@ namespace Talvora;
 internal static partial class WorklogSubject
 {
     internal const int MaximumSubjectCharacters = 48;
+    [GeneratedRegex(@"(?i)\b[\w.-]+\.(?:exe|cmd|bat|com|py|js)\b", RegexOptions.CultureInvariant)]
+    private static partial Regex ExecutableNamePattern { get; }
 
     internal sealed record Description(WorklogTitles Titles, string? Subject, OperationKind Kind);
 
@@ -131,7 +133,7 @@ internal static partial class WorklogSubject
         var index = subcommand is null ? -1 : arguments.ToList().FindIndex(
             arg => string.Equals(arg, subcommand, StringComparison.OrdinalIgnoreCase));
         var operands = index < 0 ? [] : arguments.Skip(index + 1)
-            .Where(arg => !arg.StartsWith("-", StringComparison.Ordinal) && arg != "--").ToArray();
+            .Where(arg => !arg.StartsWith('-') && arg != "--").ToArray();
         var remote = operands.FirstOrDefault();
         var destination = operands.Length > 1 ? remote + "/" + operands[1] : remote;
         var titles = subcommand switch
@@ -182,7 +184,7 @@ internal static partial class WorklogSubject
         if (string.IsNullOrWhiteSpace(subject))
         {
             var programName = Path.GetFileNameWithoutExtension(executable.Trim().Trim('"'));
-            var firstArgument = arguments.FirstOrDefault(arg => !arg.StartsWith("-", StringComparison.Ordinal));
+            var firstArgument = arguments.FirstOrDefault(arg => !arg.StartsWith('-'));
             subject = Shorten(programName +
                 (firstArgument is null ? "" : " " + firstArgument));
         }
@@ -202,8 +204,8 @@ internal static partial class WorklogSubject
     {
         var executable = Path.GetFileNameWithoutExtension(program.Trim().Trim('"')).ToLowerInvariant();
         var firstWord = arguments.FirstOrDefault(argument =>
-            !argument.StartsWith("-", StringComparison.Ordinal) &&
-            !argument.StartsWith("+", StringComparison.Ordinal));
+            !argument.StartsWith('-') &&
+            !argument.StartsWith('+'));
         static bool Is(string? value, string expected) =>
             string.Equals(value, expected, StringComparison.OrdinalIgnoreCase);
         static bool TestPair(IReadOnlyList<string> args, int start = 0)
@@ -315,8 +317,7 @@ internal static partial class WorklogSubject
             arguments.Any(arg => arg.Equals("/c", StringComparison.OrdinalIgnoreCase) ||
                 arg.Equals("/k", StringComparison.OrdinalIgnoreCase)) &&
             ScriptFileName(commandText) is null &&
-            !Regex.IsMatch(commandText,
-                @"(?i)\b[\w.-]+\.(?:exe|cmd|bat|com|py|js)\b", RegexOptions.CultureInvariant))
+            !ExecutableNamePattern.IsMatch(commandText))
             return new(WorklogCopy.InlineCommand, null, OperationKind.Program);
         if (program is "pwsh" or "powershell")
             return new(WorklogCopy.InlineCommand, null, OperationKind.Program);
@@ -341,7 +342,7 @@ internal static partial class WorklogSubject
 
     internal static string? GhSubcommand(IReadOnlyList<string> arguments) =>
         Shorten(string.Join(' ', arguments
-            .Where(argument => !argument.StartsWith("-", StringComparison.Ordinal) &&
+            .Where(argument => !argument.StartsWith('-') &&
                 GhWordPattern().IsMatch(argument))
             .Take(2)));
 

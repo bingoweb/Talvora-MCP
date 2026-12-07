@@ -7,13 +7,14 @@ using Talvora.Tools;
 
 namespace Talvora.SourceEditing;
 
-internal static class ProjectDeliveryGate
+internal static partial class ProjectDeliveryGate
 {
     private const string Context7Evidence = ".context7/verification.json";
     private const int MaximumEvidenceFileBytes = 256 * 1024;
     private static readonly TimeSpan MaximumFutureSkew = TimeSpan.FromMinutes(15);
-    private static readonly Regex QuestionPattern = new(
-        @"\(query: ""([^""]+)""\)", RegexOptions.CultureInvariant);
+
+    [GeneratedRegex(@"\(query: ""([^""]+)""\)", RegexOptions.CultureInvariant)]
+    private static partial Regex QuestionPattern { get; }
 
     public static void EnsureSatisfied(string workingDirectory, IReadOnlyList<string>? pushArguments = null)
     {
@@ -81,11 +82,11 @@ internal static class ProjectDeliveryGate
             }
         }
         var values = pushArguments.Skip(index + 1)
-            .Where(arg => !arg.StartsWith("-", StringComparison.Ordinal))
+            .Where(arg => !arg.StartsWith('-'))
             .ToArray();
         var remote = values.Length > 0 ? values[0] : "origin";
         var branch = values.Length > 1 ? values[1] : "";
-        if (branch.StartsWith("+", StringComparison.Ordinal))
+        if (branch.StartsWith('+'))
             branch = branch[1..];
         var separator = branch.LastIndexOf(':');
         if (separator >= 0)
@@ -300,7 +301,7 @@ internal static class ProjectDeliveryGate
     private static bool IsCanonicalLibraryId(string? id)
     {
         if (string.IsNullOrWhiteSpace(id) ||
-            !id.StartsWith("/", StringComparison.Ordinal))
+            !id.StartsWith('/'))
         {
             return false;
         }

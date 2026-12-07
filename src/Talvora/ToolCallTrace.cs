@@ -12,7 +12,7 @@ namespace Talvora;
 internal sealed class ToolCallTrace : IAsyncDisposable
 {
     private readonly string _directory;
-    private readonly object _fileGate = new();
+    private readonly Lock _fileGate = new();
     private readonly Channel<TraceWork> _queue = Channel.CreateUnbounded<TraceWork>(
         new UnboundedChannelOptions { SingleReader = true, SingleWriter = false });
     private readonly CancellationTokenSource _lifetime = new();

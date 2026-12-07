@@ -228,7 +228,7 @@ internal sealed partial class TalvoraDesktopProgressNotifier
         var gitArguments = GetArgumentArray(arguments, "arguments");
         var index = gitArguments.ToList().FindIndex(item => item == "pull");
         var operands = gitArguments.Skip(index + 1)
-            .Where(item => !item.StartsWith("-", StringComparison.Ordinal)).ToArray();
+            .Where(item => !item.StartsWith('-')).ToArray();
         var target = operands.Length > 1 ? operands[0] + "/" + operands[1]
             : operands.FirstOrDefault();
         return string.IsNullOrWhiteSpace(target) ? "Zaten güncel" : "Zaten güncel · " + target;
@@ -351,8 +351,7 @@ internal sealed partial class TalvoraDesktopProgressNotifier
             return [];
         }
 
-        return value.EnumerateArray()
-            .Select(static item => item.ToString())
-            .ToArray();
+        return [.. value.EnumerateArray()
+            .Select(static item => item.ToString())];
     }
 }

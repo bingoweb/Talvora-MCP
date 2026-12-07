@@ -39,7 +39,7 @@ internal sealed class SemanticGraphSnapshot
     private readonly IReadOnlyList<string> sourceRoots;
     private readonly IReadOnlyList<string> sourceMembership;
     private HashSet<string> mutablePaths =
-        new(PathComparer);
+        [with(PathComparer)];
 
     private SemanticGraphSnapshot(
         string workspaceRoot,
@@ -56,7 +56,7 @@ internal sealed class SemanticGraphSnapshot
     public SemanticGraphSnapshotTransport ToTransport() =>
         new(
             workspaceRoot,
-            files.Values
+            [.. files.Values
                 .OrderBy(
                     state => state.Path,
                     PathComparer)
@@ -66,10 +66,9 @@ internal sealed class SemanticGraphSnapshot
                             state.Path,
                             state.Revision,
                             state.LockDuringCommit,
-                            state.Kind))
-                .ToArray(),
-            sourceRoots.ToArray(),
-            sourceMembership.ToArray());
+                            state.Kind))],
+            [.. sourceRoots],
+            [.. sourceMembership]);
 
     public static SemanticGraphSnapshot FromTransport(
         SemanticGraphSnapshotTransport transport)
@@ -103,24 +102,22 @@ internal sealed class SemanticGraphSnapshot
             Path.GetFullPath(
                 transport.WorkspaceRoot),
             states,
-            transport.SourceRoots
+            [.. transport.SourceRoots
                 .Select(
                     Path.GetFullPath)
                 .Distinct(
                     PathComparer)
                 .OrderBy(
                     path => path,
-                    PathComparer)
-                .ToArray(),
-            transport.SourceMembership
+                    PathComparer)],
+            [.. transport.SourceMembership
                 .Select(
                     Path.GetFullPath)
                 .Distinct(
                     PathComparer)
                 .OrderBy(
                     path => path,
-                    PathComparer)
-                .ToArray());
+                    PathComparer)]);
     }
 
     public static async Task<SemanticGraphSnapshot> CaptureAsync(
@@ -881,11 +878,10 @@ internal sealed class SemanticGraphSnapshot
             }
         }
 
-        return paths
+        return [.. paths
             .OrderBy(
                 path => path,
-                PathComparer)
-            .ToArray();
+                PathComparer)];
     }
 
     private static bool ShouldSkipDirectory(

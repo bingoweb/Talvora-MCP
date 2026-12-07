@@ -46,7 +46,7 @@ internal enum SourceEditRecoveryStepState
     Indeterminate,
 }
 
-internal sealed class SourceEditCommitter
+internal sealed partial class SourceEditCommitter
 {
     public async Task<SourceEditPreparedTransaction> PrepareAsync(
         NormalizedSourceEditChangeSet changeSet,
@@ -1162,7 +1162,7 @@ internal sealed class SourceEditCommitter
             current = parent.FullName;
         }
 
-        return missing.ToArray();
+        return [.. missing];
     }
 
     private static string FindNearestExistingDirectory(
@@ -1362,13 +1362,10 @@ internal sealed class SourceEditCommitter
         WriteThrough = 0x8,
     }
 
-    [DllImport(
-        "kernel32.dll",
-        EntryPoint = "MoveFileExW",
-        SetLastError = true,
-        CharSet = CharSet.Unicode)]
+    [LibraryImport(
+        "kernel32.dll", EntryPoint = "MoveFileExW", SetLastError = true, StringMarshalling = StringMarshalling.Utf16)]
     [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool MoveFileExW(
+    private static partial bool MoveFileExW(
         string existingFileName,
         string newFileName,
         MoveFileFlags flags);

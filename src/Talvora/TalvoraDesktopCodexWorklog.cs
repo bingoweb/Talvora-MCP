@@ -9,7 +9,7 @@ namespace Talvora;
 /// </summary>
 internal sealed partial class TalvoraDesktopProgressNotifier
 {
-    private readonly Dictionary<string, CodexWorkspaceSnapshot> _codexSnapshots = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, CodexWorkspaceSnapshot> _codexSnapshots = [with(StringComparer.Ordinal)];
 
     internal void BeginCodexJob(string jobId, string workingDirectory)
     {

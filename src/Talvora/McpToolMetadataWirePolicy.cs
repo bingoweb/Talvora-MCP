@@ -60,13 +60,13 @@ internal static class McpToolMetadataWirePolicy
         if (surface != TalvoraMcpToolSurface.Full)
         {
             // Copy, never mutate: in stateless mode the Tool objects are shared by every surface's request.
-            result.Tools = result.Tools.Select(WithoutOutputSchema).ToList();
+            result.Tools = [.. result.Tools.Select(WithoutOutputSchema)];
         }
         else
         {
             // AP1: the SDK omits null members from structuredContent, so a member whose schema allows null must
             // not be required; strict clients otherwise reject the whole result, including its error message.
-            result.Tools = result.Tools.Select(WithOptionalNullableOutput).ToList();
+            result.Tools = [.. result.Tools.Select(WithOptionalNullableOutput)];
         }
     }
 

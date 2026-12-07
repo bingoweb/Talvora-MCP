@@ -23,7 +23,7 @@ internal static class EmbeddedMcpIntegrationHealth
     private static readonly SemaphoreSlim Gate = new(1, 1);
     private static readonly TimeSpan CacheDuration = TimeSpan.FromSeconds(45);
     private static readonly Dictionary<string, DateTimeOffset> LastSuccessful =
-        new(StringComparer.OrdinalIgnoreCase);
+        [with(StringComparer.OrdinalIgnoreCase)];
     private static IReadOnlyList<EmbeddedMcpIntegrationHealthState>? Cached;
     private static DateTimeOffset CachedUntilUtc;
 

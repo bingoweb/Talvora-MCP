@@ -13,7 +13,7 @@ internal sealed class TalvoraLineTrafficMeter
     public static readonly string[] LineIds = ["core", "dev", "admin"];
     public static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
-    private readonly object _gate = new();
+    private readonly Lock _gate = new();
     private readonly TimeProvider _time;
     private readonly Dictionary<string, LineCounter> _lines = LineIds.ToDictionary(id => id, _ => new LineCounter());
     private readonly Dictionary<(string Line, string Client), DateTimeOffset> _clients = [];
@@ -84,9 +84,9 @@ internal sealed class TalvoraLineTrafficMeter
             return new TrafficSnapshot(
                 StartedAtUtc,
                 _sequence,
-                LineIds.Select(id => new TrafficLine(id, _lines[id].Calls, _lines[id].Failed, _lines[id].LastCallAtUtc)).ToArray(),
-                _recent.Where(call => call.Seq > after).ToArray(),
-                _clients.Select(pair => new TrafficClient(pair.Key.Line, pair.Key.Client, pair.Value)).ToArray());
+                [.. LineIds.Select(id => new TrafficLine(id, _lines[id].Calls, _lines[id].Failed, _lines[id].LastCallAtUtc))],
+                [.. _recent.Where(call => call.Seq > after)],
+                [.. _clients.Select(pair => new TrafficClient(pair.Key.Line, pair.Key.Client, pair.Value))]);
         }
     }
 

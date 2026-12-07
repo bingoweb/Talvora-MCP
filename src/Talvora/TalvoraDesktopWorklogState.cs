@@ -35,7 +35,7 @@ internal sealed partial class TalvoraDesktopProgressNotifier
         public List<WorklogTimelineEntry> Timeline { get; } = [];
         public int Steps { get; set; }
         public long LastStartedSequence { get; set; }
-        public HashSet<string> ChangedFiles { get; } = new(StringComparer.OrdinalIgnoreCase);
+        public HashSet<string> ChangedFiles { get; } = [with(StringComparer.OrdinalIgnoreCase)];
         public WorklogCheckState LastBuild { get; set; } = WorklogCheckState.Unknown;
         public WorklogCheckState LastTests { get; set; } = WorklogCheckState.Unknown;
         public OperationCategory Category { get; set; } = OperationCategory.GenericExecution;
@@ -59,13 +59,13 @@ internal sealed partial class TalvoraDesktopProgressNotifier
         public string? ProgressFact { get; set; }
     }
 
-    private readonly object _worklogGate = new();
+    private readonly Lock _worklogGate = new();
     private readonly Dictionary<string, ActiveWorklogItem> _activeWorklog =
-        new(StringComparer.Ordinal);
+        [with(StringComparer.Ordinal)];
     private readonly Dictionary<string, WorklogSession> _sessions =
-        new(StringComparer.OrdinalIgnoreCase);
+        [with(StringComparer.OrdinalIgnoreCase)];
     private readonly Dictionary<string, WorklogSession> _sessionsById =
-        new(StringComparer.Ordinal);
+        [with(StringComparer.Ordinal)];
     private long _worklogSequence;
 
     private void TryBeginWorklog(
@@ -634,7 +634,7 @@ internal sealed partial class TalvoraDesktopProgressNotifier
                     Math.Max(0, elapsed.TotalSeconds),
                     session.Purpose,
                     kind == DesktopProgressKind.Completed ? session.Changes : null),
-                session.Timeline.ToArray(),
+                [.. session.Timeline],
                 new WorklogTotals(session.Steps,
                     Math.Max(0, (DateTimeOffset.UtcNow - session.BeganUtc).TotalSeconds),
                     session.ChangedFiles.Count, session.LastBuild, session.LastTests),

@@ -40,7 +40,7 @@ internal static class ToolArgumentValidator
             schema.TryGetProperty("properties", out var p) &&
             p.ValueKind == JsonValueKind.Object
                 ? p.EnumerateObject().ToDictionary(x => x.Name, x => x.Value, StringComparer.Ordinal)
-                : new Dictionary<string, JsonElement>(StringComparer.Ordinal);
+                : [with(StringComparer.Ordinal)];
         var required = schema.ValueKind == JsonValueKind.Object &&
             schema.TryGetProperty("required", out var r) &&
             r.ValueKind == JsonValueKind.Array

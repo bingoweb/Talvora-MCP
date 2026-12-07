@@ -191,24 +191,16 @@ public sealed record SemanticEditTransactionResult(
     IReadOnlyList<SemanticEditDiagnostic> Diagnostics,
     SourceEditTransactionResult Transaction);
 
-public sealed class SourceEditDomainException : McpException
+public sealed class SourceEditDomainException(
+    string code,
+    string message,
+    string? path = null,
+    IReadOnlyDictionary<string, string>? details = null,
+    Exception? innerException = null) : McpException(message, innerException)
 {
-    public SourceEditDomainException(
-        string code,
-        string message,
-        string? path = null,
-        IReadOnlyDictionary<string, string>? details = null,
-        Exception? innerException = null)
-        : base(message, innerException)
-    {
-        Code = code;
-        Path = path;
-        Details = details;
-    }
-
-    public string Code { get; }
-    public string? Path { get; }
-    public IReadOnlyDictionary<string, string>? Details { get; }
+    public string Code { get; } = code;
+    public string? Path { get; } = path;
+    public IReadOnlyDictionary<string, string>? Details { get; } = details;
 }
 
 internal enum SourceEditOperationKind

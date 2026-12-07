@@ -174,7 +174,7 @@ internal static class RoslynSemanticEditEngine
                 changes,
                 context.Workspace,
                 context.Symbol,
-                context.Diagnostics.ToArray(),
+                [.. context.Diagnostics],
                 context.ExportGraphTransport(),
                 null);
         }
@@ -549,15 +549,10 @@ internal static class RoslynSemanticEditEngine
                     request.DocumentFullPath);
             var semanticModel =
                 await document.GetSemanticModelAsync(
-                    cancellationToken);
-            if (semanticModel is null)
-            {
-                throw Domain(
+                    cancellationToken) ?? throw Domain(
                     SourceEditCodes.SemanticWorkspaceLoadFailed,
                     "Roslyn did not produce a semantic model for the anchor document.",
                     document.FilePath);
-            }
-
             var symbol =
                 await SymbolFinder.FindSymbolAtPositionAsync(
                     semanticModel,
@@ -845,16 +840,14 @@ internal static class RoslynSemanticEditEngine
         }
 
         return new SemanticScopeDiscovery(
-            projects
+            [.. projects
                 .OrderBy(
                     path => path,
-                    StringComparer.OrdinalIgnoreCase)
-                .ToArray(),
-            solutions
+                    StringComparer.OrdinalIgnoreCase)],
+            [.. solutions
                 .OrderBy(
                     path => path,
-                    StringComparer.OrdinalIgnoreCase)
-                .ToArray());
+                    StringComparer.OrdinalIgnoreCase)]);
     }
 
     private static bool ShouldSkipSemanticDiscoveryDirectory(
@@ -1316,7 +1309,7 @@ internal static class RoslynSemanticEditEngine
                 "Roslyn resolved the symbol but the requested rename produced no source changes.");
         }
 
-        return proposals
+        return [.. proposals
             .Values
             .OrderBy(
                 proposal => proposal.RelativePath,
@@ -1332,8 +1325,7 @@ internal static class RoslynSemanticEditEngine
                             proposal.ExpectedRevision,
                         Edits =
                             proposal.Edits,
-                    })
-            .ToArray();
+                    })];
     }
 
     private static bool SemanticEditsEqual(
@@ -1635,29 +1627,22 @@ internal static class RoslynSemanticEditEngine
         string ExpectedRevision,
         IReadOnlyList<SourceEditTextRangeInput> Edits);
 
-    private sealed class SemanticLoadBudget :
+    private sealed class SemanticLoadBudget(
+        int maxProjects,
+        int maxDocuments,
+        CancellationToken cancellationToken) :
         IProgress<ProjectLoadProgress>,
         IDisposable
     {
-        private readonly int maxProjects;
-        private readonly int maxDocuments;
-        private readonly CancellationTokenSource cancellation;
-        private readonly object gate = new();
-        private readonly HashSet<string> loadingProjects =
-            new(StringComparer.OrdinalIgnoreCase);
-        private string? failureMessage;
-
-        public SemanticLoadBudget(
-            int maxProjects,
-            int maxDocuments,
-            CancellationToken cancellationToken)
-        {
-            this.maxProjects = maxProjects;
-            this.maxDocuments = maxDocuments;
-            cancellation =
+        private readonly int maxProjects = maxProjects;
+        private readonly int maxDocuments = maxDocuments;
+        private readonly CancellationTokenSource cancellation =
                 CancellationTokenSource.CreateLinkedTokenSource(
                     cancellationToken);
-        }
+        private readonly Lock gate = new();
+        private readonly HashSet<string> loadingProjects =
+            [with(StringComparer.OrdinalIgnoreCase)];
+        private string? failureMessage;
 
         public CancellationToken Token =>
             cancellation.Token;
@@ -1884,7 +1869,7 @@ internal static class RoslynSemanticEditEngine
                 Symbol.Kind.ToString(),
                 Display,
                 IdentityHash,
-                contexts
+                [.. contexts
                     .Select(
                         context => context.ProjectPath)
                     .Where(
@@ -1898,9 +1883,8 @@ internal static class RoslynSemanticEditEngine
                         StringComparer.OrdinalIgnoreCase)
                     .OrderBy(
                         path => path,
-                        StringComparer.OrdinalIgnoreCase)
-                    .ToArray(),
-                contexts
+                        StringComparer.OrdinalIgnoreCase)],
+                [.. contexts
                     .SelectMany(
                         context =>
                             context.DeclarationPaths)
@@ -1908,28 +1892,22 @@ internal static class RoslynSemanticEditEngine
                         StringComparer.OrdinalIgnoreCase)
                     .OrderBy(
                         path => path,
-                        StringComparer.OrdinalIgnoreCase)
-                    .ToArray());
+                        StringComparer.OrdinalIgnoreCase)]);
     }
 
-    private sealed class SemanticExecutionContext
+    private sealed class SemanticExecutionContext(
+        int maxDiagnostics)
     {
-        private readonly int maxDiagnostics;
-        private readonly object diagnosticGate =
+        private readonly int maxDiagnostics =
+                maxDiagnostics;
+        private readonly Lock diagnosticGate =
             new();
         private SemanticGraphSnapshot? graphSnapshot;
         private readonly List<SemanticEditDiagnostic> diagnostics = [];
         private readonly HashSet<string> diagnosticKeys =
-            new(
-                StringComparer.Ordinal);
+            [with(
+                StringComparer.Ordinal)];
         private bool diagnosticsTruncated;
-
-        public SemanticExecutionContext(
-            int maxDiagnostics)
-        {
-            this.maxDiagnostics =
-                maxDiagnostics;
-        }
 
         public SemanticWorkspaceReceipt? Workspace { get; set; }
         public SemanticSymbolReceipt? Symbol { get; set; }
@@ -2060,7 +2038,7 @@ internal static class RoslynSemanticEditEngine
                     "rename",
                     Workspace,
                     Symbol,
-                    diagnostics.ToArray()));
+                    [.. diagnostics]));
 
         public void AddWorkspaceDiagnostic(
             WorkspaceDiagnostic diagnostic)

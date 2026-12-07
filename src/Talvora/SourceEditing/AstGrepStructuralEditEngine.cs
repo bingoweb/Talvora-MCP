@@ -776,7 +776,7 @@ internal static class AstGrepStructuralEditEngine
                 });
         }
 
-        return grouped
+        return [.. grouped
             .OrderBy(
                 pair => pair.Key,
                 StringComparer.Ordinal)
@@ -792,8 +792,7 @@ internal static class AstGrepStructuralEditEngine
                         snapshot.Revision,
                     Edits = pair.Value,
                 };
-            })
-            .ToArray();
+            })];
     }
 
     private static AstGrepMatch ParseMatch(
@@ -1460,7 +1459,7 @@ internal static class AstGrepStructuralEditEngine
             var normalizedPaths =
                 (paths is null ||
                  paths.Count == 0
-                    ? new[] { "." }
+                    ? ["."]
                     : paths)
                 .Select(path =>
                     string.IsNullOrWhiteSpace(path)

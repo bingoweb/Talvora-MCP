@@ -35,20 +35,11 @@ internal static class SourceTextStreamingReader
         int maxCharacters,
         CancellationToken cancellationToken)
     {
-        if (startLine < 1)
-        {
-            throw new ArgumentOutOfRangeException(nameof(startLine));
-        }
-        if (startCharacter < 0)
-        {
-            throw new ArgumentOutOfRangeException(nameof(startCharacter));
-        }
-        if (lineCount < 0)
-        {
-            throw new ArgumentOutOfRangeException(nameof(lineCount));
-        }
-        if (maxCharacters < 0 ||
-            maxCharacters > AbsoluteReadMaxCharacters)
+        ArgumentOutOfRangeException.ThrowIfLessThan(startLine, 1);
+        ArgumentOutOfRangeException.ThrowIfNegative(startCharacter);
+        ArgumentOutOfRangeException.ThrowIfNegative(lineCount);
+        if (maxCharacters is < 0 or
+            > AbsoluteReadMaxCharacters)
         {
             throw new ArgumentOutOfRangeException(
                 nameof(maxCharacters),
@@ -194,8 +185,8 @@ internal static class SourceTextStreamingReader
         long maximumBytes,
         CancellationToken cancellationToken)
     {
-        if (maximumBytes <= 0 ||
-            maximumBytes > int.MaxValue)
+        if (maximumBytes is <= 0 or
+            > int.MaxValue)
         {
             throw new ArgumentOutOfRangeException(
                 nameof(maximumBytes));
@@ -318,20 +309,29 @@ internal static class SourceTextStreamingReader
             $"The source file requires {actualBytes} bytes; canonical text mutation materialization is limited to {maximumBytes} bytes.",
             fullPath);
 
-    private sealed class SliceCollector
+    private sealed class SliceCollector(
+        string path,
+        int startLine,
+        int startCharacter,
+        int lineCount,
+        int maximumCharacters)
     {
-        private readonly string path;
-        private readonly int startLine;
-        private readonly int startCharacter;
-        private readonly int lineCount;
-        private readonly int maximumCharacters;
-        private readonly StringBuilder output;
+        private readonly string path = path;
+        private readonly int startLine = startLine;
+        private readonly int startCharacter = startCharacter;
+        private readonly int lineCount = lineCount;
+        private readonly int maximumCharacters = maximumCharacters;
+        private readonly StringBuilder output =
+                new(
+                    Math.Min(
+                        maximumCharacters,
+                        64 * 1024));
         private int currentLine = 1;
         private int currentCharacter;
         private int linesRead;
         private int lastCapturedLine;
-        private int nextStartLine;
-        private int nextStartCharacter;
+        private int nextStartLine = startLine;
+        private int nextStartCharacter = startCharacter;
         private int newlineTokens;
         private int crlfCount;
         private int lfCount;
@@ -345,27 +345,6 @@ internal static class SourceTextStreamingReader
         private bool responseLimited;
         private bool hasMore;
         private readonly char[] tokenBuffer = new char[2];
-
-        public SliceCollector(
-            string path,
-            int startLine,
-            int startCharacter,
-            int lineCount,
-            int maximumCharacters)
-        {
-            this.path = path;
-            this.startLine = startLine;
-            this.startCharacter = startCharacter;
-            this.lineCount = lineCount;
-            this.maximumCharacters = maximumCharacters;
-            output =
-                new StringBuilder(
-                    Math.Min(
-                        maximumCharacters,
-                        64 * 1024));
-            nextStartLine = startLine;
-            nextStartCharacter = startCharacter;
-        }
 
         public void Process(ReadOnlySpan<char> characters)
         {

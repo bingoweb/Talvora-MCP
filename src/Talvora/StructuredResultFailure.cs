@@ -11,10 +11,10 @@ internal static class StructuredResultFailure
 
     // D51: these tools report a process this call did not run (a background job or a dev server); that process's
     // exit code is data, so only timedOut and success=false make such a call a failure.
-    private static readonly HashSet<string> ReportedProcessTools = new(StringComparer.Ordinal)
-    {
-        "job_get", "job_stop", "dev_server_get", "dev_server_stop",
-    };
+    private static readonly HashSet<string> ReportedProcessTools =
+    [
+with(StringComparer.Ordinal),         "job_get", "job_stop", "dev_server_get", "dev_server_stop",
+    ];
 
     internal static bool IsFailure(JsonElement json, string? toolName = null) => Describe(json, toolName) is not null;
 

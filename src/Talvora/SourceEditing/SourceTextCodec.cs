@@ -484,15 +484,9 @@ internal static class SourceTextCodec
         int startLine,
         int lineCount)
     {
-        if (startLine < 1)
-        {
-            throw new ArgumentOutOfRangeException(nameof(startLine));
-        }
+        ArgumentOutOfRangeException.ThrowIfLessThan(startLine, 1);
 
-        if (lineCount < 0)
-        {
-            throw new ArgumentOutOfRangeException(nameof(lineCount));
-        }
+        ArgumentOutOfRangeException.ThrowIfNegative(lineCount);
 
         var lines = SplitLines(text);
         var logicalCount =
@@ -631,6 +625,6 @@ internal static class SourceTextCodec
     }
 
     private static bool HasFinalNewline(string text) =>
-        text.EndsWith("\n", StringComparison.Ordinal) ||
-        text.EndsWith("\r", StringComparison.Ordinal);
+        text.EndsWith('\n') ||
+        text.EndsWith('\r');
 }

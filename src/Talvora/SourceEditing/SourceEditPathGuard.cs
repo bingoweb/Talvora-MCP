@@ -6,7 +6,7 @@ using Talvora.Shared;
 
 namespace Talvora.SourceEditing;
 
-internal sealed class SourceEditPathGuard : IDisposable
+internal sealed partial class SourceEditPathGuard : IDisposable
 {
     private const uint FileReadAttributes = 0x00000080;
     private const uint DeleteAccess = 0x00010000;
@@ -18,15 +18,15 @@ internal sealed class SourceEditPathGuard : IDisposable
 
     private readonly List<SafeFileHandle> handles = [];
     private readonly Dictionary<string, SafeFileHandle> directoryHandles =
-        new(StringComparer.OrdinalIgnoreCase);
+        [with(StringComparer.OrdinalIgnoreCase)];
     private readonly Dictionary<string, SourceEditDirectoryIdentity> identities =
-        new(StringComparer.OrdinalIgnoreCase);
+        [with(StringComparer.OrdinalIgnoreCase)];
     private readonly HashSet<string> createdDirectories =
-        new(StringComparer.OrdinalIgnoreCase);
+        [with(StringComparer.OrdinalIgnoreCase)];
     private readonly SortedSet<string> unprotectedDirectories =
-        new(StringComparer.OrdinalIgnoreCase);
+        [with(StringComparer.OrdinalIgnoreCase)];
     private readonly SortedSet<string> ownerNotPreserved =
-        new(StringComparer.OrdinalIgnoreCase);
+        [with(StringComparer.OrdinalIgnoreCase)];
 
     public IReadOnlyCollection<string> UnprotectedDirectories => unprotectedDirectories;
     public IReadOnlyCollection<string> OwnerNotPreserved => ownerNotPreserved;
@@ -42,9 +42,8 @@ internal sealed class SourceEditPathGuard : IDisposable
     }
 
     public IReadOnlyList<SourceEditDirectoryIdentity> DirectoryIdentities =>
-        identities.Values
-            .OrderBy(identity => identity.Path, StringComparer.OrdinalIgnoreCase)
-            .ToArray();
+        [.. identities.Values
+            .OrderBy(identity => identity.Path, StringComparer.OrdinalIgnoreCase)];
 
     public static IReadOnlyList<SourceEditDirectoryIdentity> CapturePreparedIdentities(
         string workspaceRoot,
@@ -74,9 +73,8 @@ internal sealed class SourceEditPathGuard : IDisposable
                     expected: null);
         }
 
-        return captured.Values
-            .OrderBy(identity => identity.Path, StringComparer.OrdinalIgnoreCase)
-            .ToArray();
+        return [.. captured.Values
+            .OrderBy(identity => identity.Path, StringComparer.OrdinalIgnoreCase)];
     }
 
     public static SourceEditPathGuard AcquirePrepared(
@@ -865,12 +863,9 @@ internal sealed class SourceEditPathGuard : IDisposable
         public UIntPtr Information;
     }
 
-    [DllImport(
-        "kernel32.dll",
-        EntryPoint = "CreateFileW",
-        SetLastError = true,
-        CharSet = CharSet.Unicode)]
-    private static extern SafeFileHandle CreateFileW(
+    [LibraryImport(
+        "kernel32.dll", EntryPoint = "CreateFileW", SetLastError = true, StringMarshalling = StringMarshalling.Utf16)]
+    private static partial SafeFileHandle CreateFileW(
         string fileName,
         uint desiredAccess,
         FileShare shareMode,
@@ -897,35 +892,31 @@ internal sealed class SourceEditPathGuard : IDisposable
         out FileIdInfo fileInformation,
         uint bufferSize);
 
-    [DllImport(
-        "kernel32.dll",
-        SetLastError = true)]
+    [LibraryImport(
+        "kernel32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool SetFileInformationByHandle(
+    private static partial bool SetFileInformationByHandle(
         SafeFileHandle file,
         int fileInformationClass,
         IntPtr fileInformation,
         uint bufferSize);
 
-    [DllImport("ntdll.dll")]
-    private static extern int NtSetInformationFile(
+    [LibraryImport("ntdll.dll")]
+    private static partial int NtSetInformationFile(
         SafeFileHandle file,
         out IoStatusBlock ioStatusBlock,
         IntPtr fileInformation,
         uint length,
         int fileInformationClass);
 
-    [DllImport("ntdll.dll")]
-    private static extern uint RtlNtStatusToDosError(
+    [LibraryImport("ntdll.dll")]
+    private static partial uint RtlNtStatusToDosError(
         int status);
 
-    [DllImport(
-        "kernel32.dll",
-        EntryPoint = "CreateDirectoryW",
-        SetLastError = true,
-        CharSet = CharSet.Unicode)]
+    [LibraryImport(
+        "kernel32.dll", EntryPoint = "CreateDirectoryW", SetLastError = true, StringMarshalling = StringMarshalling.Utf16)]
     [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool CreateDirectoryW(
+    private static partial bool CreateDirectoryW(
         string pathName,
         IntPtr securityAttributes);
 }

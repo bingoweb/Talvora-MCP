@@ -48,12 +48,12 @@ internal sealed partial class TalvoraDesktopProgressNotifier :
     private long _terminalBacklogHighWaterMark;
     private long _deliverySequence;
     private int _acceptingNotifications = 1;
-    private readonly object _retiredProgressGate = new();
+    private readonly Lock _retiredProgressGate = new();
     private readonly HashSet<string> _retiredProgressOperations =
-        new(StringComparer.Ordinal);
+        [with(StringComparer.Ordinal)];
     private readonly Queue<string> _retiredProgressOrder = new();
     private readonly Dictionary<string, long> _terminalSequenceBySession =
-        new(StringComparer.Ordinal);
+        [with(StringComparer.Ordinal)];
     private readonly Queue<(string SessionId, long Sequence)> _terminalSequenceOrder = new();
 
     internal long DroppedProgressMessages =>
@@ -1050,7 +1050,7 @@ internal sealed partial class TalvoraDesktopProgressNotifier :
 // D33: the tray's image path is checked once per tray process, not for every frame.
 internal static class TrayPipeVerificationCache
 {
-    private static readonly object Gate = new();
+    private static readonly Lock Gate = new();
     private static (int ProcessId, DateTime StartTimeUtc, bool Trusted)? _last;
 
     internal static bool TryGet(int processId, DateTime startTimeUtc, out bool trusted)

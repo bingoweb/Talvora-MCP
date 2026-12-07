@@ -17,8 +17,8 @@ internal sealed class CodexWorkspaceSnapshot
     private static readonly UTF8Encoding StrictUtf8 = new(false, true);
     private readonly string _root;
     private readonly Dictionary<string, (string? Text, string Hash, long Bytes)> _before =
-        new(StringComparer.OrdinalIgnoreCase);
-    private readonly Dictionary<string, string> _lastShown = new(StringComparer.OrdinalIgnoreCase);
+        [with(StringComparer.OrdinalIgnoreCase)];
+    private readonly Dictionary<string, string> _lastShown = [with(StringComparer.OrdinalIgnoreCase)];
     private bool _truncated;
 
     private CodexWorkspaceSnapshot(string root) => _root = Path.GetFullPath(root);

@@ -2,14 +2,9 @@ using System.Collections.Concurrent;
 
 namespace Talvora.SourceEditing;
 
-internal sealed class SourceEditAsyncKeyedLock
+internal sealed class SourceEditAsyncKeyedLock(IEqualityComparer<string> comparer)
 {
-    private readonly ConcurrentDictionary<string, Entry> entries;
-
-    public SourceEditAsyncKeyedLock(IEqualityComparer<string> comparer)
-    {
-        entries = new ConcurrentDictionary<string, Entry>(comparer);
-    }
+    private readonly ConcurrentDictionary<string, Entry> entries = new(comparer);
 
     public async ValueTask<IDisposable> AcquireAsync(
         string key,

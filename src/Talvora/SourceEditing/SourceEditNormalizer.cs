@@ -113,8 +113,8 @@ internal static partial class SourceEditNormalizer
                         descriptor,
                         ClassifyRequestedNewline(newline, text),
                         SourceTextCodec.SplitLines(text).Count > 0 &&
-                        (text.EndsWith("\r", StringComparison.Ordinal) ||
-                         text.EndsWith("\n", StringComparison.Ordinal)),
+                        (text.EndsWith('\r') ||
+                         text.EndsWith('\n')),
                         0);
 
                     normalized.Add(
@@ -950,8 +950,8 @@ internal static partial class SourceEditNormalizer
     }
 
     private static bool HasFinalNewline(string text) =>
-        text.EndsWith("\n", StringComparison.Ordinal) ||
-        text.EndsWith("\r", StringComparison.Ordinal);
+        text.EndsWith('\n') ||
+        text.EndsWith('\r');
 
     private static bool SameVolume(string left, string right) =>
         string.Equals(

@@ -153,13 +153,22 @@ internal sealed partial class TalvoraDesktopProgressNotifier
         }
     }
 
+    [GeneratedRegex(@"\x1B\[[0-?]*[ -/]*[@-~]")]
+    private static partial Regex FailedCommandAnsiPattern { get; }
+
+    [GeneratedRegex(@"^\|\s*~+$", RegexOptions.CultureInvariant)]
+    private static partial Regex FailedCommandMarkerPattern { get; }
+
+    [GeneratedRegex(@"\b(?:error|errors|fail|failed|failure|failures|fatal|exception)\b",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex FailedCommandErrorPattern { get; }
+
     private static string? SelectFailedCommandErrorLine(string? standardError)
     {
         if (string.IsNullOrWhiteSpace(standardError))
             return null;
 
-        var withoutAnsi = Regex.Replace(standardError,
-            @"\x1B\[[0-?]*[ -/]*[@-~]", "");
+        var withoutAnsi = FailedCommandAnsiPattern.Replace(standardError, "");
         var lines = withoutAnsi.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries)
             .Select(static line => line.Trim())
             .Where(static line => !string.IsNullOrWhiteSpace(line))
@@ -170,7 +179,7 @@ internal sealed partial class TalvoraDesktopProgressNotifier
         if (lines.Contains("Line |", StringComparer.Ordinal))
         {
             var marker = Array.FindLastIndex(lines, static line =>
-                Regex.IsMatch(line, @"^\|\s*~+$", RegexOptions.CultureInvariant));
+                FailedCommandMarkerPattern.IsMatch(line));
             if (marker >= 0 && marker + 1 < lines.Length &&
                 lines[marker + 1].StartsWith('|'))
             {
@@ -184,9 +193,7 @@ internal sealed partial class TalvoraDesktopProgressNotifier
 
         return lines.FirstOrDefault(static line =>
             !line.EndsWith("... ok", StringComparison.OrdinalIgnoreCase) &&
-            (Regex.IsMatch(line,
-                @"\b(?:error|errors|fail|failed|failure|failures|fatal|exception)\b",
-                RegexOptions.IgnoreCase | RegexOptions.CultureInvariant) ||
+            (FailedCommandErrorPattern.IsMatch(line) ||
              new[] { "hata", "Hata", "HATA", "başarısız", "Başarısız", "BAŞARISIZ" }
                  .Any(word => line.Contains(word, StringComparison.Ordinal))))
             ?? lines[^1];
@@ -267,19 +274,19 @@ internal sealed partial class TalvoraDesktopProgressNotifier
             }
 
             if (rawLine.StartsWith("@@", StringComparison.Ordinal) ||
-                rawLine.StartsWith(" ", StringComparison.Ordinal))
+                rawLine.StartsWith(' '))
             {
                 AddPreviewLine(preview, rawLine);
                 continue;
             }
 
-            if (rawLine.StartsWith("+", StringComparison.Ordinal) &&
+            if (rawLine.StartsWith('+') &&
                 !rawLine.StartsWith("+++", StringComparison.Ordinal))
             {
                 added++;
                 AddPreviewLine(preview, rawLine);
             }
-            else if (rawLine.StartsWith("-", StringComparison.Ordinal) &&
+            else if (rawLine.StartsWith('-') &&
                      !rawLine.StartsWith("---", StringComparison.Ordinal))
             {
                 removed++;
@@ -610,7 +617,7 @@ internal sealed partial class TalvoraDesktopProgressNotifier
             !TryGetPropertyIgnoreCase(json, "files", out var filesElement) ||
             filesElement.ValueKind != JsonValueKind.Array)
         {
-            return Array.Empty<string>();
+            return [];
         }
 
         var files = new List<string>();

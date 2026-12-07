@@ -63,8 +63,8 @@ Legend: `[ ]` todo · `[x]` done · `[~]` done but waiting for user evidence · 
 - [x] CTX4 — Context7 evidence only when a lookup was made: the push gate and both gate scripts accept a change that leaves the evidence file untouched (user decision 2026-11-18); installed 4deed76, both MCP smokes green, CI 47907709839 green (5 min 48 s).
 - [x] CTX5 — the installed smoke asks Context7 live at most once a day; live count 36→38→38, both pushes without evidence changes, CI 47911726797 green (5 min 38 s).
 - [x] D128 — the gate stops on old constructs in changed lines (`modern-tara` 0.9.0: the gate's Modern check and the CI action); Full PASS Modern, 77 checks green, CI 47914392726 including Modern step green (5 min 47 s).
-- [~] D129 — modern constructs in `src/Talvora/Tools` (needs D127, D128); local Full 77 checks green, five documented exceptions; live pending: deploy, both installed smokes and CI
-- [ ] D130 — modern constructs in the rest of `src/Talvora`
+- [x] D129 — modern constructs in `src/Talvora/Tools` (needs D127, D128); 153→5 high findings with documented exceptions, Full 77 checks green, installed 74dad88, both smokes green, CI 47920022559 green (6 min 37 s).
+- [~] D130 — modern constructs in the rest of `src/Talvora`; 140→3 high findings in scope, Full 77 checks green; live pending: deploy, both installed smokes and CI
 - [ ] D131 — modern constructs in `Talvora.Shared`, `Talvora.Tray` and `Talvora.Installer`
 - [ ] D132 — modern constructs in the C# test projects
 - [C] D118v — README and `docs/media` screenshots retaken without Penpot, both themes; DESIGN-SANTRAL and DESIGN-CONTROL-CENTER without Penpot (Claude; needs D118 installed)
@@ -80,6 +80,10 @@ Legend: `[ ]` todo · `[x]` done · `[~]` done but waiting for user evidence · 
 
 (The agent adds one line per observation outside the current card: `file:line — what was seen`. Do not fix them.)
 
+- `src/Talvora/SourceEditing/SourceEditPathGuard.cs:881` — D130 SYSLIB1054: SDK fix did not convert GetFileInformationByHandle with out ByHandleFileInformation; manual marshalling decision forbidden.
+- `src/Talvora/SourceEditing/SourceEditPathGuard.cs:889` — D130 SYSLIB1054: SDK fix did not convert GetFileInformationByHandleEx with out FileIdInfo; manual marshalling decision forbidden.
+- `src/Talvora/TalvoraDesktopProgressFacts.cs:105` — D130 SYSLIB1045: Failed result parser uses current-culture IgnoreCase; generated pattern differed in 897 comparisons across 890 installed cultures and representative inputs; preserve existing behavior.
+
 - `src/Talvora/Tools/BuildRunnerTools.Dotnet.cs:291` — D129 SYSLIB1045: diagnostic regex uses current-culture IgnoreCase; generated regex fixes casing at compile time and changes matching in tr-TR (decision 3 behaviour exception).
 - `src/Talvora/Tools/BuildRunnerTools.Dotnet.cs:310` — D129 SYSLIB1045: warning/error totals regex has the same current-culture IgnoreCase contract.
 - `src/Talvora/Tools/BuildRunnerTools.Dotnet.cs:324` — D129 SYSLIB1045: test counts regex uses current-culture IgnoreCase (FAILED differs in tr-TR).
@@ -89,6 +93,18 @@ Legend: `[ ]` todo · `[x]` done · `[~]` done but waiting for user evidence · 
 - `src/Talvora.Shared/TalvoraHttp.cs:8` — user decision 2026-12-06 supersedes D147: default web requests and downloads must identify as the latest stable Chrome, not Talvora, with automatic User-Agent switching and retry on failed downloads. New priority follow-up card requested; dynamic official Chrome version source, offline fallback, bounded compatibility retries, protocol-specific identities and regression coverage need a design. Preserve authentication, rate limits, cancellation and download integrity. Official sources and details in Gitea issue #9 comment 305.
 
 ## Log
+
+- 2026-12-08 — D130 (ChatGPT): before scan 173 files, 145 high (140 in scope) and 32 low, EXIT:1. Applied SDK style/analyzer fixes from a scoped isolated HEAD archive through revision-checked patches, then remaining safe collection and regex changes. Final scan 8 high (5 D129 and 3 D130 decision-3 exceptions), 32 low untouched: 137 high findings removed across 34 C# files. Culture fixture across 890 cultures: Passed 0 differences, Failed 897 differences; preserved Failed and the two unsupported native marshaling conversions. Focused builds 0 errors/warnings; signed-in Full PASS Modern (27.9 s), 77 checks, 0 errors, Hepsi geçti.; changed-line report 0 findings/warnings/unscanned. No pinned-test changes or Context7 lookup; evidence untouched. Deployment, installed smokes and CI pending.
+  - Self-review — cosmetics: no visible design changes.
+  - Self-review — usability: worklog, SourceEdit, and existing service contracts tested.
+  - Self-review — Turkish: existing explicit strings retained; UTF-8 SDK patch comparison exact.
+  - Self-review — correctness and security: culture-sensitive pattern and unsupported native marshalling preserved; full gate green.
+
+- 2026-12-08 — D129 acceptance (ChatGPT): CI 47920022559 green (6 min 37 s), required Modern step passed; both remotes accepted 74dad88a01eb588b796c65fd7bb14b9eef3bf602. Clean-HEAD installer deployed; /healthz HTTP 200 exact sourceCommit, PID 23460. Both installed MCP smokes GREEN (228 tools). Full 77 checks, 0 errors, PASS Modern (42.5 s), changed-line report 0 findings/unscanned; whole-folder high findings 153→5 with decision 3 exceptions documented above, low 29 unchanged. Gitea issue #9 comment 332. Post-push evidence joins the next card commit per AGENTS.md 10b.
+  - Self-review — cosmetics: no UI changes.
+  - Self-review — usability: same tool surface and installed smokes green.
+  - Self-review — Turkish: explicit message strings retained; UTF-8 patches checked.
+  - Self-review — correctness and security: culture and marshalling exceptions preserved; compile fix, full gate and CI green.
 
 - 2026-12-08 — D129 (ChatGPT): before scan 114 files, 153 high and 29 low (EXIT:1); SDK fixes in an isolated HEAD archive, then applied only through revision-checked patches; manual fixed-pattern and collection-expression conversions. Final scan 5 high (decision 3 exceptions below), 29 low untouched: 148 high findings removed across 58 C# files. RED build CS0173 at GitTools.cs:759 (two targetless collection expressions); explicit Dictionary<string,string?> target restored the type, focused build 0 warnings/errors. Full PASS Modern (42.5 s), changed-line report 0 findings, no unscanned files; Full 77 checks, 0 errors, Hepsi geçti. No pinned-test literals needed changes. No Context7 lookup per card; evidence untouched. Deployment, both installed smokes and CI pending.
   - Self-review — cosmetics: no UI changes.

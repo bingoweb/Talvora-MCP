@@ -13,7 +13,7 @@ internal sealed record Context7LookupRecord(
 internal sealed class Context7Ledger : IAsyncDisposable
 {
     private readonly string _directory;
-    private readonly object _fileGate = new();
+    private readonly Lock _fileGate = new();
     private readonly Channel<Work> _queue = Channel.CreateUnbounded<Work>(
         new UnboundedChannelOptions { SingleReader = true, SingleWriter = false });
     private readonly CancellationTokenSource _lifetime = new();
