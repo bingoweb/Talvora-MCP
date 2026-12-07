@@ -181,7 +181,7 @@ function Get-ChangedScopePlan {
     param([string[]] $ChangedFiles, [IO.FileInfo[]] $Tests)
     $files = @($ChangedFiles | Where-Object { -not [string]::IsNullOrWhiteSpace($_) } | ForEach-Object { $_.Replace([char]92, [char]47) })
     $any = { param([string] $Pattern) @($files | Where-Object { $_ -match $Pattern }).Count -gt 0 }
-    $everything = & $any '(^|/)(Directory\.[^/]+\.(props|targets)|global\.json|NuGet\.config|Talvora\.slnx|packages\.lock\.json)$'
+    $everything = & $any '(^|/)(Directory\.[^/]+\.(props|targets)|global\.json|NuGet\.config|Talvora\.slnx|packages\.lock\.json|rust-toolchain\.toml)$'
     $build = $everything -or (& $any '^(src/|tests/[^/]+/)')
     $suites = [Collections.Generic.List[string]]::new()
     if ($everything -or (& $any '^(src/Talvora/SourceEditing/|tests/Talvora\.SourceEdit\.Regression/)')) { $suites.Add('SourceEditSemantic') }
@@ -227,6 +227,18 @@ try {
         $canContinue = Invoke-QualityCheck 'Build' {
             Invoke-ExternalChecked dotnet @('build','Talvora.slnx','-c','Release','--no-restore','--nologo','--verbosity','quiet')
         }
+    }
+    if ($canContinue -and ($null -eq $plan -or $plan.Build)) {
+        $canContinue = Invoke-QualityCheck 'RustUserRunner' {
+            Invoke-ExternalChecked cargo @('fmt','--manifest-path','src/Talvora.UserRunner/Cargo.toml','--check')
+            Invoke-ExternalChecked cargo @('clippy','--manifest-path','src/Talvora.UserRunner/Cargo.toml','--all-targets','--locked','--','-D','warnings')
+            Invoke-ExternalChecked cargo @('test','--manifest-path','src/Talvora.UserRunner/Cargo.toml','--locked')
+            Invoke-ExternalChecked cargo @('build','--manifest-path','src/Talvora.UserRunner/Cargo.toml','--release','--locked')
+        }
+    }
+    $userRunnerPath = Join-Path $repoRoot 'src/Talvora.UserRunner/target/release/talvora-user-runner.exe'
+    if (Test-Path -LiteralPath $userRunnerPath -PathType Leaf) {
+        $env:TALVORA_USER_RUNNER_PATH = $userRunnerPath
     }
     if ($canContinue) { $canContinue = Invoke-QualityCheck 'PowerShellParse' { Assert-ScriptSyntax } }
     if ($canContinue) { $canContinue = Invoke-QualityCheck 'PackageManager' { Assert-PackageManagerPolicy } }

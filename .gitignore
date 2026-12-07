@@ -7,6 +7,7 @@
 *.log
 artifacts/
 src/Talvora.Installer/Payload.zip
+/src/Talvora.UserRunner/target/
 
 # Local secrets and credentials
 .env

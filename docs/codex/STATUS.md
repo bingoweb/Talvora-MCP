@@ -42,9 +42,9 @@ Legend: `[ ]` todo · `[x]` done · `[~]` done but waiting for user evidence · 
 - [x] D143 — the PowerShell 7 that Talvora installed moves up with Talvora's pin (user decision 2026-11-27)
 - [~] D141 — the worklog tells the real reason in four more places (audit 71; user decision 2026-11-27); installed 6e694cd, both installed smokes green, CI 47685918069 green (5 min 7 s); visual pending (Claude): a failed run_process card with its error line after installation.
 - [x] D142 — tests pin what D111, D115, D125 and D133 added (audit 71); installed 3ad4bcd, both installed smokes green, CI 47716400262 green (5 min 12 s).
-- [~] D145 — a failed web request says what really happened (audit 72); live pending: clean-HEAD deployment, both installed smokes and CI; visual pending (Claude): a failed download card after installation.
+- [~] D145 — a failed web request says what really happened (audit 72); installed 7a6d0e8, both installed smokes green, CI 47782711403 green (5 min 11 s); visual pending (Claude): a failed download card after installation.
 - [?] D127 — .NET 11: SDK 11.0.100, `net11.0-windows`, C# 15 (waiting for D135–D138, P-58 decided; Claude reopens it after D138)
-- [ ] D135 — the Rust user-session runner `talvora-user-runner` (P-60 decided: stage label in the card)
+- [~] D135 — the Rust user-session runner `talvora-user-runner` (P-60 decided: stage label in the card); CI pending: windows-ci of this commit.
 - [ ] D136 — the service runs user-session commands through `talvora-user-runner`
 - [ ] D137 — background user jobs run through `talvora-user-runner relay`
 - [ ] D138 — the storage maintenance test runs in the smoke instead of a PowerShell `Add-Type`
@@ -83,6 +83,12 @@ Legend: `[ ]` todo · `[x]` done · `[~]` done but waiting for user evidence · 
 - `src/Talvora.Shared/TalvoraHttp.cs:8` — user decision 2026-12-06 supersedes D147: default web requests and downloads must identify as the latest stable Chrome, not Talvora, with automatic User-Agent switching and retry on failed downloads. New priority follow-up card requested; dynamic official Chrome version source, offline fallback, bounded compatibility retries, protocol-specific identities and regression coverage need a design. Preserve authentication, rate limits, cancellation and download integrity. Official sources and details in Gitea issue #9 comment 305.
 
 ## Log
+
+- 2026-12-07 — D135 (ChatGPT): implemented the standalone Windows Rust user-session runner with PascalCase JSON, request and input deletion before child execution, literal batch wrapper, environment handling, concurrent capped raw output capture, five-second pipe deadline and atomic result publication. RED: argument-only stub, 0 passed / 7 failed (missing result.json); compiler E0061 confirmed two-argument DropGuard::new, corrected fixture setup before RED. GREEN: all seven runner tests, Clippy -D warnings, RustUserRunner quality stage (21 s); modern-tara 0.9.0 gate zero findings; signed-in Full gate 77 checks, 0 errors, Hepsi geçti. Rust 1.100.0; manifest requirements exactly as prescribed, Cargo resolved serde 1.0.229 and serde_json 1.0.157 in generated lock. Context7 noLookup per card. D145 installed 7a6d0e8, both installed smokes green, CI 47782711403 green (5 min 11 s). D135 CI follows this commit; no installer or deployment per card. Gitea issue #9 comment 313.
+  - Self-review — cosmetics: exact P-60 stage label only.
+  - Self-review — usability: separate Rust gate and literal argument behavior verified.
+  - Self-review — Turkish: prescribed stage label retained.
+  - Self-review — correctness and security: no unsafe code, no C# runner migration, no target files tracked; seven tests passed.
 
 - 2026-12-07 — D145 (ChatGPT): download-specific running, success and failure titles; classified HTTP status, DNS, TLS, connection, interrupted response and timeout exceptions with the specified Turkish reasons. RED: 403 expected Sunucu erişime izin vermedi (403). / İndirilemedi, got fallback / Bağlantı kurulamadı. GREEN: D145_HTTP_REASONS_GREEN and DESKTOP_PROGRESS_BEHAVIOR_GREEN; all existing assertions preserved. Modern-tara 0.9.0 gate: zero findings. Signed-in Full gate: 76 checks, 0 errors, Hepsi geçti. Context7 noLookup per card. D142 installed 3ad4bcd, both installed smokes green, CI 47716400262 green (5 min 12 s). D145 clean-HEAD deployment, both installed smokes and CI follow this commit; failed download visual pending (Claude). Gitea issue #9 comment 312.
   - Self-review — cosmetics: only specified titles, no layout change.

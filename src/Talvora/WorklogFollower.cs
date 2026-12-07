@@ -39,6 +39,7 @@ internal static partial class WorklogFollower
     {
         ["Restore"] = "Paketlerin geri yüklenmesi",
         ["Build"] = "Derleme",
+        ["RustUserRunner"] = "Kullanıcı oturumu çalıştırıcısı (Rust)",
         ["PowerShellParse"] = "PowerShell sözdizimi",
         ["PackageManager"] = "Paket yöneticisi kuralları",
         ["Context7"] = "Context7 kanıtı",

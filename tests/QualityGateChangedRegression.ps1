@@ -49,7 +49,7 @@ try {
     Assert-Plan -Files @('src\Talvora\SourceEditing\RoslynSemanticEditEngine.cs') -Build $true -Suites @('SourceEditSemantic', 'SourceEdit', 'Notification', 'IntegrationPolicy') -Extra @()
     Assert-Plan -Files @('tests/Talvora.Smoke/Program.cs') -Build $true -Suites @('IntegrationPolicy') -Extra @()
     Assert-Plan -Files @('src/Talvora.Installer/Program.cs') -Build $true -Suites @('IntegrationPolicy') -Extra @()
-    foreach ($dependency in @('Directory.Packages.props', 'global.json', 'src/Talvora/packages.lock.json')) {
+    foreach ($dependency in @('Directory.Packages.props', 'global.json', 'src/Talvora/packages.lock.json', 'rust-toolchain.toml')) {
         Assert-Plan -Files @($dependency) -Build $true -Suites @('SourceEditSemantic', 'SourceEdit', 'Notification', 'IntegrationPolicy') -Extra @('OtherRegression.ps1', 'ResetProcessFilterRegression.ps1')
     }
 

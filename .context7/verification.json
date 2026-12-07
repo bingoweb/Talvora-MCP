@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "verifiedAtUtc": "2026-12-07T08:30:00Z",
-  "scope": "D145",
+  "verifiedAtUtc": "2026-12-07T08:45:00Z",
+  "scope": "D135",
   "libraries": [],
-  "noLookup": "D145: HttpRequestException.HttpRequestError, StatusCode and HttpIOException are BCL members available since .NET 8; no external library API.",
+  "noLookup": "D135: pinned serde and serde_json and stable Windows CommandExt APIs verified by Claude on 2026-11-25; no lookup required per card.",
   "vendorSources": []
 }
