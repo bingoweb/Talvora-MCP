@@ -141,12 +141,6 @@ public static class HostingerMcpTools
         string workingDirectory,
         string token)
     {
-        var env = StdioClientTransportOptions.GetDefaultEnvironmentVariables();
-        env["API_TOKEN"] = token;
-        env["DEBUG"] = "false";
-        env["NO_COLOR"] = "1";
-        env["FORCE_COLOR"] = "0";
-
         return new StdioClientTransport(
             new StdioClientTransportOptions
             {
@@ -155,9 +149,20 @@ public static class HostingerMcpTools
                 Arguments = [serverScript],
                 WorkingDirectory = workingDirectory,
                 InheritEnvironmentVariables = false,
-                EnvironmentVariables = env,
+                EnvironmentVariables = BuildServerEnvironment(token),
                 ShutdownTimeout = TimeSpan.FromSeconds(5),
             });
+    }
+
+    private static Dictionary<string, string?> BuildServerEnvironment(string token)
+    {
+        Dictionary<string, string?> env = StdioClientTransportOptions.GetDefaultEnvironmentVariables();
+        env["HOSTINGER_API_TOKEN"] = token;
+        env.Remove("API_TOKEN");
+        env["DEBUG"] = "false";
+        env["NO_COLOR"] = "1";
+        env["FORCE_COLOR"] = "0";
+        return env;
     }
 
     private static HostingerRuntime ResolveRuntime()

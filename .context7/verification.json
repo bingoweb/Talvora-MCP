@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "verifiedAtUtc": "2026-12-07T18:43:41Z",
-  "scope": "D121",
+  "verifiedAtUtc": "2026-12-07T19:01:20Z",
+  "scope": "D123",
   "libraries": [],
-  "noLookup": "D121: removal only; no external API behaviour changed.",
+  "noLookup": "D123: card-verified Hostinger token variable and deprecated alias; no new SDK API.",
   "vendorSources": []
 }

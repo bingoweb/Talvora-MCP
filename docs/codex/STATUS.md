@@ -55,9 +55,9 @@ Legend: `[ ]` todo · `[x]` done · `[~]` done but waiting for user evidence · 
 - [~] D118 — Penpot leaves the tray, the Control Center and the managed-MCP registry; installed e51f657, both installed smokes and Control Center smoke green, registry has four entries, CI 47890841503 green (4 min 21 s); visual check pending (Claude): four Santral sockets, both themes, before/after in artifacts/D118.
 - [?] D119 — the installer removes what Talvora put on the machine for Penpot (needs D117 and D118 `[x]`); waiting for D118
 - [x] D120 — Remotion 4.0.545 and its current licence page; installed 7e2aa5f, both installed smokes green, installed guide version and licence verified, CI 47861565030 green (6 min 43 s).
-- [~] D121 — Stitch leaves the server, the shared contracts and the tool surface (user decision 2026-11-22); local gate green, live pending: CI, deployment, both installed smokes and Control Center smoke
-- [ ] D122 — the installer removes the Stitch tools folder
-- [ ] D123 — Hostinger's server gets its token as `HOSTINGER_API_TOKEN`
+- [x] D121 — Stitch leaves the server, the shared contracts and the tool surface (user decision 2026-11-22); installed 9972fdf, both MCP smokes and installed Control Center smoke green, live 228 tools, Stitch 0, Hostinger 2, CI 47895123485 green (5 min 58 s).
+- [?] D122 — the installer removes the Stitch tools folder; waiting for D119
+- [~] D123 — Hostinger's server gets its token as `HOSTINGER_API_TOKEN`; local gate green, live pending: CI, deployment, both installed smokes and Hostinger status
 - [ ] D124 — `talvora_delete` gets the `explicitAdmin` option its own refusal promises
 - [ ] CTX4 — Context7 evidence only when a lookup was made: the push gate and both gate scripts accept a change that leaves the evidence file untouched (user decision 2026-11-18)
 - [ ] CTX5 — the installed smoke asks Context7 live at most once a day
@@ -82,6 +82,18 @@ Legend: `[ ]` todo · `[x]` done · `[~]` done but waiting for user evidence · 
 - `src/Talvora.Shared/TalvoraHttp.cs:8` — user decision 2026-12-06 supersedes D147: default web requests and downloads must identify as the latest stable Chrome, not Talvora, with automatic User-Agent switching and retry on failed downloads. New priority follow-up card requested; dynamic official Chrome version source, offline fallback, bounded compatibility retries, protocol-specific identities and regression coverage need a design. Preserve authentication, rate limits, cancellation and download integrity. Official sources and details in Gitea issue #9 comment 305.
 
 ## Log
+
+- 2026-12-07 — D123 (ChatGPT): RED first, quality-audit-only failed with Hostinger server environment builder missing; then GREEN after BuildServerEnvironment was added, using the typed SDK default dictionary, HOSTINGER_API_TOKEN, removal of API_TOKEN, and unchanged DEBUG/NO_COLOR/FORCE_COLOR. Existing token storage and reading, package path, tool names and dependencies untouched. Fixture token only in new regression. Context7 noLookup (card-verified vendor contract); modern-tara 0.9.0 exit 0, 0 findings; signed-in Full gate 75 checks, 0 errors, Hepsi geçti. Baseline CI 47895123485 green. D122 waits for D119 because its prescribed call and test placement depend on D119. Deploy, installed smokes, live Hostinger status and CI pending.
+  - Self-review — cosmetics: no UI changes.
+  - Self-review — usability: current Hostinger token environment variable used without user configuration changes.
+  - Self-review — Turkish: no new user-facing text.
+  - Self-review — correctness and security: existing credential storage unchanged; fixture regression verifies no deprecated alias and unchanged flags; full gate green.
+
+- 2026-12-07 — D121 acceptance (ChatGPT): CI 47895123485 green (5 min 58 s); clean-HEAD installer 9972fdfbae8dbe10ea9553a2ee6668ccd569625b deployed; /healthz HTTP 200 exact sourceCommit, service PID 12916, installed tray PID 6744. Metadata-policy live GREEN; first full smoke lacked TALVORA_USER_RUNNER_PATH, rerun with the gate's runner path GREEN. Live tool list count 228, Stitch 0, Hostinger 2. The health endpoint reports the commit, not a count field; the live list supplies the 228 count. Installed Control Center smoke EXIT:0. Full gate 75 checks, 0 errors; modern-tara 0 findings. Gitea issue #9 comment 326. Post-push evidence joins the next card commit per AGENTS.md 10b.
+  - Self-review — cosmetics: installed shell smoke green; no visual changes.
+  - Self-review — usability: retired tools absent from live discovery; Hostinger tools retained.
+  - Self-review — Turkish: no new user-facing copy.
+  - Self-review — correctness and security: exact installed commit, both installed smokes and CI green; no installer or Hostinger changes.
 
 - 2026-12-07 — D121 (ChatGPT): RED first, CodexCliIntegrationSourceRegression failed FocusedSurfaceCountUpdated and FocusedMcpSurfaceSourceRegression failed SurfaceCountsArePinned. Removed all 18 Stitch tools, 3 Destructive = true occurrences (2 in StitchTools.cs, 1 in StitchMcpTools.cs), metadata, guides, titles, selection profile, embedded health probe, and only Stitch-specific assertions; Hostinger unchanged. Scope grep returned exit 1 with no matches. Manifest Full=228, Dev=191, Admin=88, Shared=51; reviewed=228, open world=62, destructive=102. Three named source regressions and ToolManifestDocumentationRegression green. modern-tara 0.9.0 exit 0, 0 findings; signed-in Full gate 75 checks, 0 errors, Hepsi geçti.; ControlCenter green. Context7 noLookup (removal only). Baseline CI 47890841503 green. D119 waits for D118 visual acceptance; D121 deploy and live checks plus CI pending.
   - Self-review — cosmetics: only the shell smoke method name and a XAML comment changed; visible UI unchanged.

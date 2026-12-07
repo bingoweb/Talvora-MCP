@@ -20,6 +20,7 @@ internal static partial class SourceEditRegressionRunner
         await VerifyRuntimeMetadataBoundsAsync();
         Console.WriteLine("PASS runtime-metadata-is-bounded");
         await VerifyHostingerMetadataBoundsAsync();
+        VerifyHostingerServerEnvironment();
         Console.WriteLine("PASS hostinger-secret-and-package-bounds");
     }
 
@@ -451,6 +452,21 @@ internal static partial class SourceEditRegressionRunner
             Environment.SetEnvironmentVariable("TALVORA_HOSTINGER_API_TOKEN", previousToken);
             Directory.Delete(root, recursive: true);
         }
+    }
+
+    private static void VerifyHostingerServerEnvironment()
+    {
+        var builder = typeof(HostingerMcpTools).GetMethod(
+            "BuildServerEnvironment", BindingFlags.Static | BindingFlags.NonPublic)
+            ?? throw new InvalidOperationException("Hostinger server environment builder missing.");
+        var environment = (IDictionary<string, string?>)builder.Invoke(null, ["fixture-token"])!;
+        AssertEqual("fixture-token", environment["HOSTINGER_API_TOKEN"],
+            "Hostinger server did not receive the current token variable.");
+        AssertEqual(false, environment.ContainsKey("API_TOKEN"),
+            "Deprecated Hostinger token variable was retained.");
+        AssertEqual("false", environment["DEBUG"], "Hostinger DEBUG changed.");
+        AssertEqual("1", environment["NO_COLOR"], "Hostinger NO_COLOR changed.");
+        AssertEqual("0", environment["FORCE_COLOR"], "Hostinger FORCE_COLOR changed.");
     }
 
     private static void ExpectInvalidData(Action operation, string message)
