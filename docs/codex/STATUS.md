@@ -84,6 +84,12 @@ Legend: `[ ]` todo · `[x]` done · `[~]` done but waiting for user evidence · 
 
 ## Log
 
+- 2026-12-07 — D120 delivery repair (ChatGPT, user requested): local CI follow-up 5fc74ab omitted the machine-readable noLookup record. The installed delivery gate refused both pushes with `Context7 evidence must be committed with source changes`. Its range check validates the aggregate committed diff and the HEAD evidence file. Record the actual test-only noLookup in a separate CI follow-up delivery repair without rewriting history or weakening the gate. CI and installed acceptance remain pending.
+  - Self-review — cosmetics: no layout changes.
+  - Self-review — usability: no product behaviour changed.
+  - Self-review — Turkish: no user-facing copy changed.
+  - Self-review — correctness and security: no invented lookup, no gate bypass, no history rewrite.
+
 - 2026-12-07 — D120 CI follow-up (ChatGPT): run 47850230958 failed in Notification when the D101 fixture directory was still locked. The sleeping child uses the system temporary working directory, is awaited on exit, and cleanup retries only sharing violations for a bounded period; persistent errors still fail. Signed-in Full gate 76 checks, 0 errors; repeated Changed gate 13 checks, 0 errors, Hepsi geçti.; modern-tara 0 findings, exit 0. Context7 noLookup: test-only fix. CI, installation and installed guide evidence follow this commit.
   - Self-review — cosmetics: no layout changes.
   - Self-review — usability: no product behaviour changed.
