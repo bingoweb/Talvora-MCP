@@ -56,7 +56,7 @@ internal sealed record SetupPalette(
         Pulse: Rgb(0xFFE9B0), Focus: Rgb(0xEDE5D3), Engraving: Rgb(0x2A1F10), OnInk: Rgb(0x1B1916));
 
     /// <summary>High contrast follows the user's system colours; no texture, brass or glow.</summary>
-    internal static SetupPalette SystemHighContrast => new(
+    internal static SetupPalette CreateSystemHighContrast() => new(
         Dark: false, HighContrast: true,
         Panel: SystemColors.Window, PanelRaised: SystemColors.Window, PanelSunken: SystemColors.Window,
         Ink: SystemColors.WindowText, InkMuted: SystemColors.WindowText, InkFaint: SystemColors.GrayText,
@@ -167,7 +167,7 @@ internal static class SetupTheme
 
         if (SystemInformation.HighContrast)
         {
-            return SetupPalette.SystemHighContrast;
+            return SetupPalette.CreateSystemHighContrast();
         }
 
         return PrefersDark() ? SetupPalette.Gece : SetupPalette.Gun;
