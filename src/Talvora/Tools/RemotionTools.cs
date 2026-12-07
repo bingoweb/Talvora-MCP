@@ -49,7 +49,7 @@ public sealed record TalvoraRemotionStatusResponse(
 public static partial class RemotionTools
 {
     /// <summary>Pinned Remotion release (create-video and the project's packages). Updated by a DEP card only.</summary>
-    public const string RemotionVersion = "4.0.538";
+    public const string RemotionVersion = "4.0.545";
 
     /// <summary>Appended to the MCP server instructions so every client routes animation requests here.</summary>
     public const string ServerInstructions =
@@ -91,7 +91,7 @@ public static partial class RemotionTools
                 "Keep each composition in its own file; keep Root.tsx a list of <Composition id=… component=… durationInFrames fps width height defaultProps>.",
                 "Composition ids use letters, digits and hyphens only (e.g. TalvoraIntro).",
             ],
-            "Remotion is free for individuals, non-profits and companies with up to 3 employees; larger companies need a Remotion company license (https://www.remotion.pro/license).");
+            "Remotion is free for individuals, non-profits and companies of up to 3 people; larger companies need a Remotion company license (https://www.remotion.dev/pricing).");
     }
 
     [McpServerTool(

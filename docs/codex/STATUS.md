@@ -52,9 +52,9 @@ Legend: `[ ]` todo · `[x]` done · `[~]` done but waiting for user evidence · 
 - [x] D134 — `Get-CiStatus.ps1` and its worklog path retire (P-59 decided: Claude moved the two documents); installed d21469c, both installed smokes green (TALVORA_USER_RUNNER_PATH supplied as in the gate), CI 47799815569 green (6 min 5 s).
 - [x] D116 — Talvora runs the Gitea tunnel itself: newest tunnel-client, no VBScript, no hand pin (user decision 2026-11-22); installed c948e65, both installed smokes green, tray status exit 0, one gitea-business process on the same v0.0.22 client as Dev, legacy task absent, marker present, journal absent, CI 47804325692 green (6 min 52 s); Claude next audit: one adoption event and no recovery loop.
 - [?] D117 — Penpot leaves the server, the shared contracts and the tool surface (user decision 2026-11-22); waiting for Claude: P-61 (D117 and D118 grep scope conflict)
-- [ ] D118 — Penpot leaves the tray, the Control Center and the managed-MCP registry
-- [ ] D119 — the installer removes what Talvora put on the machine for Penpot
-- [ ] D120 — Remotion 4.0.545 and its current licence page
+- [?] D118 — Penpot leaves the tray, the Control Center and the managed-MCP registry (waiting for D117)
+- [?] D119 — the installer removes what Talvora put on the machine for Penpot (waiting for D118 and D117; the old server maintenance remains active until D117)
+- [~] D120 — Remotion 4.0.545 and its current licence page; live pending: install, both installed smokes, installed guide and windows-ci.
 - [ ] D121 — Stitch leaves the server, the shared contracts and the tool surface (user decision 2026-11-22)
 - [ ] D122 — the installer removes the Stitch tools folder
 - [ ] D123 — Hostinger's server gets its token as `HOSTINGER_API_TOKEN`
@@ -83,6 +83,12 @@ Legend: `[ ]` todo · `[x]` done · `[~]` done but waiting for user evidence · 
 - `src/Talvora.Shared/TalvoraHttp.cs:8` — user decision 2026-12-06 supersedes D147: default web requests and downloads must identify as the latest stable Chrome, not Talvora, with automatic User-Agent switching and retry on failed downloads. New priority follow-up card requested; dynamic official Chrome version source, offline fallback, bounded compatibility retries, protocol-specific identities and regression coverage need a design. Preserve authentication, rate limits, cancellation and download integrity. Official sources and details in Gitea issue #9 comment 305.
 
 ## Log
+
+- 2026-12-07 — D120 (ChatGPT): changed only the Remotion pin from 4.0.538 to 4.0.545 and the exact licence sentence; installed guide before changes confirmed the old version and URL. D118 waits for D117; D119 waits for both, avoiding removal while server maintenance remains active. Modern-tara 0 findings, exit 0; signed-in Full gate 76 checks, 0 errors, Hepsi geçti.; Context7 noLookup per card. P-61 CI 47847543918 green (23 s). Installation, installed guide evidence and CI follow this commit.
+  - Self-review — cosmetics: no layout changes.
+  - Self-review — usability: guide points to the prescribed pricing page and create-video version.
+  - Self-review — Turkish: no Turkish user-facing copy changed.
+  - Self-review — correctness and security: only the two prescribed literals changed; existing commands and checks preserved.
 
 - 2026-12-07 — P-61 (ChatGPT): D117 acceptance grep reaches two explicitly D118-owned files; D118's own acceptance requires D117 removal, so reordering is not a solution. No implementation changes started. Baseline Changed gate 8 checks, 0 errors, Hepsi geçti.; origin/main CI 47804325692 green (6 min 52 s). D116 installed c948e65 and all four live checks and both installed smokes passed; evidence above and Gitea issue #9 comment 318. Penpot phase order remains unchanged.
   - Self-review — cosmetics: no UI or copy changes.
