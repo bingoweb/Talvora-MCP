@@ -63,8 +63,8 @@ $checks = [ordered]@{
         $program.Contains('ConfigureSessionOptions')
     )
     SurfaceCountsArePinned = (
-        $surfacePolicy.Contains('ExpectedFullToolCount = 246') -and
-        $surfacePolicy.Contains('ExpectedDevelopmentToolCount = 209') -and
+        $surfacePolicy.Contains('ExpectedFullToolCount = 228') -and
+        $surfacePolicy.Contains('ExpectedDevelopmentToolCount = 191') -and
         $surfacePolicy.Contains('ExpectedAdministrationToolCount = 88') -and
         $surfacePolicy.Contains('ExpectedSharedToolCount = 51')
     )

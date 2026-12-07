@@ -60,9 +60,7 @@ internal static class EmbeddedMcpIntegrationHealth
                 cancellationToken);
             budget.CancelAfter(TimeSpan.FromSeconds(18));
 
-            var checks = await Task.WhenAll(
-                ProbeStitchAsync(budget.Token),
-                ProbeHostingerAsync(budget.Token)).ConfigureAwait(false);
+            var checks = new[] { await ProbeHostingerAsync(budget.Token).ConfigureAwait(false) };
 
             var result = new List<EmbeddedMcpIntegrationHealthState>(
                 checks.Length);
@@ -89,44 +87,6 @@ internal static class EmbeddedMcpIntegrationHealth
         finally
         {
             Gate.Release();
-        }
-    }
-
-    private static async Task<EmbeddedMcpIntegrationHealthState>
-        ProbeStitchAsync(CancellationToken cancellationToken)
-    {
-        try
-        {
-            var info = await StitchTools.Info(cancellationToken)
-                .ConfigureAwait(false);
-            if (!info.Found || !info.Authenticated ||
-                !info.CanvasCredentialPresent)
-            {
-                return NewState(
-                    "stitch", "Google Stitch", false,
-                    info.Authenticated, info.Version, 0,
-                    "Stitch OAuth veya Canvas oturumu doğrulanamadı.");
-            }
-
-            var mcp = await StitchMcpTools.Status(cancellationToken)
-                .ConfigureAwait(false);
-            var ready = mcp.Ready && mcp.ToolCount > 0;
-            return NewState(
-                "stitch", "Google Stitch", ready,
-                info.Authenticated, info.Version ?? mcp.Version,
-                mcp.ToolCount,
-                ready ? null : "Stitch MCP araç keşfi başarısız.");
-        }
-        catch (OperationCanceledException) when (
-            !cancellationToken.IsCancellationRequested)
-        {
-            return NewState("stitch", "Google Stitch", false, false,
-                null, 0, "Stitch sağlık kontrolü zaman aşımına uğradı.");
-        }
-        catch (Exception)
-        {
-            return NewState("stitch", "Google Stitch", false, false,
-                null, 0, "Stitch sağlık kontrolü tamamlanamadı.");
         }
     }
 

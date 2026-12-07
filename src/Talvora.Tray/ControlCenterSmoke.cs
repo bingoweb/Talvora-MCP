@@ -58,7 +58,7 @@ internal static partial class ControlCenterSmoke
                 AssertWindowHasVisibleContent(window);
                 AssertWindowDpi(window);
                 AssertRenderedSurfaceIsNotBlank(window);
-                AssertStitchNavigation(window);
+                AssertShellNavigation(window);
                 var forcedRelease = Environment.GetEnvironmentVariable(
                     "TALVORA_CONTROL_CENTER_SMOKE_NEW_VERSION");
                 if (!string.IsNullOrWhiteSpace(forcedRelease))
@@ -230,7 +230,7 @@ internal static partial class ControlCenterSmoke
         }
     }
 
-    private static void AssertStitchNavigation(ShellWindow window)
+    private static void AssertShellNavigation(ShellWindow window)
     {
         var names = new[] { "Genel bakış", "Hizmetler", "Çalışma günlüğü", "Bağlantı zinciri", "Olaylar", "Ayarlar ve kurulum" };
         foreach (var name in names)

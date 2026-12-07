@@ -52,10 +52,10 @@ Legend: `[ ]` todo · `[x]` done · `[~]` done but waiting for user evidence · 
 - [x] D134 — `Get-CiStatus.ps1` and its worklog path retire (P-59 decided: Claude moved the two documents); installed d21469c, both installed smokes green (TALVORA_USER_RUNNER_PATH supplied as in the gate), CI 47799815569 green (6 min 5 s).
 - [x] D116 — Talvora runs the Gitea tunnel itself: newest tunnel-client, no VBScript, no hand pin (user decision 2026-11-22); installed c948e65, both installed smokes green, tray status exit 0, one gitea-business process on the same v0.0.22 client as Dev, legacy task absent, marker present, journal absent, CI 47804325692 green (6 min 52 s); Claude next audit: one adoption event and no recovery loop.
 - [x] D117 — Penpot leaves the server, the shared contracts and the tool surface; installed 47d4959, both installed smokes green, live 246 tools with no Penpot and all seven Docker tools, CI 47886666006 green (5 min 7 s).
-- [~] D118 — Penpot leaves the tray, the Control Center and the managed-MCP registry; local gate green, live pending: CI, deployment, both installed smokes and four-socket screenshots (Claude visual review).
-- [ ] D119 — the installer removes what Talvora put on the machine for Penpot (needs D117 and D118 `[x]`)
+- [~] D118 — Penpot leaves the tray, the Control Center and the managed-MCP registry; installed e51f657, both installed smokes and Control Center smoke green, registry has four entries, CI 47890841503 green (4 min 21 s); visual check pending (Claude): four Santral sockets, both themes, before/after in artifacts/D118.
+- [?] D119 — the installer removes what Talvora put on the machine for Penpot (needs D117 and D118 `[x]`); waiting for D118
 - [x] D120 — Remotion 4.0.545 and its current licence page; installed 7e2aa5f, both installed smokes green, installed guide version and licence verified, CI 47861565030 green (6 min 43 s).
-- [ ] D121 — Stitch leaves the server, the shared contracts and the tool surface (user decision 2026-11-22)
+- [~] D121 — Stitch leaves the server, the shared contracts and the tool surface (user decision 2026-11-22); local gate green, live pending: CI, deployment, both installed smokes and Control Center smoke
 - [ ] D122 — the installer removes the Stitch tools folder
 - [ ] D123 — Hostinger's server gets its token as `HOSTINGER_API_TOKEN`
 - [ ] D124 — `talvora_delete` gets the `explicitAdmin` option its own refusal promises
@@ -82,6 +82,18 @@ Legend: `[ ]` todo · `[x]` done · `[~]` done but waiting for user evidence · 
 - `src/Talvora.Shared/TalvoraHttp.cs:8` — user decision 2026-12-06 supersedes D147: default web requests and downloads must identify as the latest stable Chrome, not Talvora, with automatic User-Agent switching and retry on failed downloads. New priority follow-up card requested; dynamic official Chrome version source, offline fallback, bounded compatibility retries, protocol-specific identities and regression coverage need a design. Preserve authentication, rate limits, cancellation and download integrity. Official sources and details in Gitea issue #9 comment 305.
 
 ## Log
+
+- 2026-12-07 — D121 (ChatGPT): RED first, CodexCliIntegrationSourceRegression failed FocusedSurfaceCountUpdated and FocusedMcpSurfaceSourceRegression failed SurfaceCountsArePinned. Removed all 18 Stitch tools, 3 Destructive = true occurrences (2 in StitchTools.cs, 1 in StitchMcpTools.cs), metadata, guides, titles, selection profile, embedded health probe, and only Stitch-specific assertions; Hostinger unchanged. Scope grep returned exit 1 with no matches. Manifest Full=228, Dev=191, Admin=88, Shared=51; reviewed=228, open world=62, destructive=102. Three named source regressions and ToolManifestDocumentationRegression green. modern-tara 0.9.0 exit 0, 0 findings; signed-in Full gate 75 checks, 0 errors, Hepsi geçti.; ControlCenter green. Context7 noLookup (removal only). Baseline CI 47890841503 green. D119 waits for D118 visual acceptance; D121 deploy and live checks plus CI pending.
+  - Self-review — cosmetics: only the shell smoke method name and a XAML comment changed; visible UI unchanged.
+  - Self-review — usability: retired tool entries removed consistently; Hostinger and shared/admin surfaces preserved.
+  - Self-review — Turkish: removed retired titles; no new user-facing strings.
+  - Self-review — correctness and security: three destructive tools removed, expected contracts and all local checks green; installer untouched.
+
+- 2026-12-07 — D118 acceptance (ChatGPT): CI 47890841503 green (4 min 21 s); clean-HEAD installer e51f6574759418b2b1d8c095860cd7565d8d94c0 deployed; /healthz HTTP 200 exact sourceCommit, service PID 43044, installed tray PID 29368. Both installed MCP smokes GREEN (246 tools); installed Control Center smoke EXIT:0. Persisted registry IDs gitea, talvora, talvora-admin, talvora-dev before and after the installed smoke, no Penpot. Eight nonempty Overview/Services before/after PNGs across both themes under artifacts/D118/{before,after}; visual check remains Claude's as prescribed. Full gate 75 checks, 0 errors; modern-tara 0 findings. Post-push evidence joins the next card commit per AGENTS.md 10b.
+  - Self-review — cosmetics: existing spacing, theme and layout code unchanged; both-theme preview pairs captured.
+  - Self-review — usability: obsolete Penpot registration gone from the live four-entry registry.
+  - Self-review — Turkish: generic optional sentence retained and tested.
+  - Self-review — correctness and security: exact installed commit, full gate, installed smokes and CI green; no installer or Docker changes.
 
 - 2026-12-07 — D118 (ChatGPT): RED first, the extracted MergeDiscovered returned a retired Penpot registration (D118 assertion failed). Added the retired id, removed recovery/lifecycle/UI mappings and the Penpot-only source regression; generic optional behavior retained. UI3/UI4/SN3 fixtures use the four prescribed sockets. Scope grep contains only the retired id, D118 regression and its explicitly required call in Program.cs, and D119's ResetAndInstall fixture. MAIN_SURFACE_TURKISH_GREEN, MODERNIZATION_POLICY_GREEN, Notification and ControlCenter green; modern-tara 0.9.0 exit 0, signed-in Full gate 75 checks, 0 errors, Hepsi geçti.; Context7 noLookup (removal only). Before previews from installed 47d4959 in artifacts/D118/before; after, install and CI pending. Baseline CI 47886666006 green.
   - Self-review — cosmetics: no theme or layout parameters changed; four sockets use the existing spacing.

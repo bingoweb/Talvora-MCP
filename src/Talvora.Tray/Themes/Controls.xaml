@@ -33,7 +33,7 @@
         <Setter Property="SnapsToDevicePixels" Value="True" />
     </Style>
 
-    <!-- Stitch navigation rail: a calm dark workspace, true actions only. -->
+    <!-- Navigation rail: a calm dark workspace, true actions only. -->
     <Style
         x:Key="TalvoraSidebarButtonStyle"
         TargetType="{x:Type ui:Button}"

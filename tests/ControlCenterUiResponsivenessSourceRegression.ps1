@@ -77,7 +77,7 @@ Assert-Contains $chromeWindow 'JsonFileStore\.ReadBounded<WindowPlacementDocumen
 Assert-NotContains $chromeWindow 'File\.ReadAllText\(path\)' 'window placement restore never allocates an unbounded persisted JSON string on the UI thread'
 
 # UI9: the imperative dashboard/detail/sidebar builders are gone; every page is a XAML view in the shell.
-foreach ($removed in @('ControlCenterWindow.Detail.cs', 'ControlCenterWindow.Stitch.cs', 'ControlCenterWindow.EmbeddedIntegrations.cs')) {
+foreach ($removed in @('ControlCenterWindow.Detail.cs', 'ControlCenterWindow.EmbeddedIntegrations.cs')) {
     if (Test-Path -LiteralPath (Join-Path $repoRoot ('src\Talvora.Tray\' + $removed))) {
         throw "Control Center responsiveness contract failed: UI9 removed $removed"
     }
@@ -88,7 +88,7 @@ Assert-NotContains ($shellWindow + $shellXaml) 'LegacyContentHost' 'UI9 the shel
 # UI1 replaces the obsolete Light-only assertion with behavioural palette validation.
 # The Control Center visual smoke also runs with the real Gece and Gun styles and a live switch.
 & (Join-Path $PSScriptRoot 'ControlCenterThemeContrastRegression.ps1') | Out-Null
-Assert-Contains $smoke 'AssertStitchNavigation' 'Visible shell navigation must be tested in WPF smoke.'
+Assert-Contains $smoke 'AssertShellNavigation' 'Visible shell navigation must be tested in WPF smoke.'
 Assert-Contains $smoke 'SaveVisualSnapshotIfRequested' 'WPF design must allow opt-in real rendered screenshot validation.'
 
 Write-Output 'CONTROL_CENTER_UI_RESPONSIVENESS_SOURCE_GREEN'

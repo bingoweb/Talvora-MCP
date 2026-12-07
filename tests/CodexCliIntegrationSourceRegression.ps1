@@ -144,8 +144,8 @@ $checks = [ordered]@{
         $toml.Contains('tableParts[1], "talvora_local"')
     )
     FocusedSurfaceCountUpdated = (
-        $surface.Contains('ExpectedFullToolCount = 246') -and
-        $surface.Contains('ExpectedDevelopmentToolCount = 209') -and
+        $surface.Contains('ExpectedFullToolCount = 228') -and
+        $surface.Contains('ExpectedDevelopmentToolCount = 191') -and
         $surface.Contains('ExpectedAdministrationToolCount = 88') -and
         $surface.Contains('ExpectedSharedToolCount = 51')
     )
