@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "verifiedAtUtc": "2026-12-07T09:45:00Z",
-  "scope": "D137",
+  "verifiedAtUtc": "2026-12-07T10:00:00Z",
+  "scope": "D138",
   "libraries": [],
-  "noLookup": "D137: existing Rust standard-library OpenOptions for Windows named pipes and existing .NET pipe server APIs per card.",
+  "noLookup": "D138: existing TalvoraOwnedTempCleanup, JsonFileStore, TextFileStore and ProcessRunner calls moved from PowerShell into C# per card.",
   "vendorSources": []
 }

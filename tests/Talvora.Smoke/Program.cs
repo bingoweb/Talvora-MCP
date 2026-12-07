@@ -132,6 +132,16 @@ if (args.Length == 1 &&
 if (args.Length == 1 &&
     string.Equals(
         args[0],
+        "--storage-maintenance-only",
+        StringComparison.Ordinal))
+{
+    await SmokeScenarios.RunStorageMaintenanceAsync();
+    return;
+}
+
+if (args.Length == 1 &&
+    string.Equals(
+        args[0],
         "--privacy-security-only",
         StringComparison.Ordinal))
 {
