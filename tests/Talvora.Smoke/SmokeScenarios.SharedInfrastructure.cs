@@ -226,12 +226,17 @@ internal static partial class SmokeScenarios
                     inputPipe.WaitForConnectionAsync(connectTimeout.Token),
                     outputPipe.WaitForConnectionAsync(connectTimeout.Token),
                     errorPipe.WaitForConnectionAsync(connectTimeout.Token));
-                var running = Task.Run(() => UserJobRelay.Run(requestPath));
+                var running = ProcessRunner.RunAsync(UserRunnerLocator.Resolve(), root,
+                    ["relay", "--request", requestPath], timeoutSeconds: 60);
                 try
                 {
                     var first = await Task.WhenAny(running, connected);
-                    if (first == running && running.IsFaulted)
-                        await running;
+                    if (first == running && !connected.IsCompletedSuccessfully)
+                    {
+                        var earlyResult = await running;
+                        throw new InvalidOperationException(
+                            $"D55: relay exited before connecting. Exit={earlyResult.ExitCode}; stderr={earlyResult.StandardError}");
+                    }
                     await connected;
                 }
                 catch (Exception ex)
@@ -251,7 +256,7 @@ internal static partial class SmokeScenarios
                 var captured = await Task.WhenAll(
                     stdoutReader.ReadToEndAsync(), stderrReader.ReadToEndAsync())
                     .WaitAsync(TimeSpan.FromSeconds(15));
-                var code = await running.WaitAsync(TimeSpan.FromSeconds(15));
+                var code = (await running.WaitAsync(TimeSpan.FromSeconds(15))).ExitCode;
                 var stdout = captured[0].Trim();
                 var stderr = captured[1].Trim();
                 if (code != expectedExit ||

@@ -1,4 +1,5 @@
-use core::mem::DropGuard;
+mod relay;
+
 use serde::{Deserialize, Serialize};
 use std::{
     collections::BTreeMap,
@@ -57,47 +58,83 @@ fn batch_id() -> Result<String, RunError> {
     Ok(format!("{:08x}{nanos:024x}", std::process::id()))
 }
 
-fn prepare_command(request: &Request, batch: Option<(&str, &Path)>) -> Result<Command, RunError> {
-    let mut command = if let Some((id, path)) = batch {
+struct PreparedCommand {
+    command: Command,
+    batch_path: Option<PathBuf>,
+}
+
+impl Drop for PreparedCommand {
+    fn drop(&mut self) {
+        if let Some(path) = &self.batch_path {
+            let _ = fs::remove_file(path);
+        }
+    }
+}
+
+fn prepare_command(
+    executable: &str,
+    working_directory: &str,
+    arguments: &[String],
+    environment: &BTreeMap<String, Option<String>>,
+    clear_environment: bool,
+) -> Result<PreparedCommand, RunError> {
+    let batch = if Path::new(executable)
+        .extension()
+        .is_some_and(|ext| ext.eq_ignore_ascii_case("cmd") || ext.eq_ignore_ascii_case("bat"))
+    {
+        let id = batch_id()?;
+        let path = env::temp_dir().join(format!("talvora-run-{id}.cmd"));
+        Some((id, path))
+    } else {
+        None
+    };
+    let command = if batch.is_some() {
         let root =
             env::var_os("SystemRoot").ok_or_else(|| io::Error::other("SystemRoot is missing."))?;
-        let mut wrapper =
-            format!("@echo off\r\nsetlocal EnableDelayedExpansion\r\n\"!TALVORA_{id}_SCRIPT!\"");
-        for (index, _) in request.arguments.iter().enumerate() {
-            write!(wrapper, " \"!TALVORA_{id}_ARG_{index}!\"")?;
-        }
-        wrapper.push_str("\r\n");
-        fs::write(path, wrapper)?;
-        let mut command = Command::new(PathBuf::from(root).join("System32").join("cmd.exe"));
-        command.raw_arg(format!("/d /v:on /s /c \"\"{}\"\"", path.display()));
-        command
+        Command::new(PathBuf::from(root).join("System32").join("cmd.exe"))
     } else {
-        let mut command = Command::new(&request.executable);
-        command.args(&request.arguments);
-        command
+        Command::new(executable)
     };
-    command
-        .current_dir(&request.working_directory)
-        .creation_flags(0x0800_0000)
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped());
-    for (key, value) in &request.environment {
+    let mut prepared = PreparedCommand {
+        command,
+        batch_path: batch.as_ref().map(|(_, path)| path.clone()),
+    };
+    let command = &mut prepared.command;
+    if clear_environment {
+        command.env_clear();
+    }
+    for (key, value) in environment {
         if let Some(value) = value {
             command.env(key, value);
         } else {
             command.env_remove(key);
         }
     }
-    if let Some((id, _)) = batch {
-        command.env(format!("TALVORA_{id}_SCRIPT"), &request.executable);
-        for (index, argument) in request.arguments.iter().enumerate() {
+    if let Some((id, path)) = batch {
+        let mut wrapper =
+            format!("@echo off\r\nsetlocal EnableDelayedExpansion\r\n\"!TALVORA_{id}_SCRIPT!\"");
+        for (index, _) in arguments.iter().enumerate() {
+            write!(wrapper, " \"!TALVORA_{id}_ARG_{index}!\"")?;
+        }
+        wrapper.push_str("\r\n");
+        fs::write(&path, wrapper)?;
+        command.raw_arg(format!("/d /v:on /s /c \"\"{}\"\"", path.display()));
+        command.env(format!("TALVORA_{id}_SCRIPT"), executable);
+        for (index, argument) in arguments.iter().enumerate() {
             command.env(
                 format!("TALVORA_{id}_ARG_{index}"),
                 argument.replace('"', "\"\""),
             );
         }
+    } else {
+        command.args(arguments);
     }
-    Ok(command)
+    command
+        .current_dir(working_directory)
+        .creation_flags(0x0800_0000)
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped());
+    Ok(prepared)
 }
 
 fn copy_output(
@@ -164,27 +201,14 @@ fn run_request(
     File::create(&request.standard_output_path)?;
     File::create(&request.standard_error_path)?;
 
-    let batch = if Path::new(&request.executable)
-        .extension()
-        .is_some_and(|ext| ext.eq_ignore_ascii_case("cmd") || ext.eq_ignore_ascii_case("bat"))
-    {
-        let id = batch_id()?;
-        let path = env::temp_dir().join(format!("talvora-run-{id}.cmd"));
-        Some((id, path))
-    } else {
-        None
-    };
-    let _cleanup = DropGuard::new(batch.as_ref(), |batch| {
-        if let Some((_, path)) = batch {
-            let _ = fs::remove_file(path);
-        }
-    });
-    let mut command = prepare_command(
-        &request,
-        batch
-            .as_ref()
-            .map(|(id, path)| (id.as_str(), path.as_path())),
+    let mut prepared = prepare_command(
+        &request.executable,
+        &request.working_directory,
+        &request.arguments,
+        &request.environment,
+        false,
     )?;
+    let command = &mut prepared.command;
 
     let input = if let Some(path) = &request.standard_input_path {
         let bytes = fs::read(path)?;
@@ -238,11 +262,14 @@ fn write_result(request_path: &Path, result: &RunResult) -> Result<(), RunError>
 fn main() -> ExitCode {
     let started = Instant::now();
     let args: Vec<_> = env::args_os().skip(1).collect();
-    if args.len() != 3 || args[0] != "run" || args[1] != "--request" {
-        eprintln!("usage: talvora-user-runner run --request <path>");
+    if args.len() != 3 || (args[0] != "run" && args[0] != "relay") || args[1] != "--request" {
+        eprintln!("usage: talvora-user-runner run|relay --request <path>");
         return ExitCode::from(2);
     }
     let request_path = Path::new(&args[2]);
+    if args[0] == "relay" {
+        std::process::exit(relay::run(request_path));
+    }
     let stdout_counts = Arc::new(StreamCounts::default());
     let stderr_counts = Arc::new(StreamCounts::default());
     let (exit_code, error) = match run_request(request_path, &stdout_counts, &stderr_counts) {

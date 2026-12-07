@@ -120,11 +120,8 @@ public static partial class JobTools
                         $"{executable} was not found on the signed-in user's PATH.");
                 var userFolder = Path.Combine(jobDirectory, "user");
                 InteractiveUserProcessRunner.ProtectDirectory(userFolder, user.Sid);
-                var scriptPath = Path.Combine(userFolder, "jobrunner.ps1");
                 var requestPath = Path.Combine(userFolder, "request.json");
                 var prefix = "talvora-job-" + jobId;
-                await File.WriteAllTextAsync(scriptPath,
-                    UserJobRelay.RunnerScript, new UTF8Encoding(false), cancellationToken);
                 var request = new UserJobRelay.UserJobRequest(
                     resolved, cwd, arguments ?? [], environment ?? new Dictionary<string, string?>(),
                     clearEnvironment, prefix + "-in", prefix + "-out", prefix + "-err",
@@ -135,15 +132,9 @@ public static partial class JobTools
                 inputPipe = CreateJobPipe(prefix + "-in", PipeDirection.Out, user.Sid);
                 outputPipe = CreateJobPipe(prefix + "-out", PipeDirection.In, user.Sid);
                 errorPipe = CreateJobPipe(prefix + "-err", PipeDirection.In, user.Sid);
-                var pwsh = CommandResolver.Resolve(
-                    ["pwsh.exe", "pwsh"], [@"C:\Program Files\PowerShell\7\pwsh.exe"])
-                    ?? throw new FileNotFoundException(
-                        "PowerShell 7 is required for interactive user execution.");
                 var launch = WindowsSessionLauncher.StartProcess(
-                    pwsh,
-                    ["-NoLogo", "-NoProfile", "-NonInteractive", "-ExecutionPolicy",
-                     "Bypass", "-File", scriptPath, "-RequestPath", requestPath,
-                     "-HelperAssemblyPath", typeof(UserJobRelay).Assembly.Location],
+                    UserRunnerLocator.Resolve(),
+                    ["relay", "--request", requestPath],
                     user.SessionId, userFolder, environment: null,
                     visible: false, newConsole: false, expectedUserSid: user.Sid);
                 process = Process.GetProcessById(launch.ProcessId);

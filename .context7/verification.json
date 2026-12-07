@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "verifiedAtUtc": "2026-12-07T09:12:00Z",
-  "scope": "D136",
+  "verifiedAtUtc": "2026-12-07T09:45:00Z",
+  "scope": "D137",
   "libraries": [],
-  "noLookup": "D136: existing FileStream sharing, PeriodicTimer and output pump APIs; no new package or platform API per card.",
+  "noLookup": "D137: existing Rust standard-library OpenOptions for Windows named pipes and existing .NET pipe server APIs per card.",
   "vendorSources": []
 }
