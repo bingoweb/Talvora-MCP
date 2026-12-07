@@ -127,6 +127,24 @@ try {
             throw 'D63: the delivery check accepted a vendor source that is not HTTPS.'
         }
 
+        $delivery.vendorSources = @()
+        $delivery.verifiedAtUtc = [DateTime]::UtcNow.AddDays(-20).ToString('yyyy-MM-ddTHH:mm:ssZ')
+        [IO.File]::WriteAllText($deliveryPath, ($delivery | ConvertTo-Json -Depth 5))
+        $failure = $null
+        try { & $deliveryGate *> $null }
+        catch { $failure = $_.Exception }
+        if ($null -ne $failure) {
+            throw 'CTX4: the delivery check refused evidence older than 14 days.'
+        }
+
+        [IO.File]::Delete($deliveryPath)
+        $failure = $null
+        try { & $deliveryGate *> $null }
+        catch { $failure = $_.Exception }
+        if ($null -ne $failure) {
+            throw 'CTX4: the delivery check refused a repository without an evidence file.'
+        }
+
         [IO.File]::Delete((Join-Path $fixtureRoot 'src/Fixture.cs'))
         [IO.File]::Delete($contextPath)
         [IO.Directory]::CreateDirectory((Join-Path $fixtureRoot 'docs')) | Out-Null

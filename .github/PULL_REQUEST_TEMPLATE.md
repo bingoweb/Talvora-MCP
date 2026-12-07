@@ -4,8 +4,8 @@ Describe the behavior and scope.
 
 ## Context7 quality gate
 
-- [ ] Context7 was queried for the current platform/framework/library contract used by this development change.
-- [ ] .context7/verification.json was refreshed in this change and matches the implementation scope.
+- [ ] Where the card names a Context7 lookup, it was asked with talvora_context7_docs.
+- [ ] .context7/verification.json changed only if a lookup was made, and then holds this change only.
 - Context7 library ID(s):
 - Verified current API/migration guidance:
 - Official vendor release/support source:

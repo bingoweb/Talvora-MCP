@@ -4,7 +4,7 @@ Talvora is maintained as a modern-by-default Windows/.NET MCP system.
 
 ## Quality gates
 
-1. **Current documentation gate** — Every meaningful development change starts with Context7 verification of the current platform/framework/library contract. Refresh `.context7/verification.json` in the same change, record the Context7 library ID and verified behavior/migration rule, and use official vendor documentation for release/support/breaking-change confirmation.
+1. **Current documentation gate** — Where a card names a lookup, or a change makes the first use of an external API in this repository, the change starts with a Context7 lookup through `talvora_context7_docs` and records it in `.context7/verification.json` in the same change (library ID and the verified behavior or migration rule); official vendor documentation confirms release, support and breaking-change facts. A change without a lookup leaves the file untouched (user decision 2026-11-18).
 2. **Supported-version gate** — Use supported stable releases. Avoid wildcard dependency versions and deprecated compatibility paths. Central NuGet versions live in `Directory.Packages.props`.
 3. **Reproducibility gate** — `global.json` pins the exact stable .NET SDK (`11.0.100`, `rollForward: disable`, `allowPrerelease: false`), package lock files are committed, and CI restores with `--locked-mode`. SDK servicing changes implicit platform packages such as ILLink/Crossgen; even an SDK patch must move together with the lock graph. Do not use `RuntimeFrameworkVersion` environment/script overrides or manual implicit-package pins to hide drift.
 4. **Quality gate** — Release builds have zero warnings/errors. NuGet audit covers direct and transitive dependencies at high severity and above.
@@ -37,9 +37,9 @@ Use `scripts/Update-DotnetSdkPatch.ps1` to apply only an installed patch within 
 
 **Goal:** make current documentation verification a mechanically enforced part of development rather than a convention.
 
-**Implementation:** keep the durable rule in `AGENTS.md`; require `.context7/verification.json` to change alongside development-scope changes; validate evidence freshness and library IDs with `scripts/Validate-Context7Gate.ps1`; retain the human-readable Context7/vendor evidence in the active Gitea issue/PR.
+**Implementation:** keep the durable rule in `AGENTS.md`; when `.context7/verification.json` changes, validate its form, age and library IDs with `scripts/Validate-Context7Gate.ps1` and its questions against Talvora's lookup ledger at push; retain the human-readable Context7/vendor evidence in the active Gitea issue/PR.
 
-**Exit criteria:** CI fails a source/framework/toolchain change that does not include fresh Context7 evidence.
+**Exit criteria:** CI and the push gate fail a change whose Context7 evidence is malformed, stale or names a question that was never asked.
 
 ### MOD-04 — CI modernization and supply-chain reproducibility
 
@@ -114,7 +114,7 @@ Impact:
 - <what changed or why no code change was needed>
 ```
 
-For development-scope changes, Context7 evidence is mandatory; there is no blanket documentation-only bypass for source/framework/toolchain work.
+Context7 evidence is recorded only for a change that made a lookup (AGENTS.md → CONTEXT7 PROTOCOL); a change without one leaves `.context7/verification.json` untouched.
 
 > **.NET platform packages.** `Microsoft.Extensions.*` (except `Microsoft.Extensions.AI.Abstractions`), `Microsoft.Data.Sqlite` and `System.Composition*` are bumped together with `scripts/Update-DotnetPlatformPackages.ps1 -Version <runtime patch>` — normally in the same change as a .NET SDK bump. `tests/PlatformPackageLockstepRegression.ps1` fails the gate if they diverge. Dependabot ignores them on purpose. Since .NET 11 (D127, P-57) the nine abstraction packages the shared framework carries (`Microsoft.Extensions.Caching.Abstractions`, `Configuration.Abstractions`, `DependencyInjection.Abstractions`, `Diagnostics.Abstractions`, `FileProviders.Abstractions`, `Hosting.Abstractions`, `Logging.Abstractions`, `Options`, `Primitives`) have no `PackageVersion` and no `PackageReference`: NuGet prunes them and a direct reference fails restore with NU1510.
 

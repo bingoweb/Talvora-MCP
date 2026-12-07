@@ -42,7 +42,7 @@ internal static class ProjectDeliveryGate
             return;
 
         if (!changed.Contains(Context7Evidence, StringComparer.Ordinal))
-            throw Blocked($"Context7 evidence must be committed with source changes: {Context7Evidence}");
+            return;
 
         var questions = ValidateContext7(root, committed: true);
         if (questions.Count == 0)
@@ -152,6 +152,9 @@ internal static class ProjectDeliveryGate
         string root, bool committed)
     {
         var path = Path.Combine(root, Context7Evidence.Replace('/', Path.DirectorySeparatorChar));
+        if (!committed && !File.Exists(path))
+            return [];
+
         using var document = committed ? ReadCommittedEvidence(root) : ReadEvidence(path, "Context7");
         var evidence = document.RootElement;
         if (evidence.ValueKind != JsonValueKind.Object)
@@ -159,7 +162,7 @@ internal static class ProjectDeliveryGate
             throw Blocked("Context7 evidence must be a JSON object.");
         }
         RequireSchemaVersion(evidence, "Context7");
-        RequireFreshTimestamp(evidence, "Context7");
+        RequireFreshTimestamp(evidence, "Context7", committed);
         if (!evidence.TryGetProperty("scope", out var scope) ||
             scope.ValueKind != JsonValueKind.String ||
             string.IsNullOrWhiteSpace(scope.GetString()))
@@ -271,7 +274,7 @@ internal static class ProjectDeliveryGate
         }
     }
 
-    private static void RequireFreshTimestamp(JsonElement evidence, string gate)
+    private static void RequireFreshTimestamp(JsonElement evidence, string gate, bool committed)
     {
         var value = evidence.TryGetProperty("verifiedAtUtc", out var verifiedAt) && verifiedAt.ValueKind == JsonValueKind.String ? verifiedAt.GetString() : null;
         if (string.IsNullOrWhiteSpace(value) ||
@@ -288,7 +291,7 @@ internal static class ProjectDeliveryGate
         {
             throw Blocked($"{gate} evidence timestamp is unexpectedly in the future.");
         }
-        if (parsed.UtcDateTime.Date != now.UtcDateTime.Date)
+        if (committed && parsed.UtcDateTime.Date != now.UtcDateTime.Date)
         {
             throw Blocked($"{gate} evidence verifiedAtUtc must be today (UTC).");
         }

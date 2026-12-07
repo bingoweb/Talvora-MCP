@@ -10,8 +10,7 @@ $previousGitHubActions = $env:GITHUB_ACTIONS
 
 function Assert-Context7GateScenario {
     param(
-        [Parameter(Mandatory)][string]$RelativePath,
-        [Parameter(Mandatory)][bool]$RequiresEvidence
+        [Parameter(Mandatory)][string]$RelativePath
     )
 
     $fullPath = Join-Path $fixtureRoot $RelativePath
@@ -27,16 +26,8 @@ function Assert-Context7GateScenario {
             $failure = $_.Exception
         }
 
-        if ($RequiresEvidence) {
-            if ($null -eq $failure -or
-                -not $failure.Message.Contains(
-                    'Context7 evidence must be refreshed',
-                    [StringComparison]::Ordinal)) {
-                throw "A code-only change must require evidence: $RelativePath"
-            }
-        }
-        elseif ($null -ne $failure) {
-            throw "Documentation-only changes must not require evidence: $RelativePath"
+        if ($null -ne $failure) {
+            throw "A change without Context7 evidence must pass: $RelativePath"
         }
     }
     finally {
@@ -67,12 +58,12 @@ try {
             'src/Talvora/Assets/index.html',
             'scripts/OnlyPowerShellHelper.ps1'
         )) {
-            Assert-Context7GateScenario -RelativePath $path -RequiresEvidence $true
+            Assert-Context7GateScenario -RelativePath $path
         }
-        Assert-Context7GateScenario -RelativePath 'docs/research.md' -RequiresEvidence $false
+        Assert-Context7GateScenario -RelativePath 'docs/research.md'
         # G1: test-only changes need no Context7 evidence.
-        Assert-Context7GateScenario -RelativePath 'tests/OnlyPowerShellRegression.ps1' -RequiresEvidence $false
-        Assert-Context7GateScenario -RelativePath 'tests/Fixture/Only.Tests.cs' -RequiresEvidence $false
+        Assert-Context7GateScenario -RelativePath 'tests/OnlyPowerShellRegression.ps1'
+        Assert-Context7GateScenario -RelativePath 'tests/Fixture/Only.Tests.cs'
     }
     finally {
         Pop-Location

@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "verifiedAtUtc": "2026-12-07T19:15:17Z",
-  "scope": "D124",
+  "verifiedAtUtc": "2026-12-07T20:01:19Z",
+  "scope": "CTX4",
   "libraries": [],
-  "noLookup": "D124: internal parameter matching existing Copy and Move; no new external API.",
+  "noLookup": "CTX4: existing internal gate code, scripts and tests; transition record for the installed previous gate.",
   "vendorSources": []
 }

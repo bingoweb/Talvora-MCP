@@ -16,16 +16,17 @@ function Assert-Fresh([object]$Evidence, [string]$Name) {
     $verified = [DateTimeOffset]::Parse([string]$Evidence.verifiedAtUtc, [Globalization.CultureInfo]::InvariantCulture, [Globalization.DateTimeStyles]::AssumeUniversal)
     $now = [DateTimeOffset]::UtcNow
     if ($verified -gt $now.AddMinutes(15)) { throw "$Name evidence timestamp is unexpectedly in the future." }
-    if ($verified -lt $now.AddDays(-14)) { throw "$Name evidence is older than 14 days." }
 }
 
-$context7 = Read-Evidence $context7Path 'Context7'
-Assert-Fresh $context7 'Context7'
-# CTX2: a lookup the card does not need is recorded as noLookup; vendor sources are optional and HTTPS only.
-if (@($context7.libraries).Count -eq 0 -and ([string]$context7.noLookup).Trim().Length -lt 20) { throw 'Context7 delivery evidence needs at least one library or a noLookup reason of at least 20 characters.' }
-if ($null -ne $context7.PSObject.Properties['vendorSources']) {
-    foreach ($source in @($context7.vendorSources)) {
-        if ($source -isnot [string] -or -not $source.StartsWith('https://', [StringComparison]::Ordinal)) { throw 'Context7 delivery evidence vendorSources must be HTTPS URLs.' }
+if (Test-Path -LiteralPath $context7Path) {
+    $context7 = Read-Evidence $context7Path 'Context7'
+    Assert-Fresh $context7 'Context7'
+    # Legacy noLookup evidence remains valid; vendor sources are optional and HTTPS only.
+    if (@($context7.libraries).Count -eq 0 -and ([string]$context7.noLookup).Trim().Length -lt 20) { throw 'Context7 delivery evidence needs at least one library or a noLookup reason of at least 20 characters.' }
+    if ($null -ne $context7.PSObject.Properties['vendorSources']) {
+        foreach ($source in @($context7.vendorSources)) {
+            if ($source -isnot [string] -or -not $source.StartsWith('https://', [StringComparison]::Ordinal)) { throw 'Context7 delivery evidence vendorSources must be HTTPS URLs.' }
+        }
     }
 }
 

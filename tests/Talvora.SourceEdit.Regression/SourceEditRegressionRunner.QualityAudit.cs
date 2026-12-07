@@ -101,6 +101,13 @@ internal static partial class SourceEditRegressionRunner
                 () => ProjectDeliveryGate.EnsureSatisfied(root),
                 "oversized evidence file");
 
+            timestamp = DateTimeOffset.UtcNow.AddDays(-20).ToString("O");
+            await WriteContextAsync();
+            ProjectDeliveryGate.EnsureSatisfied(root);
+            timestamp = DateTimeOffset.UtcNow.ToString("O");
+            File.Delete(contextPath);
+            ProjectDeliveryGate.EnsureSatisfied(root);
+
             await WriteContextAsync();
             ProjectDeliveryGate.EnsureSatisfied(root);
         }
@@ -199,7 +206,7 @@ internal static partial class SourceEditRegressionRunner
             Directory.CreateDirectory(Path.Combine(clone, "src"));
             await File.WriteAllTextAsync(Path.Combine(clone, "src", "a.cs"), "class A {}\n");
             await CommitAsync("Source without evidence");
-            MustBlock("code with no committed evidence");
+            ProjectDeliveryGate.EnsureSatisfied(clone, push, ledgerPath);
 
             await WriteEvidenceAsync();
             await CommitAsync("Unrecorded question");
@@ -255,16 +262,27 @@ internal static partial class SourceEditRegressionRunner
             await CommitAsync("D69 restore valid evidence baseline");
             await GitAsync(clone, "push", "origin", "main");
             await File.AppendAllTextAsync(Path.Combine(clone, "src", "a.cs"),
-                "// D69: source change without new evidence\n");
-            await CommitAsync("D69 source change without evidence");
+                "// CTX4: source change without new evidence\n");
+            await CommitAsync("CTX4 source change without evidence");
+            await File.AppendAllTextAsync(Path.Combine(clone, "docs", "x.md"),
+                "CTX4 documentation-only follow-up\n");
+            await CommitAsync("CTX4 documentation-only latest commit");
+            foreach (var refspec in new[] { "HEAD:main", "+main", "HEAD:refs/heads/main", "HEAD:" })
+            {
+                push[2] = refspec;
+                ProjectDeliveryGate.EnsureSatisfied(clone, push, ledgerPath);
+            }
+
+            await WriteEvidenceAsync(secondQuestion: "git push refspec forms and the remote-tracking branch each one updates");
+            await CommitAsync("D69 unproven evidence");
             await File.AppendAllTextAsync(Path.Combine(clone, "docs", "x.md"),
                 "D69 documentation-only follow-up\n");
             await CommitAsync("D69 documentation-only latest commit");
             foreach (var refspec in new[] { "HEAD:main", "+main", "HEAD:refs/heads/main", "HEAD:" })
             {
                 push[2] = refspec;
-                MustBlock("D69: source change hidden behind documentation-only tip in " + refspec,
-                    "Context7 evidence must be committed");
+                MustBlock("D69: unproven evidence hidden behind documentation-only tip in " + refspec,
+                    id + " \"git push refspec forms and the remote-tracking branch each one updates\"");
             }
         }
         finally

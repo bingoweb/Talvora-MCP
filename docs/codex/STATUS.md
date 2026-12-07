@@ -58,8 +58,8 @@ Legend: `[ ]` todo · `[x]` done · `[~]` done but waiting for user evidence · 
 - [x] D121 — Stitch leaves the server, the shared contracts and the tool surface (user decision 2026-11-22); installed 9972fdf, both MCP smokes and installed Control Center smoke green, live 228 tools, Stitch 0, Hostinger 2, CI 47895123485 green (5 min 58 s).
 - [?] D122 — the installer removes the Stitch tools folder; waiting for D119
 - [x] D123 — Hostinger's server gets its token as `HOSTINGER_API_TOKEN`; installed 7ae5495, both MCP smokes green, Hostinger 4.15.0 ready and credentialConfigured true, CI 47898390893 green (5 min 10 s).
-- [~] D124 — `talvora_delete` gets the `explicitAdmin` option its own refusal promises; local gate green, live pending: CI, deployment, both installed smokes and schema verification
-- [ ] CTX4 — Context7 evidence only when a lookup was made: the push gate and both gate scripts accept a change that leaves the evidence file untouched (user decision 2026-11-18)
+- [~] D124 — `talvora_delete` gets the `explicitAdmin` option its own refusal promises; installed dff0058, both MCP smokes green, live schema optional boolean default false; CI pending: EXIT:2, no run started for dff0058 in 3 minutes.
+- [~] CTX4 — Context7 evidence only when a lookup was made: the push gate and both gate scripts accept a change that leaves the evidence file untouched (user decision 2026-11-18); local gates green, live pending: CI, deployment and both installed smokes
 - [ ] CTX5 — the installed smoke asks Context7 live at most once a day
 - [ ] D128 — the gate stops on old constructs in changed lines (`modern-tara` 0.9.0: the gate's Modern check and the CI action)
 - [ ] D129 — modern constructs in `src/Talvora/Tools` (needs D127, D128)
@@ -82,6 +82,18 @@ Legend: `[ ]` todo · `[x]` done · `[~]` done but waiting for user evidence · 
 - `src/Talvora.Shared/TalvoraHttp.cs:8` — user decision 2026-12-06 supersedes D147: default web requests and downloads must identify as the latest stable Chrome, not Talvora, with automatic User-Agent switching and retry on failed downloads. New priority follow-up card requested; dynamic official Chrome version source, offline fallback, bounded compatibility retries, protocol-specific identities and regression coverage need a design. Preserve authentication, rate limits, cancellation and download integrity. Official sources and details in Gitea issue #9 comment 305.
 
 ## Log
+
+- 2026-12-07 — CTX4 (ChatGPT): RED first: Context7ScopeRegression refused source without evidence; StrictEvidenceJsonRegression refused delivery evidence older than 14 days; quality-audit-only refused old publish evidence (today UTC), then uncommitted evidence on source push after the publish fix. GREEN: Context7ScopeRegression, StrictEvidenceJsonRegression, unchanged ModernizationPolicyRegression and quality-audit-only, including four refspec forms and unproven changed evidence refusal. Changed 19 checks, Full 75 checks, both 0 errors, Hepsi geçti.; modern-tara 0.9.0 exit 0, 0 findings. Changed the three gates and exactly the specified seven AGENTS.md lines, four modernization-policy lines, two PR template lines; existing changed-evidence validation and ledger/refspec logic retained. No external API lookup; final transitional noLookup record per card. D124 CI recheck EXIT:2, no run found for dff0058; local baseline 10 checks green. CTX4 installer deployment, installed smokes and CI pending.
+  - Self-review — cosmetics: no UI changes.
+  - Self-review — usability: no evidence refresh required for changes that made no lookup.
+  - Self-review — Turkish: no new user-facing UI text.
+  - Self-review — correctness and security: changed evidence rules, valid timestamp and future checks retained; git fixture regression retains unrecorded-question rejection across refspecs.
+
+- 2026-12-07 — D124 live acceptance (ChatGPT): clean-HEAD installer dff0058ead41a1562e7390b77081fc8ad076c4f7 deployed; /healthz HTTP 200 exact sourceCommit, service PID 27948. Both installed MCP smokes GREEN (228 tools); live tools/list HTTP 200 confirms talvora_delete inputSchema explicitAdmin type boolean, default false, optional (only path required). Gitea and GitHub pushes successful. CI EXIT:2: no GitHub run started for dff0058 within 3 minutes and no newer run contains it; verdict unknown, recheck before next card. Gitea issue #9 comment 328. Post-push evidence joins the next card commit per AGENTS.md 10b.
+  - Self-review — cosmetics: no UI changes.
+  - Self-review — usability: new optional parameter appears in the installed schema.
+  - Self-review — Turkish: no new user-facing Turkish strings.
+  - Self-review — correctness and security: default false verified live, both installed smokes green; CI not yet verified.
 
 - 2026-12-07 — D124 (ChatGPT): RED first, SourceEdit build failed CS1739 because Delete had no explicitAdmin parameter. Added optional bool explicitAdmin=false to Delete and the existing source mutation policy check, matching the Copy/Move pattern, and documented the parameter in the tool description and guide. ProtectedSecretPaths checks, default refusal, directory behavior, return shape and workspace classification unchanged. N3b fixture proves default refusal preserves the file and explicit administrative deletion removes it. Context7 noLookup (existing internal pattern); modern-tara 0.9.0 exit 0, 0 findings; signed-in Full gate 75 checks, 0 errors, Hepsi geçti.; SourceEdit green. Baseline CI 47898390893 green. Deploy, installed smokes, schema evidence and CI pending.
   - Self-review — cosmetics: no UI changes.
