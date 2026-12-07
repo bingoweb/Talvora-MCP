@@ -103,6 +103,10 @@ jobs:
           & ./scripts/Invoke-QualityGate.ps1 -Scope Full
           if ($LASTEXITCODE -ne 0) { throw 'Unified quality gate failed.' }
 
+      - name: Modern constructs on changed lines
+        if: steps.changes.outputs.docs_only != 'true'
+        uses: bingoweb/modern-tara@e4b919c45ed78eae5d56f67a03f82700a6f603ca # v0.9.0
+
       - name: Start and verify current MCP surface
         if: steps.changes.outputs.docs_only != 'true'
         shell: pwsh

@@ -252,6 +252,17 @@ try {
             Invoke-ExternalChecked pwsh @('-NoLogo','-NoProfile','-NonInteractive','-File',(Join-Path $repoRoot 'scripts/Validate-ProjectDeliveryGate.ps1'))
         }
     }
+    if ($canContinue) {
+        if ($env:GITHUB_ACTIONS -eq 'true') {
+            Write-Host 'SKIP Modern (CI: modern-tara eylemi tarar)'
+        }
+        else {
+            New-Item -ItemType Directory -Force -Path (Join-Path $repoRoot 'artifacts') | Out-Null
+            $canContinue = Invoke-QualityCheck 'Modern' {
+                Invoke-ExternalChecked 'modern-tara' @('scan','--repo',$repoRoot,'--git-safe','--gate','--json',(Join-Path $repoRoot 'artifacts/modern-gate.json'))
+            }
+        }
+    }
     $selected = if ($null -ne $plan) {
         $plan.Regressions
     }

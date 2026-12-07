@@ -18,6 +18,7 @@
 | Executors | Codex **or** ChatGPT with the Talvora connector — identical rules (AGENTS.md → WHO MUST FOLLOW THESE RULES). Log entries name the executor. |
 | Runtime | Windows service `Talvora` (LocalSystem), `127.0.0.1:7676`, installed under `C:\Program Files\Talvora\Versions\<commit>-<stamp>`; tray `Talvora.Tray.exe` in the user session. |
 | Toolchain | .NET SDK 11.0.100 exact pin (D127, 2026-12-07; runtime 11.0.0), C# 15, with matching locked NuGet graphs and MSBuild compile-only packages 18.12.2. PowerShell 7 required by the interactive runner. |
+| Modern gate | modern-tara 0.9.0 on the signed-in user's Path (D128). The gate's `Modern` check scans the work tree against HEAD (findings: `artifacts\modern-gate.json`); CI: step "Modern constructs on changed lines" (`bingoweb/modern-tara` action). No stack may be skipped: no `--allow-skipped`. |
 | Install path | `scripts/Deploy-Windows-Installer.ps1` (SYSTEM task; when called from inside Talvora it does not wait — poll `/healthz.sourceCommit`). Never run `Reset-And-Install.ps1` unless a card says so. |
 | Secrets | `C:\ProgramData\Talvora\Secrets\*` belong to the user's other projects. Never read, move, print or delete them. Listing names/ACLs is allowed. `C:\ProgramData\Talvora\Context7\api-key` is the user's Context7 key (CTX3): `talvora_context7_docs` sends it; never read, print, copy or commit it. |
 | User preferences | Personal single-user workstation: no local MCP token (Q1). Cosmetics matter a lot: every visible change needs before/after PNGs. The worklog's vertical **code terminal** is the user's favourite feature — never break or shrink it. The user follows Talvora on the **desktop worklog card** and almost never opens the Control Center (2026-11-16): the card comes first in every check and design change. |
@@ -60,8 +61,8 @@ Legend: `[ ]` todo · `[x]` done · `[~]` done but waiting for user evidence · 
 - [x] D123 — Hostinger's server gets its token as `HOSTINGER_API_TOKEN`; installed 7ae5495, both MCP smokes green, Hostinger 4.15.0 ready and credentialConfigured true, CI 47898390893 green (5 min 10 s).
 - [x] D124 — `talvora_delete` gets the `explicitAdmin` option its own refusal promises; installed dff0058, both MCP smokes green, live schema optional boolean default false; covering CI 47907709839 green (5 min 48 s).
 - [x] CTX4 — Context7 evidence only when a lookup was made: the push gate and both gate scripts accept a change that leaves the evidence file untouched (user decision 2026-11-18); installed 4deed76, both MCP smokes green, CI 47907709839 green (5 min 48 s).
-- [~] CTX5 — the installed smoke asks Context7 live at most once a day; local gates and live count green (36→38→38), CI and pushes pending
-- [ ] D128 — the gate stops on old constructs in changed lines (`modern-tara` 0.9.0: the gate's Modern check and the CI action)
+- [x] CTX5 — the installed smoke asks Context7 live at most once a day; live count 36→38→38, both pushes without evidence changes, CI 47911726797 green (5 min 38 s).
+- [~] D128 — the gate stops on old constructs in changed lines (`modern-tara` 0.9.0: the gate's Modern check and the CI action); local Full green with PASS Modern; CI and pushes pending
 - [ ] D129 — modern constructs in `src/Talvora/Tools` (needs D127, D128)
 - [ ] D130 — modern constructs in the rest of `src/Talvora`
 - [ ] D131 — modern constructs in `Talvora.Shared`, `Talvora.Tray` and `Talvora.Installer`
@@ -82,6 +83,18 @@ Legend: `[ ]` todo · `[x]` done · `[~]` done but waiting for user evidence · 
 - `src/Talvora.Shared/TalvoraHttp.cs:8` — user decision 2026-12-06 supersedes D147: default web requests and downloads must identify as the latest stable Chrome, not Talvora, with automatic User-Agent switching and retry on failed downloads. New priority follow-up card requested; dynamic official Chrome version source, offline fallback, bounded compatibility retries, protocol-specific identities and regression coverage need a design. Preserve authentication, rate limits, cancellation and download integrity. Official sources and details in Gitea issue #9 comment 305.
 
 ## Log
+
+- 2026-12-07 — D128 (ChatGPT): installed modern-tara 0.9.0 confirmed; RED first: 'D128: the quality gate must contain exactly one modern-tara scan --gate command line.' GREEN: QualityGateModernRegression, QualityGateRegression, ModernizationPolicyRegression and ReleaseWorkflowRegression. Modern check directly after Delivery, worktree git-safe scan with JSON report and no bypass flags; CI delegates to release SHA e4b919c45ed78eae5d56f67a03f82700a6f603ca (v0.9.0), docs-only guard preserved, no inputs or permission changes. Added 18 suggestion-level .editorconfig options, Dependabot ignore and Turkish stage label. Signed-in Full gate PASS Modern (30.6 s), 77 checks, 0 errors, Hepsi geçti.; modern-gate.json: C# 1 file and PowerShell 2 files, 0 findings/waivers/warnings, no unscanned files. Baseline Changed 10 checks green and CI 47911726797 green. No Context7 lookup per card/CTX4; evidence unchanged. No deployment per card. CI and pushes pending.
+  - Self-review — cosmetics: only the prescribed Turkish stage label added; no layout changes.
+  - Self-review — usability: the scan is mandatory locally and reports findings in artifacts/modern-gate.json.
+  - Self-review — Turkish: Modern yapı taraması is the prescribed stage name.
+  - Self-review — correctness and security: no bypass, no skipped stacks, no CI permission change, release SHA pinned; full gate green.
+
+- 2026-12-07 — CTX5 acceptance (ChatGPT): CI 47911726797 green (5 min 38 s). Both origin and github accepted aa2d42599c864b12df07e563df4b4abf42656838 without .context7/verification.json changes (CTX4 live proof). UTC day ledger counts 36→38→38; changed full installed smoke GREEN (228 tools); Changed 14 checks, Full 75 checks, 0 errors; modern-tara 0 findings. Test-only, no deploy per card. Gitea issue #9 comment 330. Post-push evidence joins the next card commit per AGENTS.md 10b.
+  - Self-review — cosmetics: no UI changes.
+  - Self-review — usability: same-day smoke consumes no extra Context7 quota.
+  - Self-review — Turkish: no new user-facing strings.
+  - Self-review — correctness and security: evidence-free pushes accepted and CI green; first full smoke of a new UTC day remains Claude's next-audit observation.
 
 - 2026-12-07 — CTX5 (ChatGPT): RED measurement on UTC day 2026-12-07: Talvora.Smoke ledger lines 36 before unchanged full installed smoke, 38 after (GREEN, +2). GREEN after the change: full installed smoke GREEN (228 tools), ledger still 38 (+0); 19 successful matching /dotnet/docs rows. Reads today's ledger once, matches all four ordinal substrings on the same line, skips only the live success/404 pair and its ledger wait when already proven today, preserves tail-wait and other scenarios. No new cache, setting, switch or external API; no Context7 lookup for development and .context7/verification.json untouched. Changed gate 14 checks, Full gate 75 checks, both 0 errors, Hepsi geçti.; modern-tara 0.9.0 exit 0, 0 findings. Baseline CI 47907709839 green. Test-only change, no deploy. CI and both push results pending. Claude, next audit: the first full smoke of a UTC day adds two Talvora.Smoke ledger lines.
   - Self-review — cosmetics: no UI changes.

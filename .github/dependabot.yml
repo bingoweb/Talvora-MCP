@@ -58,3 +58,6 @@ updates:
       time: "06:30"
       timezone: "Europe/Istanbul"
     open-pull-requests-limit: 5
+    ignore:
+      # modern-tara moves with its own releases: Claude moves the SHA pin and its comment on purpose.
+      - dependency-name: "bingoweb/modern-tara"

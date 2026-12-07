@@ -42,6 +42,7 @@ internal static partial class WorklogFollower
         ["PackageManager"] = "Paket yöneticisi kuralları",
         ["Context7"] = "Context7 kanıtı",
         ["Delivery"] = "Teslim kapısı",
+        ["Modern"] = "Modern yapı taraması",
         ["SourceEditSemantic"] = "Kod düzenleme motoru (anlamsal)",
         ["SourceEdit"] = "Kod düzenleme motoru",
         ["Notification"] = "Masaüstü bildirim testleri",
