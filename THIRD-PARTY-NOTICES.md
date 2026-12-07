@@ -162,8 +162,6 @@ The following projects are not Talvora-owned. They are separate products or comp
 | Gitea | 1.27.3 | The Gitea Authors | MIT | local Git service managed/observed by Control Center |
 | Gitea MCP Server | 1.7.0 | Copyright © 2025 The Gitea Authors | MIT | official companion MCP server |
 | Caddy | 2.11.4 | Matthew Holt and The Caddy Authors | Apache-2.0 | local proxy used by the Gitea stack |
-| Penpot | 2.18.0 | KALEIDOS SUBSIDIARY SL | MPL-2.0 | optional self-hosted design integration |
-| Penpot MCP | 2.18.0 source tree | KALEIDOS SUBSIDIARY SL / Penpot contributors | MPL-2.0 | optional local Penpot MCP integration |
 | OpenAI Secure MCP Tunnel client | newest release, verified at download (v0.0.21 on 2026-11-22) | OpenAI | Apache-2.0 | optional outbound transport for ChatGPT Business and managed companion tunnels |
 | ast-grep | 0.51.3 | Herrington Darkholme and ast-grep contributors | MIT | bundled structural-edit engine (installer `Service\tools\ast-grep`) |
 | itoa | 1.0.19 | David Tolnay <dtolnay@gmail.com> | MIT OR Apache-2.0 | compiled into the user-session runner (installer `Service\tools\user-runner`) |
@@ -183,7 +181,6 @@ Additional notes:
 
 - The installed Gitea MCP binary carries its own MIT license notice identifying **The Gitea Authors**.
 - Talvora Dev, Talvora Admin and the Gitea tunnel use the newest OpenAI tunnel-client release, which Talvora downloads and checks against the release's SHA256SUMS.txt. The Windows amd64 archive contains the executable together with cloudflared, `LICENSE`, `NOTICE`, a generated dependency-license report, and an SPDX SBOM.
-- Penpot's own dependency tree and notices remain governed by the Penpot distribution. Talvora does not relicense Penpot or its npm dependencies.
 - Caddy is a registered trademark of Stack Holdings GmbH; use of the name here identifies interoperability only.
 
 Upstream:
@@ -191,7 +188,6 @@ Upstream:
 - Gitea: https://github.com/go-gitea/gitea
 - Gitea MCP: https://gitea.com/gitea/gitea-mcp
 - Caddy: https://github.com/caddyserver/caddy
-- Penpot: https://github.com/penpot/penpot
 - OpenAI tunnel-client: https://github.com/openai/tunnel-client
 - Modal SDK: https://github.com/modal-labs/modal-client
 
@@ -207,7 +203,7 @@ These tools are **interoperability targets**, not Talvora-owned libraries. Unles
 
 ## Trademarks and project names
 
-Names such as Microsoft, Windows, .NET, GitHub, OpenAI, ChatGPT, Gitea, Caddy, Penpot, Modal, Docker, Hugging Face, and other third-party project or company names are the property of their respective owners. Their appearance in Talvora documentation describes compatibility, attribution, or integration and does not imply endorsement, sponsorship, or ownership.
+Names such as Microsoft, Windows, .NET, GitHub, OpenAI, ChatGPT, Gitea, Caddy, Modal, Docker, Hugging Face, and other third-party project or company names are the property of their respective owners. Their appearance in Talvora documentation describes compatibility, attribution, or integration and does not imply endorsement, sponsorship, or ownership.
 
 ## Release compliance rule
 

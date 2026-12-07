@@ -9,9 +9,9 @@ namespace Talvora.Shared;
 /// </summary>
 public static class TalvoraMcpToolMetadataPolicy
 {
-    public const int ExpectedReviewedToolCount = 250;
-    public const int ExpectedOpenWorldToolCount = 84;
-    public const int ExpectedDestructiveToolCount = 106;
+    public const int ExpectedReviewedToolCount = 246;
+    public const int ExpectedOpenWorldToolCount = 80;
+    public const int ExpectedDestructiveToolCount = 105;
     public const int PreferredMaxDescriptionCharacters = 220;
 
     private static readonly HashSet<string> OpenWorldTools =
@@ -74,10 +74,6 @@ public static class TalvoraMcpToolMetadataPolicy
             "talvora_stitch_schema",
             "talvora_hostinger_mcp_status",
             "talvora_hostinger_mcp_call_tool",
-            "talvora_penpot_call_tool",
-            "talvora_penpot_overview",
-            "talvora_penpot_read_tool",
-            "talvora_penpot_status",
             "talvora_msbuild_run",
             "talvora_npm_ci",
             "talvora_npm_install",

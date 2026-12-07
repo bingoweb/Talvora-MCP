@@ -63,8 +63,8 @@ try {
         foreach ($path in @(
             'src/Talvora.Tray/ControlCenter.xaml',
             'src/Talvora/Assets/manifest.json',
-            'src/Talvora/PenpotAiPlugin/static.js',
-            'src/Talvora/PenpotAiPlugin/index.html',
+            'src/Talvora/Assets/static.js',
+            'src/Talvora/Assets/index.html',
             'scripts/OnlyPowerShellHelper.ps1'
         )) {
             Assert-Context7GateScenario -RelativePath $path -RequiresEvidence $true

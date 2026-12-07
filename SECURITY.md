@@ -18,12 +18,6 @@ Every endpoint also rejects a supplied non-loopback HTTP/HTTPS `Origin` with
 HTTP 403. Origin-less requests remain available to local CLI and tunnel clients;
 this does not introduce MCP CORS or HTTP authentication.
 
-Only the four public static Penpot plugin GET assets under `/penpot-ai/`
-(`manifest.json`, `plugin.js`, `index.html`, `icon.svg`) are exempt from the
-Origin restriction and retain `Access-Control-Allow-Origin: *`. Host filtering
-still applies to those assets; `/penpot-ai/healthz` and all `/mcp*` routes
-remain subject to the Origin guard.
-
 ## MCP tool argument validation
 
 Before invoking a known MCP tool, Talvora checks required argument names, unknown

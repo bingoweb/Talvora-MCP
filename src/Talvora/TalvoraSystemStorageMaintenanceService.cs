@@ -79,8 +79,8 @@ internal sealed class TalvoraSystemStorageMaintenanceService(
         catch (Exception ex)
         {
             // Storage retention is best-effort housekeeping. A malformed
-            // diagnostic file, transient ACL failure, or Penpot maintenance
-            // error must never stop the core Talvora Windows service.
+            // diagnostic file or transient ACL failure must never stop the
+            // core Talvora Windows service.
             logger.LogWarning(
                 ex,
                 "Talvora system storage maintenance pass was deferred.");
@@ -164,29 +164,6 @@ internal sealed class TalvoraSystemStorageMaintenanceService(
                     }
                 }
 
-                var testCleanup =
-                    CleanupSystemOwnedTestArtifacts(
-                        DateTimeOffset.UtcNow,
-                        cancellationToken);
-                deleted += testCleanup.DeletedEntries;
-                reclaimedBytes += testCleanup.ReclaimedBytes;
-
-                var penpotCleanup =
-                    TalvoraPenpotSupervisorMaintenance.Maintain(
-                        cancellationToken,
-                        (message, exception) =>
-                            logger.LogWarning(
-                                exception,
-                                "{Message}",
-                                message));
-                deleted += penpotCleanup.DeletedEntries;
-                reclaimedBytes += penpotCleanup.ReclaimedBytes;
-                if (penpotCleanup.ScanLimitReached)
-                {
-                    logger.LogWarning(
-                        "Talvora Penpot legacy-log maintenance reached its scan limit; remaining entries are deferred.");
-                }
-
                 if (deleted > 0)
                 {
                     logger.LogInformation(
@@ -253,88 +230,6 @@ internal sealed class TalvoraSystemStorageMaintenanceService(
             semanticWorker.ReclaimedBytes,
             structural.ScanLimitReached ||
             semanticWorker.ScanLimitReached);
-    }
-
-    private static TalvoraOwnedTempCleanupResult
-        CleanupSystemOwnedTestArtifacts(
-            DateTimeOffset nowUtc,
-            CancellationToken cancellationToken)
-    {
-        var commonData = Environment.GetFolderPath(
-            Environment.SpecialFolder.CommonApplicationData);
-        if (string.IsNullOrWhiteSpace(commonData))
-        {
-            return new TalvoraOwnedTempCleanupResult(0, 0);
-        }
-
-        var talvoraRoot = Path.Combine(
-            commonData,
-            "Talvora");
-        if (Directory.Exists(talvoraRoot) &&
-            !TalvoraOwnedTempCleanup.IsDirectoryPathReparseSafe(
-                commonData,
-                talvoraRoot))
-        {
-            return new TalvoraOwnedTempCleanupResult(0, 0);
-        }
-        var candidates = new[]
-        {
-            Path.Combine(
-                talvoraRoot,
-                "PenpotSmoke"),
-            Path.Combine(
-                talvoraRoot,
-                "Penpot",
-                "TestBrowser"),
-            Path.Combine(
-                talvoraRoot,
-                "Penpot",
-                "TestBrowserVisible"),
-        };
-
-        var deleted = 0;
-        long reclaimedBytes = 0;
-        var cutoffUtc =
-            nowUtc - TestArtifactRetention;
-
-        foreach (var candidate in candidates)
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-
-            if (!TalvoraOwnedTempCleanup.IsDirectoryPathReparseSafe(
-                    commonData,
-                    candidate))
-            {
-                continue;
-            }
-
-            if (!IsSystemOwnedCleanupCandidate(candidate))
-            {
-                continue;
-            }
-
-            var parent = Path.GetDirectoryName(candidate);
-            if (string.IsNullOrWhiteSpace(parent))
-            {
-                continue;
-            }
-
-            if (TalvoraOwnedTempCleanup.TryDeleteStaleEntry(
-                    parent,
-                    candidate,
-                    cutoffUtc,
-                    out var bytes,
-                    cancellationToken,
-                    IsSystemOwnedCleanupCandidate))
-            {
-                deleted++;
-                reclaimedBytes += bytes;
-            }
-        }
-
-        return new TalvoraOwnedTempCleanupResult(
-            deleted,
-            reclaimedBytes);
     }
 
     private static bool IsSystemOwnedCleanupCandidate(

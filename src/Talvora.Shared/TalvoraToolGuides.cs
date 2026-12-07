@@ -1106,26 +1106,6 @@ public static class TalvoraToolGuides
                 "Inspect accessible Windows Portable Executable (PE) file and return machine, subsystem, managed/native, DLL/EXE, size, and section information. Non-PE files return isPe=false instead of throwing.",
                 P(("path", "Absolute file or directory path.")),
                 """{"path":"C:\\Users\\tayla\\Talvora-MCP\\artifacts\\example\\example.exe"}"""),
-            ["talvora_penpot_call_tool"] = new(
-                "Invoke a Penpot MCP tool, including mutating tools. Use talvora_penpot_read_tool instead for supported read-only operations.",
-                P(("name", "Remote MCP tool name discovered via its status/list tool."),
-                  ("argumentsJson", "JSON object matching the discovered remote tool input schema."),
-                  ("port", "Fallback local Penpot MCP port, used without a managed URL.")),
-                """{"name":"high_level_overview","argumentsJson":"{}"}"""),
-            ["talvora_penpot_overview"] = new(
-                "Read the current Penpot file's high-level structure through the official Penpot MCP high_level_overview tool.",
-                P(("port", "Fallback local Penpot MCP port, used without a managed URL.")),
-                """{}"""),
-            ["talvora_penpot_read_tool"] = new(
-                "Invoke an approved non-mutating Penpot MCP tool. Use talvora_penpot_status first to discover its name and input schema.",
-                P(("name", "Remote MCP tool name discovered via its status/list tool."),
-                  ("argumentsJson", "JSON object matching the discovered remote tool input schema."),
-                  ("port", "Fallback local Penpot MCP port, used without a managed URL.")),
-                """{"name":"high_level_overview","argumentsJson":"{}"}"""),
-            ["talvora_penpot_status"] = new(
-                "Probe the local official Penpot MCP server and return its live tools, input schemas, and annotations.",
-                P(("port", "Fallback local Penpot MCP port, used without a managed URL.")),
-                """{}"""),
             ["talvora_ping"] = new(
                 "Send an ICMP echo request to any host with caller-controlled timeout, TTL, Don't Fragment flag, and payload size.",
                 P(("host", "Hostname or IP address for ICMP ping."),

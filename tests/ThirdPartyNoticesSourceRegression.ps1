@@ -67,7 +67,6 @@ $requiredNoticeContracts = @(
     'Microsoft.AspNetCore.App.Runtime.win-x64',
     'Gitea MCP Server',
     'Caddy',
-    'Penpot',
     'OpenAI Secure MCP Tunnel client',
     'Modal SDK / CLI',
     'Trademarks and project names'

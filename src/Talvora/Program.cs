@@ -294,7 +294,6 @@ app.MapGet("/healthz", () =>
 app.MapGet("/healthz/traffic", (long? after, TalvoraLineTrafficMeter meter) =>
     Results.Json(meter.Snapshot(Math.Max(0, after ?? 0)), TalvoraLineTrafficMeter.JsonOptions));
 
-PenpotAiPluginEndpoints.Map(app);
 EmbeddedMcpIntegrationHealth.Map(app);
 app.MapMcp("/mcp");
 app.MapMcp("/mcp/dev");

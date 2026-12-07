@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "verifiedAtUtc": "2026-12-07T17:36:10Z",
-  "scope": "D127 CI follow-up (P-62): the tray publishes self-contained without single-file",
+  "verifiedAtUtc": "2026-12-07T17:59:15Z",
+  "scope": "D117",
   "libraries": [],
-  "noLookup": "D127 P-62: verified by Claude from dotnet/wpf#11842, dotnet/wpf#11575, dotnet/runtime#138705 and https://learn.microsoft.com/en-us/dotnet/core/deploying/single-file/overview",
+  "noLookup": "D117: removal only; no external API behaviour changed.",
   "vendorSources": []
 }

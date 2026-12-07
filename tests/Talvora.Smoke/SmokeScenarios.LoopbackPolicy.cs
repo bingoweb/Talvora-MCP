@@ -17,8 +17,7 @@ internal static partial class SmokeScenarios
             string path,
             HttpStatusCode expected,
             string? host = null,
-            string? origin = null,
-            bool penpotAsset = false)
+            string? origin = null)
         {
             using var request = new HttpRequestMessage(method, path);
             if (host is not null)
@@ -47,24 +46,11 @@ internal static partial class SmokeScenarios
                     $"Origin={origin ?? "(absent)"}: expected {(int)expected}, " +
                     $"got {(int)response.StatusCode}.");
             }
-
-            if (penpotAsset &&
-                (!response.Headers.TryGetValues(
-                        "Access-Control-Allow-Origin", out var origins) ||
-                    !origins.Contains("*", StringComparer.Ordinal)))
-            {
-                throw new InvalidOperationException(
-                    $"Penpot static asset {path} lost its wildcard CORS header.");
-            }
         }
 
         await ExpectAsync(HttpMethod.Get, "/healthz",
             HttpStatusCode.BadRequest, host: "rebind.evil.example:7676");
-        await ExpectAsync(HttpMethod.Get, "/penpot-ai/manifest.json",
-            HttpStatusCode.BadRequest, host: "rebind.evil.example:7676");
         await ExpectAsync(HttpMethod.Get, "/healthz",
-            HttpStatusCode.Forbidden, origin: "https://design.example");
-        await ExpectAsync(HttpMethod.Get, "/penpot-ai/healthz",
             HttpStatusCode.Forbidden, origin: "https://design.example");
 
         foreach (var endpoint in new[] { "/mcp", "/mcp/dev", "/mcp/admin" })
@@ -80,15 +66,5 @@ internal static partial class SmokeScenarios
             origin: "http://localhost:7676");
         await ExpectAsync(HttpMethod.Get, "/healthz", HttpStatusCode.OK,
             origin: "http://[::1]:7676");
-
-        foreach (var asset in new[]
-        {
-            "manifest.json", "plugin.js", "index.html", "icon.svg",
-        })
-        {
-            await ExpectAsync(HttpMethod.Get, "/penpot-ai/" + asset,
-                HttpStatusCode.OK, origin: "https://design.example",
-                penpotAsset: true);
-        }
     }
 }

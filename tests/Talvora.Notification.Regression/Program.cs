@@ -255,7 +255,6 @@ internal static partial class Program
         AssertD45WorkEndsWithLastStep();
         AssertD50HistoryKeepsEverySession();
         AssertD61UnclosedSessionReachesHistory();
-        AssertD39PenpotRedaction();
         await AssertD35LatestBackoffAsync();
         await AssertD41CallerIdentityAsync();
         await AssertD49PlainServiceNamesAsync();

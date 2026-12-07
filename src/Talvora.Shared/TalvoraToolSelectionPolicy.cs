@@ -59,16 +59,6 @@ public static class TalvoraToolSelectionPolicy
             TalvoraMcpToolSurface.Development,
             ["talvora_git_status"]),
         new(
-            "penpot-design-development",
-            "Penpot'ta mevcut tasarımı incele, tasarım sistemini anla ve gerekli arayüz değişikliğini uygula.",
-            true,
-            TalvoraMcpToolSurface.Development,
-            [
-                "talvora_penpot_status",
-                "talvora_penpot_overview",
-                "talvora_penpot_call_tool",
-            ]),
-        new(
             "stitch-design-generation",
             "Google Stitch ile yeni bir arayüz tasarımı üret; önce canlı CLI sözleşmesini doğrula.",
             true,
