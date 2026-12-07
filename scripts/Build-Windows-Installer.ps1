@@ -1060,33 +1060,6 @@ function Get-PublishedPackageManifest {
     return @($resolved | Sort-Object name, version)
 }
 
-function Get-SingleFilePublishDepsPath {
-    param(
-        [Parameter(Mandatory = $true)]
-        [string] $ArtifactsPath,
-
-        [Parameter(Mandatory = $true)]
-        [string] $ProjectName,
-
-        [Parameter(Mandatory = $true)]
-        [string] $FileName
-    )
-
-    $binRoot = Join-Path $ArtifactsPath ('bin\' + $ProjectName)
-    if (-not (Test-Path -LiteralPath $binRoot -PathType Container)) {
-        throw "Published single-file build output directory is missing: $binRoot"
-    }
-
-    $matches = @(
-        Get-ChildItem -LiteralPath $binRoot -Filter $FileName -File -Recurse -Force
-    )
-    if ($matches.Count -ne 1) {
-        throw "Expected exactly one published dependency manifest '$FileName' beneath '$binRoot', found $($matches.Count)."
-    }
-
-    return [string]$matches[0].FullName
-}
-
 function Assert-PublishedPackagesMatchResolvedAssets {
     param(
         [Parameter(Mandatory = $true)]
@@ -1118,7 +1091,7 @@ Assert-DependencyAssetsUnchanged -Snapshot $TrayDependencySnapshot -Stage 'depen
 $ServiceResolvedPackages = @(Get-ResolvedPackageManifest -AssetsPath $ServiceDependencySnapshot.SnapshotPath)
 $TrayResolvedPackages = @(Get-ResolvedPackageManifest -AssetsPath $TrayDependencySnapshot.SnapshotPath)
 $ServicePublishedDepsPath = Join-Path $ServicePayload 'Talvora.deps.json'
-$TrayPublishedDepsPath = Get-SingleFilePublishDepsPath -ArtifactsPath $DependencyArtifactsRoot -ProjectName 'Talvora.Tray' -FileName 'Talvora.Tray.deps.json'
+$TrayPublishedDepsPath = Join-Path $TrayPayload 'Talvora.Tray.deps.json'
 $ServicePublishedPackages = @(Get-PublishedPackageManifest -DepsPath $ServicePublishedDepsPath)
 $TrayPublishedPackages = @(Get-PublishedPackageManifest -DepsPath $TrayPublishedDepsPath)
 Assert-PublishedPackagesMatchResolvedAssets -ResolvedPackages $ServiceResolvedPackages -PublishedPackages $ServicePublishedPackages -ProjectName 'Talvora'

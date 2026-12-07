@@ -298,7 +298,8 @@ $result = [pscustomobject]@{
         $buildInstallerScript -match '--artifacts-path' -and
         $buildInstallerScript -match '--no-restore' -and
         $buildInstallerScript -match 'Get-PublishedPackageManifest' -and
-        $buildInstallerScript -match 'Get-SingleFilePublishDepsPath -ArtifactsPath \$DependencyArtifactsRoot -ProjectName ''Talvora\.Tray''' -and
+        $buildInstallerScript -match '\$TrayPublishedDepsPath = Join-Path \$TrayPayload ''Talvora\.Tray\.deps\.json''' -and
+        $buildInstallerScript -notmatch 'Get-SingleFilePublishDepsPath' -and
         $buildInstallerScript -match 'Assert-PublishedPackagesMatchResolvedAssets' -and
         $buildInstallerScript -match 'assetsSha256' -and
         $buildInstallerScript -match 'publishedDepsSha256' -and
@@ -761,6 +762,7 @@ $result = [pscustomobject]@{
         $trayProgram -notmatch 'Icon\.ExtractAssociatedIcon\(Application\.ExecutablePath\)'
     )
     TrayIsWinExe = ($trayProject -match '<OutputType>WinExe</OutputType>')
+    TrayPublishesWithoutSingleFile = ($trayProject -match '<SelfContained>true</SelfContained>' -and $trayProject -notmatch 'PublishSingleFile')
     TrayUsesNotifyIcon = ($trayProgram -match '\bNotifyIcon\b')
     TrayReconnectIsNative = (
         $businessTunnelClient -match '"runtimes",\s*"connect"' -and
@@ -949,6 +951,8 @@ $result | Format-List
 if (-not $result.D68SetupStagesPayloadUnderProgramFiles) {
     throw 'D68: setup must stage the payload under Program Files'
 }
+
+if (-not $result.TrayPublishesWithoutSingleFile) { throw 'The tray must publish self-contained without single-file (P-62, dotnet/wpf#11842).' }
 
 if ($result.PSObject.Properties.Value -contains $false) {
     throw 'Native installer/tray source contract is incomplete.'

@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "verifiedAtUtc": "2026-12-07T16:39:13Z",
-  "scope": "D127: .NET 11 (SDK 11.0.100, net11.0-windows, platform packages 11.0.0, shared-framework packages removed)",
+  "verifiedAtUtc": "2026-12-07T17:36:10Z",
+  "scope": "D127 CI follow-up (P-62): the tray publishes self-contained without single-file",
   "libraries": [],
-  "noLookup": "D127: verified by Claude: `releases.json` for 11.0 gives SDK 11.0.100, runtime 11.0.0, C# 15 and the exe's SHA-512; nuget.org lists 11.0.0 for the platform packages and the 18.12 line for the MSBuild packages; Chocolatey `dotnet-11.0-sdk` 11.0.100; the shared-framework breaking change https://learn.microsoft.com/en-us/dotnet/core/compatibility/extensions/11/extensions-in-shared-framework names the nine packages and says to remove their PackageReference on `net11.0`, NU1510 https://learn.microsoft.com/en-us/nuget/reference/errors-and-warnings/nu1510, and the installed `Microsoft.NETCore.App.Ref` 11.0.0 holds all nine assemblies; release notes https://github.com/dotnet/core/blob/main/release-notes/11.0/11.0.0/11.0.0.md",
+  "noLookup": "D127 P-62: verified by Claude from dotnet/wpf#11842, dotnet/wpf#11575, dotnet/runtime#138705 and https://learn.microsoft.com/en-us/dotnet/core/deploying/single-file/overview",
   "vendorSources": []
 }
