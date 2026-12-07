@@ -58,9 +58,9 @@ Legend: `[ ]` todo · `[x]` done · `[~]` done but waiting for user evidence · 
 - [x] D121 — Stitch leaves the server, the shared contracts and the tool surface (user decision 2026-11-22); installed 9972fdf, both MCP smokes and installed Control Center smoke green, live 228 tools, Stitch 0, Hostinger 2, CI 47895123485 green (5 min 58 s).
 - [?] D122 — the installer removes the Stitch tools folder; waiting for D119
 - [x] D123 — Hostinger's server gets its token as `HOSTINGER_API_TOKEN`; installed 7ae5495, both MCP smokes green, Hostinger 4.15.0 ready and credentialConfigured true, CI 47898390893 green (5 min 10 s).
-- [~] D124 — `talvora_delete` gets the `explicitAdmin` option its own refusal promises; installed dff0058, both MCP smokes green, live schema optional boolean default false; CI pending: EXIT:2, no run started for dff0058 in 3 minutes.
-- [~] CTX4 — Context7 evidence only when a lookup was made: the push gate and both gate scripts accept a change that leaves the evidence file untouched (user decision 2026-11-18); local gates green, live pending: CI, deployment and both installed smokes
-- [ ] CTX5 — the installed smoke asks Context7 live at most once a day
+- [x] D124 — `talvora_delete` gets the `explicitAdmin` option its own refusal promises; installed dff0058, both MCP smokes green, live schema optional boolean default false; covering CI 47907709839 green (5 min 48 s).
+- [x] CTX4 — Context7 evidence only when a lookup was made: the push gate and both gate scripts accept a change that leaves the evidence file untouched (user decision 2026-11-18); installed 4deed76, both MCP smokes green, CI 47907709839 green (5 min 48 s).
+- [~] CTX5 — the installed smoke asks Context7 live at most once a day; local gates and live count green (36→38→38), CI and pushes pending
 - [ ] D128 — the gate stops on old constructs in changed lines (`modern-tara` 0.9.0: the gate's Modern check and the CI action)
 - [ ] D129 — modern constructs in `src/Talvora/Tools` (needs D127, D128)
 - [ ] D130 — modern constructs in the rest of `src/Talvora`
@@ -82,6 +82,18 @@ Legend: `[ ]` todo · `[x]` done · `[~]` done but waiting for user evidence · 
 - `src/Talvora.Shared/TalvoraHttp.cs:8` — user decision 2026-12-06 supersedes D147: default web requests and downloads must identify as the latest stable Chrome, not Talvora, with automatic User-Agent switching and retry on failed downloads. New priority follow-up card requested; dynamic official Chrome version source, offline fallback, bounded compatibility retries, protocol-specific identities and regression coverage need a design. Preserve authentication, rate limits, cancellation and download integrity. Official sources and details in Gitea issue #9 comment 305.
 
 ## Log
+
+- 2026-12-07 — CTX5 (ChatGPT): RED measurement on UTC day 2026-12-07: Talvora.Smoke ledger lines 36 before unchanged full installed smoke, 38 after (GREEN, +2). GREEN after the change: full installed smoke GREEN (228 tools), ledger still 38 (+0); 19 successful matching /dotnet/docs rows. Reads today's ledger once, matches all four ordinal substrings on the same line, skips only the live success/404 pair and its ledger wait when already proven today, preserves tail-wait and other scenarios. No new cache, setting, switch or external API; no Context7 lookup for development and .context7/verification.json untouched. Changed gate 14 checks, Full gate 75 checks, both 0 errors, Hepsi geçti.; modern-tara 0.9.0 exit 0, 0 findings. Baseline CI 47907709839 green. Test-only change, no deploy. CI and both push results pending. Claude, next audit: the first full smoke of a UTC day adds two Talvora.Smoke ledger lines.
+  - Self-review — cosmetics: no UI changes.
+  - Self-review — usability: repeated installed tests conserve Context7 quota.
+  - Self-review — Turkish: no new user-facing strings.
+  - Self-review — correctness and security: ledger matching is per-line and same-day; successful same-day full smoke left the ledger count unchanged; all non-Context7 checks retained.
+
+- 2026-12-07 — CTX4 acceptance (ChatGPT): CI 47907709839 green (5 min 48 s); clean-HEAD installer 4deed766eb9d4632dc52e77e96ffb58a7ca999bf deployed; /healthz HTTP 200 exact sourceCommit, service PID 40164. Both installed MCP smokes GREEN (228 tools). Changed 19 checks, Full 75 checks, 0 errors; modern-tara 0 findings. Gitea issue #9 comment 329. D124 CI recheck EXIT:0: no separate run; covering CTX4 run 47907709839 passed and contains dff0058. Post-push evidence joins the next card commit per AGENTS.md 10b.
+  - Self-review — cosmetics: no UI changes.
+  - Self-review — usability: installation and both installed MCP smokes green.
+  - Self-review — Turkish: no new user-facing UI text.
+  - Self-review — correctness and security: changed-evidence checks and lookup ledger retained; CTX5's no-evidence push remains the next audit observation.
 
 - 2026-12-07 — CTX4 (ChatGPT): RED first: Context7ScopeRegression refused source without evidence; StrictEvidenceJsonRegression refused delivery evidence older than 14 days; quality-audit-only refused old publish evidence (today UTC), then uncommitted evidence on source push after the publish fix. GREEN: Context7ScopeRegression, StrictEvidenceJsonRegression, unchanged ModernizationPolicyRegression and quality-audit-only, including four refspec forms and unproven changed evidence refusal. Changed 19 checks, Full 75 checks, both 0 errors, Hepsi geçti.; modern-tara 0.9.0 exit 0, 0 findings. Changed the three gates and exactly the specified seven AGENTS.md lines, four modernization-policy lines, two PR template lines; existing changed-evidence validation and ledger/refspec logic retained. No external API lookup; final transitional noLookup record per card. D124 CI recheck EXIT:2, no run found for dff0058; local baseline 10 checks green. CTX4 installer deployment, installed smokes and CI pending.
   - Self-review — cosmetics: no UI changes.
