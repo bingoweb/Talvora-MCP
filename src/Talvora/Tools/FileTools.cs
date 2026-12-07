@@ -63,8 +63,8 @@ public static class FileTools
         return new { path = fullPath, length = new FileInfo(fullPath).Length };
     }
 
-    [McpServerTool(Name = "talvora_delete", Destructive = true, OpenWorld = true), Description("General filesystem delete. Development-workspace source/text file deletion must use talvora_apply_patch so revision/WAL/rollback guarantees are preserved; direct source-file deletion is rejected. Directory and non-workspace deletion remain supported.")]
-    public static object Delete(string path)
+    [McpServerTool(Name = "talvora_delete", Destructive = true, OpenWorld = true), Description("General filesystem delete. Development-workspace source/text file deletion must use talvora_apply_patch so revision/WAL/rollback guarantees are preserved; direct source-file deletion is rejected. Directory and non-workspace deletion remain supported. explicitAdmin=true deliberately keeps the unrestricted administrative delete capability.")]
+    public static object Delete(string path, bool explicitAdmin = false)
     {
         ProtectedSecretPaths.ThrowIfProtected(path);
         var fullPath = Path.GetFullPath(path);
@@ -72,7 +72,8 @@ public static class FileTools
         {
             SourceMutationPolicy.EnsureLegacySourceFileDeleteAllowed(
                 fullPath,
-                "talvora_delete");
+                "talvora_delete",
+                explicitAdmin);
             File.Delete(fullPath);
             return new { path = fullPath, deleted = true, kind = "file" };
         }

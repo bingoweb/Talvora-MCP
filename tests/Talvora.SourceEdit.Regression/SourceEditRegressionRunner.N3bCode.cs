@@ -44,6 +44,10 @@ internal static partial class SourceEditRegressionRunner
             fixture.PathInWorkspace("renamed.txt"), explicitAdmin: true);
         Assert(moved.CodeEvidence?.CodePreview?.Contains("--- a/copy.txt") == true &&
             moved.CodeEvidence.CodePreview.Contains("+++ b/renamed.txt"), "N3b workspace move lacks rename headers");
+        ExpectPolicyViolation(() => FileTools.Delete(fixture.PathInWorkspace("renamed.txt")));
+        Assert(File.Exists(fixture.PathInWorkspace("renamed.txt")), "D124 default delete removed the workspace file");
+        FileTools.Delete(fixture.PathInWorkspace("renamed.txt"), explicitAdmin: true);
+        Assert(!File.Exists(fixture.PathInWorkspace("renamed.txt")), "D124 explicit administrative delete did not remove the file");
         var ordinary = Path.Combine(fixture.OrdinaryRoot, "private.txt");
         var outside = FileTools.Copy(fixture.PathInWorkspace("two.txt"), ordinary);
         Assert(outside.CodeEvidence?.CodePreview is null && outside.CodeEvidence?.Summary == "1 dosya değişti",

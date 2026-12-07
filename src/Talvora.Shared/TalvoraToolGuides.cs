@@ -474,7 +474,8 @@ public static class TalvoraToolGuides
                 """{"workingDirectory":"C:\\Users\\tayla\\Talvora-MCP","arguments":["--version"]}"""),
             ["talvora_delete"] = new(
                 "General filesystem delete.",
-                P(("path", "Absolute file path")),
+                P(("path", "Absolute file path"),
+                  ("explicitAdmin", "Explicitly opt into administrative bypass of source-edit routing.")),
                 """{"path":"C:\\Users\\tayla\\Talvora-MCP\\artifacts\\example\\sample.txt"}"""),
             ["talvora_dev_server_get"] = new(
                 "Return one persisted dev-server job, perform one TCP/HTTP readiness check using its stored probe definition, and include bounded stdout/stderr tails. The dev-server definition survives Talvora service restarts.",

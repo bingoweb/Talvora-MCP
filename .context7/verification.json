@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "verifiedAtUtc": "2026-12-07T19:01:20Z",
-  "scope": "D123",
+  "verifiedAtUtc": "2026-12-07T19:15:17Z",
+  "scope": "D124",
   "libraries": [],
-  "noLookup": "D123: card-verified Hostinger token variable and deprecated alias; no new SDK API.",
+  "noLookup": "D124: internal parameter matching existing Copy and Move; no new external API.",
   "vendorSources": []
 }

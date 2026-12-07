@@ -75,8 +75,14 @@ internal static class SourceMutationPolicy
 
     public static void EnsureLegacySourceFileDeleteAllowed(
         string path,
-        string toolName)
+        string toolName,
+        bool explicitAdmin)
     {
+        if (explicitAdmin)
+        {
+            return;
+        }
+
         var classification =
             SourceWorkspaceClassifier.Classify(path);
 
