@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "verifiedAtUtc": "2026-12-07T10:00:00Z",
-  "scope": "D138",
+  "verifiedAtUtc": "2026-12-07T10:09:00Z",
+  "scope": "D134",
   "libraries": [],
-  "noLookup": "D138: existing TalvoraOwnedTempCleanup, JsonFileStore, TextFileStore and ProcessRunner calls moved from PowerShell into C# per card.",
+  "noLookup": "D134: removal only; the existing detached ci-bekle test pattern is reused per card.",
   "vendorSources": []
 }

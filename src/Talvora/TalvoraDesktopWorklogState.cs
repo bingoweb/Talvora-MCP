@@ -193,10 +193,8 @@ internal sealed partial class TalvoraDesktopProgressNotifier
                 session.Elapsed = elapsed;
                 session.Kind = DesktopProgressKind.Running;
                 session.Title = current.Followed &&
-                    (string.Equals(current.Narrative.Subject, "Get-CiStatus.ps1",
-                        StringComparison.OrdinalIgnoreCase) ||
-                     string.Equals(current.Narrative.Subject, "ci-bekle.exe",
-                        StringComparison.OrdinalIgnoreCase))
+                    string.Equals(current.Narrative.Subject, "ci-bekle.exe",
+                        StringComparison.OrdinalIgnoreCase)
                     ? "GitHub denetimi sürüyor" : current.Narrative.Titles.Running;
                 session.ToolName = current.ToolName;
                 Enqueue(session.Id, current.ToolName, session.Title,
@@ -618,7 +616,7 @@ internal sealed partial class TalvoraDesktopProgressNotifier
                     : new WorklogOutcome(null,
                         kind == DesktopProgressKind.Completed ? string.Empty : message, null)
                 : null;
-            // D101: a followed CI poll can take 30 s plus a 90 s command;
+            // D101: a followed CI wait may outlast the ordinary freshness interval;
             // the service may likewise disappear temporarily during a deploy hand-over.
             // All other steps retain their actor's ordinary freshness interval.
             var followedLongStep = kind == DesktopProgressKind.Running &&
@@ -626,8 +624,6 @@ internal sealed partial class TalvoraDesktopProgressNotifier
                     item.Followed && ReferenceEquals(item.Session, session) &&
                     item.Sequence == session.LastStartedSequence &&
                     (item.Narrative.Category == OperationCategory.Deployment ||
-                     string.Equals(item.Narrative.Subject, "Get-CiStatus.ps1",
-                         StringComparison.OrdinalIgnoreCase) ||
                      string.Equals(item.Narrative.Subject, "ci-bekle.exe",
                          StringComparison.OrdinalIgnoreCase)));
             return new DesktopWorklogFrame(

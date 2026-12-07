@@ -61,21 +61,6 @@ internal static partial class Program
             if (tail.Length > 65_536 || !tail.Contains("START Build", StringComparison.Ordinal))
                 throw new InvalidOperationException("WL6: read-while-writing must inspect only the last 64 KB.");
 
-            var ciCount = 0;
-            var ci = await WorklogFollower.FollowCiAsync(
-                _ => Task.FromResult((++ciCount < 3 ? 2 : 0, "CI başarılı")),
-                DateTimeOffset.UtcNow, TimeSpan.FromMilliseconds(10),
-                TimeSpan.FromMinutes(30), CancellationToken.None);
-            if (ciCount != 3 || !ci.Succeeded || ci.Title != "GitHub denetimi geçti")
-                throw new InvalidOperationException("WL6: CI must stay running until its real exit result.");
-            var ciTimedOut = await WorklogFollower.FollowCiAsync(
-                _ => throw new InvalidOperationException("An expired CI check must not rerun."),
-                DateTimeOffset.UtcNow.AddMinutes(-31), TimeSpan.FromMilliseconds(10),
-                TimeSpan.FromMinutes(30), CancellationToken.None);
-            if (!ciTimedOut.TimedOut || ciTimedOut.Succeeded ||
-                ciTimedOut.Title != "GitHub denetimi henüz bitmemişti")
-                throw new InvalidOperationException("WL6: the 30-minute CI limit must cancel, not invent success.");
-
             var cancellationObserved = new TaskCompletionSource<bool>(
                 TaskCreationOptions.RunContinuationsAsynchronously);
             async Task<int?> FakeNeverExits(CancellationToken token)
@@ -389,56 +374,57 @@ internal static partial class Program
             smokeGreen.Fact!.Contains("Kurulu sürüm testi", StringComparison.Ordinal))
             throw new InvalidOperationException("D72(b): a passing smoke must show only its elapsed time as the fact.");
 
-        var ciCount = 0;
-        var measuredCi = await WorklogFollower.FollowCiAsync(
-            _ => Task.FromResult((++ciCount == 1 ? 2 : 0,
-                "CI başarılı (4 dk 12 sn): https://github.com/bingoweb/Talvora-MCP/actions/runs/1")),
-            started, TimeSpan.FromMilliseconds(5), TimeSpan.FromMinutes(30), CancellationToken.None);
-        if (!measuredCi.Succeeded || measuredCi.Fact != "4 dk 12 sn")
-            throw new InvalidOperationException("D72(c): CI must show the run duration, not the follower duration.");
-        var ciFailure = await WorklogFollower.FollowCiAsync(
-            _ => Task.FromResult((1, "CI başarısız (failure, 1 sa 3 dk): https://example.com\nFAIL first line")),
-            started, TimeSpan.FromMilliseconds(5), TimeSpan.FromMinutes(30), CancellationToken.None);
-        if (ciFailure.Title != "GitHub denetimi başarısız" ||
-            ciFailure.Fact != "1 sa 3 dk" ||
-            ciFailure.Reason != "GitHub denetimi başarısız oldu; ayrıntılar CI günlüğünde." ||
-            Technical(ciFailure) != "FAIL first line")
-            throw new InvalidOperationException("D72(c): a completed failed CI must use the measured duration and technical failure.");
-        var unavailableCalls = 0;
-        var unavailable = await WorklogFollower.FollowCiAsync(
-            _ => Task.FromResult((++unavailableCalls == 2 ? 5 : 1, "gh: network failure")),
-            started, TimeSpan.FromMilliseconds(5), TimeSpan.FromMinutes(30), CancellationToken.None);
-        if (unavailableCalls != 3 || !unavailable.TimedOut ||
-            unavailable.Title != "GitHub denetiminin sonucu alınamadı" ||
-            unavailable.Reason != "GitHub'a ulaşılamadı; sonuç bir sonraki denetimde okunacak.")
-            throw new InvalidOperationException("D72(c): three consecutive unverified CI checks must cancel, not claim a failed run.");
-
         var project = Path.Combine(temporary, "d72-project");
         Directory.CreateDirectory(Path.Combine(project, ".git"));
         var observed = new ConcurrentQueue<DesktopProgressMessage>();
         await using (var notifier = CreateNotifier(observed))
         {
-            var ciArgs = Args(("executable", @"C:\Program Files\PowerShell\7\pwsh.exe"),
-                ("workingDirectory", workspace),
-                ("arguments", new[] { "-NoProfile", "-File", "scripts/Get-CiStatus.ps1", "-TimeoutMinutes", "0" }));
-            await notifier.RunToolCallAsync<object>("talvora_user_run", ciArgs,
-                _ => ValueTask.FromResult<object>(new { exitCode = 2, standardOutput = "CI: running" }),
-                CancellationToken.None, "/mcp/dev", "ChatGPT");
-            const string diff = "@@ FILE Demo.cs\n--- a/Demo.cs\n+++ b/Demo.cs\n@@ -1 +1 @@\n-old\n+new\n";
-            await notifier.RunToolCallAsync<object>("talvora_apply_patch",
-                Args(("workspaceRoot", workspace), ("patch", "test"), ("purpose", "Dosya düzenlemesi kaydediliyor")),
-                _ => ValueTask.FromResult<object>(new
+            var ciStartInfo = new System.Diagnostics.ProcessStartInfo(@"C:\Program Files\PowerShell\7\pwsh.exe")
+            {
+                WorkingDirectory = project, UseShellExecute = false, CreateNoWindow = true,
+            };
+            string[] ciChildArguments = ["-NoProfile", "-Command", "Start-Sleep -Seconds 30"];
+            foreach (var argument in ciChildArguments)
+                ciStartInfo.ArgumentList.Add(argument);
+            using var ciJob = System.Diagnostics.Process.Start(ciStartInfo)!;
+            try
+            {
+                var ciArgs = Args(("executable", @"C:\Users\tayla\.claude\hooks\ci-bekle\bin\ci-bekle.exe"),
+                    ("workingDirectory", project),
+                    ("arguments", new[] { "--repo-dir", project, "--commit", "d5f1c1d", "--log", "d72-ci.log" }));
+                await notifier.RunToolCallAsync<object>("talvora_user_process_start", ciArgs,
+                    _ => ValueTask.FromResult<object>(new { success = true, processId = ciJob.Id }),
+                    CancellationToken.None, "/mcp/dev", "ChatGPT");
+                for (var attempt = 0; attempt < 40 && !observed.Any(message =>
+                    message.Kind == DesktopProgressKind.Running && message.Title == "GitHub denetimi sürüyor");
+                    attempt++) await Task.Delay(50);
+                if (!observed.Any(message => message.Kind == DesktopProgressKind.Running &&
+                    message.Title == "GitHub denetimi sürüyor"))
+                    throw new InvalidOperationException("D72(a): the detached CI job must be followed.");
+                const string diff = "@@ FILE Demo.cs\n--- a/Demo.cs\n+++ b/Demo.cs\n@@ -1 +1 @@\n-old\n+new\n";
+                await notifier.RunToolCallAsync<object>("talvora_apply_patch",
+                    Args(("workspaceRoot", project), ("patch", "test"), ("purpose", "Dosya düzenlemesi kaydediliyor")),
+                    _ => ValueTask.FromResult<object>(new
+                    {
+                        success = true, status = "committed",
+                        files = new[] { new { operation = "update", newPath = "Demo.cs",
+                            addedLines = 1, removedLines = 1, codePreview = diff } },
+                    }), CancellationToken.None, "/mcp/dev", "ChatGPT");
+                var patchMessage = observed.LastOrDefault(m =>
+                    m.ToolName == "apply_patch" && m.Kind == DesktopProgressKind.Completed);
+                if (patchMessage?.WorklogFrame?.Current.Purpose != "Dosya düzenlemesi kaydediliyor" ||
+                    patchMessage.WorklogFrame.Current.Changes?.Count != 1 ||
+                    patchMessage.Evidence?.CodePreview != diff || patchMessage.SessionClosed)
+                    throw new InvalidOperationException("D72(a): a finished edit must show its own purpose, changes and diff during a CI follow.");
+            }
+            finally
+            {
+                if (!ciJob.HasExited)
                 {
-                    success = true, status = "committed",
-                    files = new[] { new { operation = "update", newPath = "Demo.cs",
-                        addedLines = 1, removedLines = 1, codePreview = diff } },
-                }), CancellationToken.None, "/mcp/dev", "ChatGPT");
-            var patchMessage = observed.LastOrDefault(m =>
-                m.ToolName == "apply_patch" && m.Kind == DesktopProgressKind.Completed);
-            if (patchMessage?.WorklogFrame?.Current.Purpose != "Dosya düzenlemesi kaydediliyor" ||
-                patchMessage.WorklogFrame.Current.Changes?.Count != 1 ||
-                patchMessage.Evidence?.CodePreview != diff || patchMessage.SessionClosed)
-                throw new InvalidOperationException("D72(a): a finished edit must show its own purpose, changes and diff during a CI follow.");
+                    ciJob.Kill(entireProcessTree: true);
+                    await ciJob.WaitForExitAsync();
+                }
+            }
         }
 
         var gateMessages = new ConcurrentQueue<DesktopProgressMessage>();

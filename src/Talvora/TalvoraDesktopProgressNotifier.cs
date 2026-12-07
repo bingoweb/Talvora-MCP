@@ -230,18 +230,9 @@ internal sealed partial class TalvoraDesktopProgressNotifier :
                     stopwatch.Elapsed);
 
             var failed = TryDescribeFailure(result, canonicalToolName);
-            // D46: a CI run that is still going is a finished check, never a failed step.
-            var ciStillRunning = failed && IsCiStillRunning(narrative, result);
-            if (ciStillRunning)
-            {
-                failed = false;
-            }
             var startedAtUtc = DateTimeOffset.UtcNow - stopwatch.Elapsed;
             try
             {
-                if (ciStillRunning &&
-                    TryStartFollowedCi(operationId, narrative, arguments, startedAtUtc))
-                    return result;
                 if (!failed &&
                     TryStartFollowedBackground(operationId, canonicalToolName,
                         arguments, result, startedAtUtc))
@@ -272,19 +263,7 @@ internal sealed partial class TalvoraDesktopProgressNotifier :
                 }
                 else
                 {
-                    if (ciStillRunning)
-                    {
-                        TryEndWorklog(
-                            operationId,
-                            DesktopProgressKind.Completed,
-                            "GitHub denetimi henüz bitmemişti",
-                            "GitHub denetimi henüz bitmedi; sonucu bir sonraki adımda okunacak.",
-                            terminalEvidence is null
-                                ? null
-                                : terminalEvidence with { Result = "Sonuç: GitHub denetimi henüz bitmemişti" },
-                            stopwatch.Elapsed);
-                    }
-                    else if (TryBuildDeferredCompletion(
+                    if (TryBuildDeferredCompletion(
                             narrative,
                             result,
                             out var deferredTitle,
@@ -321,7 +300,7 @@ internal sealed partial class TalvoraDesktopProgressNotifier :
                 TryEndWorklog(
                     operationId,
                     failed ? DesktopProgressKind.Failed : DesktopProgressKind.Completed,
-                    failed ? narrative.Titles.Failed : ciStillRunning ? "GitHub denetimi henüz bitmemişti" : narrative.Titles.Succeeded,
+                    failed ? narrative.Titles.Failed : narrative.Titles.Succeeded,
                     failed ? "Bu adım tamamlanamadı." : WorklogCopy.SucceededFallback,
                     initialEvidence,
                     stopwatch.Elapsed);

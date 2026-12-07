@@ -20,6 +20,11 @@ internal static partial class Program
         TrayLog.PathOverrideForTests = Path.Combine(isolatedRoot, "tray.log");
         WorklogHistoryStore.DefaultPathOverrideForTests = Path.Combine(isolatedRoot, "worklog-sessions.jsonl");
 
+        if (Environment.GetCommandLineArgs().Contains("--d134-only", StringComparer.Ordinal))
+        {
+            AssertD134NoSecondCiPath();
+            return 0;
+        }
         if (Environment.GetCommandLineArgs().Contains("--d102-only", StringComparer.Ordinal))
         {
             await AssertD102ReopenedTaskNoteAsync();
@@ -223,6 +228,7 @@ internal static partial class Program
         await AssertWl5MeasuredTitlesAsync();
         await AssertWl6FollowerAsync();
         await AssertD133CiBekleFollowedAsync();
+        AssertD134NoSecondCiPath();
         await AssertD141RealReasonsAsync();
         await AssertD145HttpReasonsAsync();
         await AssertD82CompactDeployAsync();
@@ -249,7 +255,6 @@ internal static partial class Program
         AssertD39PenpotRedaction();
         await AssertD35LatestBackoffAsync();
         await AssertD41CallerIdentityAsync();
-        await AssertD46CiStillRunningAsync();
         await AssertD49PlainServiceNamesAsync();
         await AssertD60QuietWaitKeepsSessionAsync();
         await AssertD62DetachedStartIsNotResultAsync();

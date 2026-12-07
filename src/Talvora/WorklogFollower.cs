@@ -12,8 +12,6 @@ internal static partial class WorklogFollower
     internal const int MaximumLogBytes = 64 * 1024;
     internal static readonly TimeSpan ProcessInterval = TimeSpan.FromSeconds(2);
     internal static readonly TimeSpan ProcessLimit = TimeSpan.FromHours(2);
-    internal static readonly TimeSpan CiInterval = TimeSpan.FromSeconds(30);
-    internal static readonly TimeSpan CiLimit = TimeSpan.FromMinutes(30);
     internal const string PendingDeployPath = @"C:\ProgramData\Talvora\Worklog\pending-deploy.json";
 
     internal enum JobKind { Other, QualityGate, Smoke, MetadataSmoke, InstallerBuild, Ci }
@@ -370,45 +368,6 @@ internal static partial class WorklogFollower
         }
     }
 
-    internal static async Task<Outcome> FollowCiAsync(
-        Func<CancellationToken, Task<(int ExitCode, string Output)>> check,
-        DateTimeOffset started, TimeSpan interval, TimeSpan limit, CancellationToken token,
-        Action<string>? onProgress = null)
-    {
-        var unavailable = 0;
-        while (DateTimeOffset.UtcNow - started < limit)
-        {
-            await Task.Delay(interval, token);
-            var (exit, output) = await check(token);
-            onProgress?.Invoke("GitHub denetimi sürüyor · " + Duration(started));
-            if (exit == 0)
-            {
-                var match = Regex.Match(output, @"(?m)^CI başarılı \((?<duration>[^)\r\n]+)\):");
-                return new Outcome(true, "GitHub denetimi geçti",
-                    match.Success ? match.Groups["duration"].Value : null, null);
-            }
-            var lines = output.Split('\n', StringSplitOptions.RemoveEmptyEntries)
-                .Select(line => line.Trim()).ToArray();
-            if (exit == 1 && lines.Length > 0 &&
-                lines[0].StartsWith("CI başarısız", StringComparison.Ordinal))
-            {
-                var match = Regex.Match(lines[0],
-                    @"^CI başarısız \([^,]+,\s*(?<duration>[^)]+)\):");
-                var detail = lines.Skip(1).FirstOrDefault(line => line.Length > 0);
-                var safe = detail is null ? null : FileLog.RedactSensitiveData(detail);
-                return new Outcome(false, "GitHub denetimi başarısız",
-                    match.Success ? match.Groups["duration"].Value : null,
-                    "GitHub denetimi başarısız oldu; ayrıntılar CI günlüğünde.",
-                    TechnicalResult: safe is { Length: > 160 } ? safe[..160] : safe);
-            }
-            unavailable = exit == 2 ? 0 : unavailable + 1;
-            if (unavailable >= 3)
-                return new Outcome(false, "GitHub denetiminin sonucu alınamadı", null,
-                    "GitHub'a ulaşılamadı; sonuç bir sonraki denetimde okunacak.", true);
-        }
-        return new Outcome(false, "GitHub denetimi henüz bitmemişti", Duration(started), null, true);
-    }
-
     internal static async Task WritePendingDeployAsync(
         string path, PendingDeploy value, CancellationToken token)
     {
@@ -552,63 +511,6 @@ internal sealed partial class TalvoraDesktopProgressNotifier
                     null, DateTimeOffset.UtcNow - started);
             }
         });
-        return true;
-    }
-
-    private bool TryStartFollowedCi(
-        string operationId, OperationNarrative narrative,
-        IDictionary<string, JsonElement>? args, DateTimeOffset started)
-    {
-        if (!string.Equals(narrative.Subject, "Get-CiStatus.ps1",
-                StringComparison.OrdinalIgnoreCase)) return false;
-        var workspace = GetArgumentText(args, "workingDirectory");
-        var executable = GetArgumentText(args, "executable");
-        if (!Directory.Exists(workspace) || !File.Exists(executable) ||
-            !File.Exists(Path.Combine(workspace, "scripts", "Get-CiStatus.ps1")))
-            return false;
-        MarkFollowedWorklog(operationId);
-        _ = Task.Run(async () =>
-        {
-            try
-            {
-                var outcome = await WorklogFollower.FollowCiAsync(async ct =>
-                {
-                    var checkedRun = await InteractiveUserProcessRunner.RunAsync(
-                        executable, workspace,
-                        ["-NoProfile", "-File", "scripts/Get-CiStatus.ps1",
-                            "-TimeoutMinutes", "0"],
-                        null, 90, ct);
-                    return (checkedRun.ExitCode,
-                        checkedRun.StandardOutput + "\n" + checkedRun.StandardError);
-                }, started, WorklogFollower.CiInterval, WorklogFollower.CiLimit,
-                _followStopCts.Token,
-                fact => TryUpdateFollowedWorklog(operationId, fact,
-                    DateTimeOffset.UtcNow - started));
-                TryEndWorklog(operationId,
-                    outcome.TimedOut ? DesktopProgressKind.Cancelled
-                        : outcome.Succeeded ? DesktopProgressKind.Completed : DesktopProgressKind.Failed,
-                    outcome.Title,
-                    outcome.Reason ?? WorklogCopy.SucceededFallback,
-                    new DesktopProgressEvidence(Summary: outcome.Fact,
-                        Result: outcome.TechnicalResult is { } detail
-                            ? "Sonuç: " + detail
-                            : outcome.Fact is null ? null : "Sonuç: " + outcome.Fact),
-                    DateTimeOffset.UtcNow - started);
-            }
-            catch (OperationCanceledException) when (_followStopCts.IsCancellationRequested)
-            {
-            }
-            catch (Exception ex)
-            {
-                _logger.LogWarning(ex, "Followed CI check failed to report the final status.");
-                TryEndWorklog(operationId, DesktopProgressKind.Failed,
-                    "GitHub denetimi başarısız", "GitHub denetiminin sonucu alınamadı.",
-                    null, DateTimeOffset.UtcNow - started);
-            }
-        });
-        TryUpdateFollowedWorklog(operationId,
-            "GitHub denetimi sürüyor · " + WorklogSubject.FormatDuration(
-                DateTimeOffset.UtcNow - started), DateTimeOffset.UtcNow - started);
         return true;
     }
 

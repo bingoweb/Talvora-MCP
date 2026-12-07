@@ -47,9 +47,9 @@ Legend: `[ ]` todo · `[x]` done · `[~]` done but waiting for user evidence · 
 - [x] D135 — the Rust user-session runner `talvora-user-runner` (P-60 decided: stage label in the card); CI 47786762262 green (5 min 53 s).
 - [~] D136 — the service runs user-session commands through `talvora-user-runner`; installed e075b37, both installed smokes green, whoami msi\tayla exit 0 (60 ms), CI 47790832662 green (5 min 25 s); live pending (Claude, next audit): ToolCallTrace elapsed against the week before and LocalSystem Claude smoke.
 - [x] D137 — background user jobs run through `talvora-user-runner relay`; installed 6a61f64, both installed smokes green, live job b418c66d79a041f981b05fcf06b657b9 output msi\tayla exit 0, CI 47793567038 green (5 min 48 s).
-- [~] D138 — the storage maintenance test runs in the smoke instead of a PowerShell `Add-Type`; CI pending: windows-ci of this commit.
+- [x] D138 — the storage maintenance test runs in the smoke instead of a PowerShell `Add-Type`; CI 47796010117 green (5 min 47 s).
 - [~] D133 — the worklog follows the shared CI wait tool `ci-bekle` (audit 71: the green form seen live four times; visual pending (Claude): the running and red forms of a real push)
-- [ ] D134 — `Get-CiStatus.ps1` and its worklog path retire (P-59 decided: Claude moved the two documents)
+- [~] D134 — `Get-CiStatus.ps1` and its worklog path retire (P-59 decided: Claude moved the two documents); live pending: install this commit, both installed smokes and windows-ci.
 - [ ] D116 — Talvora runs the Gitea tunnel itself: newest tunnel-client, no VBScript, no hand pin (user decision 2026-11-22)
 - [ ] D117 — Penpot leaves the server, the shared contracts and the tool surface (user decision 2026-11-22)
 - [ ] D118 — Penpot leaves the tray, the Control Center and the managed-MCP registry
@@ -83,6 +83,12 @@ Legend: `[ ]` todo · `[x]` done · `[~]` done but waiting for user evidence · 
 - `src/Talvora.Shared/TalvoraHttp.cs:8` — user decision 2026-12-06 supersedes D147: default web requests and downloads must identify as the latest stable Chrome, not Talvora, with automatic User-Agent switching and retry on failed downloads. New priority follow-up card requested; dynamic official Chrome version source, offline fallback, bounded compatibility retries, protocol-specific identities and regression coverage need a design. Preserve authentication, rate limits, cancellation and download integrity. Official sources and details in Gitea issue #9 comment 305.
 
 ## Log
+
+- 2026-12-07 — D134 (ChatGPT): retired the obsolete CI script and polling follower; ci-bekle is the only CI path. RED: D134 test threw "the old CI path still exists"; GREEN: D134_SINGLE_CI_PATH_GREEN, Notification suite green (including D133), acceptance grep empty. Signed-in Full gate 76 checks, 0 errors, Hepsi geçti.; modern-tara exit 0; Context7 noLookup (removal only). Removed script-specific CiDocsOnlyRegression, D46, D101 poll and old-script budget assertions, WL6 old-poll/timeout assertions, D72(c) old polling assertions; D72(a) now follows detached ci-bekle with its patch/diff assertions intact; D142 unchanged. Added the focused --d134-only runner for RED/GREEN. D138 CI 47796010117 green (5 min 47 s). Deployment and CI follow this commit. Gitea issue #9 comment 317.
+  - Self-review — cosmetics: no new copy or layout; ci-bekle titles unchanged.
+  - Self-review — usability: one CI follower; ordinary script steps no longer masquerade as CI.
+  - Self-review — Turkish: approved ci-bekle text preserved.
+  - Self-review — correctness and security: new red/green, Notification and full gate passed; no safety checks weakened.
 
 - 2026-12-07 — D138 (ChatGPT): moved the full storage maintenance regression from PowerShell Add-Type to the C# smoke mode --storage-maintenance-only. Preserved GUID retention, prefix safety, ownership and freshness revalidation, junction refusal, cancellation and partial cancellation age, and bounded JSON/text rejection. No production classes changed. RED: NotImplementedException through the new script, exit 1. GREEN: STORAGE_MAINTENANCE_BEHAVIOR_GREEN, exit 0; signed-in Full gate 77 checks, 0 errors, Hepsi geçti. Modern-tara 0.9.0 zero findings after using TimeProvider for both time thresholds. Context7 noLookup per card. D137 installed 6a61f64, both installed smokes green, live job b418c66d79a041f981b05fcf06b657b9 output msi\tayla exit 0, CI 47793567038 green (5 min 48 s). D138 CI follows this commit; test-only card, no deployment required. P-58 prerequisites D135–D138 implemented; Claude reopens D127 after CI evidence. Gitea issue #9 comment 316.
   - Self-review — cosmetics: no layout or copy changes.
