@@ -173,7 +173,7 @@ The following projects are not Talvora-owned. They are separate products or comp
 | Caddy | 2.11.4 | Matthew Holt and The Caddy Authors | Apache-2.0 | local proxy used by the Gitea stack |
 | Penpot | 2.18.0 | KALEIDOS SUBSIDIARY SL | MPL-2.0 | optional self-hosted design integration |
 | Penpot MCP | 2.18.0 source tree | KALEIDOS SUBSIDIARY SL / Penpot contributors | MPL-2.0 | optional local Penpot MCP integration |
-| OpenAI Secure MCP Tunnel client | v0.0.16 | OpenAI | Apache-2.0 | optional outbound transport for ChatGPT Business and managed companion tunnels |
+| OpenAI Secure MCP Tunnel client | newest release, verified at download (v0.0.21 on 2026-11-22) | OpenAI | Apache-2.0 | optional outbound transport for ChatGPT Business and managed companion tunnels |
 | ast-grep | 0.51.3 | Herrington Darkholme and ast-grep contributors | MIT | bundled structural-edit engine (installer `Service\tools\ast-grep`) |
 | itoa | 1.0.19 | David Tolnay <dtolnay@gmail.com> | MIT OR Apache-2.0 | compiled into the user-session runner (installer `Service\tools\user-runner`) |
 | memchr | 2.8.4 | Andrew Gallant <jamslam@gmail.com>, bluss | Unlicense OR MIT | compiled into the user-session runner (installer `Service\tools\user-runner`) |
@@ -191,7 +191,7 @@ The following projects are not Talvora-owned. They are separate products or comp
 Additional notes:
 
 - The installed Gitea MCP binary carries its own MIT license notice identifying **The Gitea Authors**.
-- Talvora Dev, Talvora Admin, and the current Gitea companion tunnel track OpenAI tunnel-client v0.0.16. The Windows amd64 release archive contains the executable together with `LICENSE`, `NOTICE`, a generated dependency-license report, and an SPDX SBOM.
+- Talvora Dev, Talvora Admin and the Gitea tunnel use the newest OpenAI tunnel-client release, which Talvora downloads and checks against the release's SHA256SUMS.txt. The Windows amd64 archive contains the executable together with cloudflared, `LICENSE`, `NOTICE`, a generated dependency-license report, and an SPDX SBOM.
 - Penpot's own dependency tree and notices remain governed by the Penpot distribution. Talvora does not relicense Penpot or its npm dependencies.
 - Caddy is a registered trademark of Stack Holdings GmbH; use of the name here identifies interoperability only.
 

@@ -114,23 +114,28 @@ internal sealed class GiteaManagedMcpRecoveryDiscovery : IManagedMcpRecoveryDisc
 {
     public string Id => "gitea";
 
-    public ManagedMcpRegistration? Discover()
+    public ManagedMcpRegistration? Discover() =>
+        Discover(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData));
+
+    internal ManagedMcpRegistration? Discover(string localAppDataRoot)
     {
         var programFiles = Environment.GetFolderPath(
             Environment.SpecialFolder.ProgramFiles);
-        var localAppData = Environment.GetFolderPath(
-            Environment.SpecialFolder.LocalApplicationData);
 
         var giteaExecutable = Path.Combine(programFiles, "Gitea", "gitea.exe");
         var giteaMcpExecutable = Path.Combine(
             programFiles,
             "Gitea MCP",
             "gitea-mcp.exe");
-        var tunnelPath = Path.Combine(
-            localAppData,
+        var legacyTunnelPath = Path.Combine(
+            localAppDataRoot,
             "Gitea",
             "McpTunnel",
             "business.json");
+        var adoptedTunnelPath = Path.Combine(
+            localAppDataRoot, "Talvora", "TunnelClient", "gitea-business.json");
+        var adopted = File.Exists(adoptedTunnelPath) || !File.Exists(legacyTunnelPath);
+        var tunnelPath = adopted ? adoptedTunnelPath : legacyTunnelPath;
 
         if (!File.Exists(giteaExecutable) &&
             !File.Exists(giteaMcpExecutable) &&
@@ -190,8 +195,8 @@ internal sealed class GiteaManagedMcpRecoveryDiscovery : IManagedMcpRecoveryDisc
                 {
                     Id = "tunnel",
                     DisplayName = "Güvenli tünel",
-                    Kind = "scheduled-task",
-                    Name = "Gitea MCP Tunnel",
+                    Kind = adopted ? "tunnel" : "scheduled-task",
+                    Name = adopted ? tunnel.Alias : "Gitea MCP Tunnel",
                 },
             ],
             DiscoveryHints =

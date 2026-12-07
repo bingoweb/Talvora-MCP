@@ -39,6 +39,11 @@ internal sealed class GiteaTunnelOnlyFailureException(string message, Exception?
 {
 }
 
+internal sealed class GiteaLegacyTaskUnrecognisedException()
+    : InvalidOperationException("Gitea MCP Tunnel görevi beklenen biçimde değil.")
+{
+}
+
 internal static class GiteaTrayClient
 {
     private const string BackendHealthUrl = "http://127.0.0.1:3001/api/healthz";
@@ -64,6 +69,7 @@ internal static class GiteaTrayClient
     public static async Task<GiteaStatus> GetStatusAsync(
         CancellationToken cancellationToken)
     {
+        var registration = new GiteaManagedMcpRecoveryDiscovery().Discover();
         var backend = await ProbeAsync(
             BackendHealthUrl,
             "Gitea",
@@ -114,7 +120,8 @@ internal static class GiteaTrayClient
                 protocol.Detail);
         }
 
-        var tunnel = await ProbeTunnelAsync(cancellationToken);
+        var tunnel = await ProbeTunnelAsync(
+            registration?.Tunnel?.StateRoot ?? TunnelStateRoot, cancellationToken);
         if (!tunnel.Success)
         {
             return new GiteaStatus(
@@ -132,6 +139,7 @@ internal static class GiteaTrayClient
     public static async Task<GiteaStatus> StartAsync(
         CancellationToken cancellationToken)
     {
+        var registration = new GiteaManagedMcpRecoveryDiscovery().Discover();
         using var operationLease =
             ManagedMcpOperationCoordinator.TryAcquire("gitea");
         if (operationLease is null)
@@ -140,15 +148,22 @@ internal static class GiteaTrayClient
         }
 
         await RunPrivilegedScriptAsync(
-            BuildLifecycleScript("start"),
+            IsAdopted(registration) ? BuildLifecycleScript("start-local") : BuildLifecycleScript("start"),
             cancellationToken);
 
+        if (IsAdopted(registration))
+        {
+            if (!await WaitForLocalChainAsync(cancellationToken))
+                return await GetStatusAsync(cancellationToken);
+            await ManagedMcpTunnelProvisioningService.ConnectExistingAsync(registration!, cancellationToken);
+        }
         return await WaitForReadyAsync(cancellationToken);
     }
 
     public static async Task<GiteaStatus> StopAsync(
         CancellationToken cancellationToken)
     {
+        var registration = new GiteaManagedMcpRecoveryDiscovery().Discover();
         using var operationLease =
             ManagedMcpOperationCoordinator.TryAcquire("gitea");
         if (operationLease is null)
@@ -156,9 +171,26 @@ internal static class GiteaTrayClient
             throw new ManagedMcpOperationInProgressException("gitea");
         }
 
-        await RunPrivilegedScriptAsync(
-            BuildLifecycleScript("stop"),
-            cancellationToken);
+        if (IsAdopted(registration))
+        {
+            try
+            {
+                await ManagedMcpTunnelProvisioningService.DisconnectExistingAsync(registration!, cancellationToken);
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                throw;
+            }
+            catch (Exception ex)
+            {
+                TrayLog.Write("Gitea tunnel stop returned an error; checking the terminal chain.", ex);
+            }
+            await RunPrivilegedScriptAsync(BuildLifecycleScript("stop-local"), cancellationToken);
+        }
+        else
+        {
+            await RunPrivilegedScriptAsync(BuildLifecycleScript("stop"), cancellationToken);
+        }
 
         var deadline = DateTime.UtcNow.AddSeconds(20);
         while (DateTime.UtcNow < deadline)
@@ -196,6 +228,7 @@ internal static class GiteaTrayClient
     public static async Task<GiteaStatus> RestartAsync(
         CancellationToken cancellationToken)
     {
+        var registration = new GiteaManagedMcpRecoveryDiscovery().Discover();
         using var operationLease =
             ManagedMcpOperationCoordinator.TryAcquire("gitea");
         if (operationLease is null)
@@ -204,15 +237,22 @@ internal static class GiteaTrayClient
         }
 
         await RunPrivilegedScriptAsync(
-            BuildLifecycleScript("restart"),
+            IsAdopted(registration) ? BuildLifecycleScript("restart-local") : BuildLifecycleScript("restart"),
             cancellationToken);
 
+        if (IsAdopted(registration))
+        {
+            if (!await WaitForLocalChainAsync(cancellationToken))
+                return await GetStatusAsync(cancellationToken);
+            await ManagedMcpTunnelProvisioningService.ConnectExistingAsync(registration!, cancellationToken);
+        }
         return await WaitForReadyAsync(cancellationToken);
     }
 
     public static async Task<GiteaRepairOutcome> RepairAsync(
         CancellationToken cancellationToken)
     {
+        var registration = new GiteaManagedMcpRecoveryDiscovery().Discover();
         using var operationLease =
             ManagedMcpOperationCoordinator.TryAcquire("gitea");
         if (operationLease is null)
@@ -234,9 +274,34 @@ internal static class GiteaTrayClient
         Exception? targetedFailure = null;
         try
         {
-            await RunPrivilegedScriptAsync(
-                BuildLifecycleScript(diagnosis.Operation),
-                cancellationToken);
+            if (IsAdopted(registration) && diagnosis.Operation == "repair-tunnel")
+            {
+                if (await ControlCenterRepairService.ClassifyAsync(registration!, cancellationToken) ==
+                    ManagedMcpRecoveryFaultKind.UpstreamDegraded)
+                    throw new GiteaTunnelOnlyFailureException(ControlCenterRepairService.UpstreamWaitingText, null);
+                try
+                {
+                    await ManagedMcpTunnelProvisioningService.DisconnectExistingAsync(registration!, cancellationToken);
+                }
+                catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+                {
+                    throw;
+                }
+                catch (Exception ex)
+                {
+                    TrayLog.Write("Gitea tunnel stop returned an error before reconnect.", ex);
+                }
+                await ManagedMcpTunnelProvisioningService.ConnectExistingAsync(registration!, cancellationToken);
+            }
+            else if (IsAdopted(registration) && diagnosis.Operation == "repair-mcp")
+            {
+                await RunPrivilegedScriptAsync(BuildLifecycleScript("repair-mcp-local"), cancellationToken);
+                await ManagedMcpTunnelProvisioningService.ConnectExistingAsync(registration!, cancellationToken);
+            }
+            else
+            {
+                await RunPrivilegedScriptAsync(BuildLifecycleScript(diagnosis.Operation), cancellationToken);
+            }
 
             var targeted = await WaitForReadyAsync(cancellationToken);
             if (targeted.State == GiteaConnectionState.Running)
@@ -252,6 +317,10 @@ internal static class GiteaTrayClient
                 $"Hedefli Gitea onarımı yetmedi: {targeted.Detail}");
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (GiteaTunnelOnlyFailureException)
         {
             throw;
         }
@@ -287,9 +356,11 @@ internal static class GiteaTrayClient
             targetedFailure);
 
         await RunPrivilegedScriptAsync(
-            BuildLifecycleScript("restart"),
+            IsAdopted(registration) ? BuildLifecycleScript("restart-local") : BuildLifecycleScript("restart"),
             cancellationToken);
 
+        if (IsAdopted(registration) && await WaitForLocalChainAsync(cancellationToken))
+            await ManagedMcpTunnelProvisioningService.ConnectExistingAsync(registration!, cancellationToken);
         var restarted = await WaitForReadyAsync(cancellationToken);
         if (restarted.State != GiteaConnectionState.Running)
         {
@@ -309,6 +380,7 @@ internal static class GiteaTrayClient
         DiagnoseRepairAsync(
             CancellationToken cancellationToken)
     {
+        var registration = new GiteaManagedMcpRecoveryDiscovery().Discover();
         var backend = await ProbeAsync(
             BackendHealthUrl,
             "Gitea",
@@ -350,7 +422,8 @@ internal static class GiteaTrayClient
                 "Gitea araç protokolünü yenile");
         }
 
-        var tunnel = await ProbeTunnelAsync(cancellationToken);
+        var tunnel = await ProbeTunnelAsync(
+            registration?.Tunnel?.StateRoot ?? TunnelStateRoot, cancellationToken);
         if (!tunnel.Success)
         {
             return (
@@ -373,13 +446,38 @@ internal static class GiteaTrayClient
 
     private static async Task<GiteaChainProbe> ProbeChainAsync(CancellationToken cancellationToken)
     {
+        var registration = new GiteaManagedMcpRecoveryDiscovery().Discover();
         var backend = await ProbeAsync(BackendHealthUrl, "Gitea", cancellationToken);
         var proxy = await ProbeAsync(ProxyHealthUrl, "Caddy", cancellationToken);
         var mcp = await ProbeAsync(McpHealthUrl, "Gitea MCP sunucusu", cancellationToken);
         var protocol = await ProbeMcpProtocolAsync(cancellationToken);
-        var tunnel = await ProbeTunnelAsync(cancellationToken);
+        var tunnel = await ProbeTunnelAsync(
+            registration?.Tunnel?.StateRoot ?? TunnelStateRoot, cancellationToken);
         return new GiteaChainProbe(backend.Success, proxy.Success, mcp.Success,
             protocol.Success, tunnel.Success);
+    }
+
+    internal static bool IsAdopted(ManagedMcpRegistration? registration) =>
+        string.Equals(registration?.Tunnel?.ConfigPath,
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "Talvora", "TunnelClient", "gitea-business.json"),
+            StringComparison.OrdinalIgnoreCase);
+
+    internal static async Task<bool> IsLocalChainHealthyAsync(CancellationToken cancellationToken) =>
+        await ProbeChainAsync(cancellationToken) is
+            { Backend: true, Proxy: true, McpServer: true, Protocol: true };
+
+    private static async Task<bool> WaitForLocalChainAsync(CancellationToken cancellationToken)
+    {
+        var deadline = DateTimeOffset.UtcNow.AddSeconds(45);
+        while (DateTimeOffset.UtcNow < deadline)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (await IsLocalChainHealthyAsync(cancellationToken))
+                return true;
+            await Task.Delay(500, cancellationToken);
+        }
+        return await IsLocalChainHealthyAsync(cancellationToken);
     }
 
     private static async Task<GiteaStatus> WaitForReadyAsync(
@@ -456,10 +554,11 @@ internal static class GiteaTrayClient
     }
 
     private static async Task<(bool Success, string Detail)> ProbeTunnelAsync(
+        string stateRoot,
         CancellationToken cancellationToken)
     {
         var healthUrlPath = Path.Combine(
-            TunnelStateRoot,
+            stateRoot,
             "health",
             TunnelAlias + ".url");
 
@@ -522,6 +621,7 @@ internal static class GiteaTrayClient
     private static async Task<(bool Success, string Detail)> ProbeStoppedChainAsync(
         CancellationToken cancellationToken)
     {
+        var registration = new GiteaManagedMcpRecoveryDiscovery().Discover();
         var backend = await ProbeAsync(
             BackendHealthUrl,
             "Gitea",
@@ -535,7 +635,7 @@ internal static class GiteaTrayClient
             "Gitea MCP sunucusu",
             cancellationToken);
         var tunnel = await ProbeTunnelAsync(
-            cancellationToken);
+            registration?.Tunnel?.StateRoot ?? TunnelStateRoot, cancellationToken);
 
         var active = new List<string>(4);
         if (backend.Success)
@@ -565,7 +665,7 @@ internal static class GiteaTrayClient
                 string.Join(", ", active));
     }
 
-    private static async Task RunPrivilegedScriptAsync(
+    internal static async Task<string> RunPrivilegedScriptAsync(
         string script,
         CancellationToken cancellationToken)
     {
@@ -591,6 +691,13 @@ internal static class GiteaTrayClient
             },
             cancellationToken: cancellationToken);
 
+        if (result.StructuredContent is { } legacyResult &&
+            legacyResult.TryGetProperty("standardError", out var legacyError) &&
+            legacyError.GetString()?.Contains("GITEA_ADOPTION_UNRECOGNISED_TASK", StringComparison.Ordinal) == true)
+        {
+            throw new GiteaLegacyTaskUnrecognisedException();
+        }
+
         if (result.IsError is true)
         {
             throw new InvalidOperationException(
@@ -610,13 +717,20 @@ internal static class GiteaTrayClient
                     ? $"Gitea yaşam döngüsü komutu exit code {exitCode.GetInt32()} döndürdü."
                     : error);
         }
+        return result.StructuredContent is { } output &&
+            output.TryGetProperty("standardOutput", out var stdout)
+            ? stdout.GetString() ?? string.Empty
+            : string.Empty;
     }
 
     private static string BuildLifecycleScript(string operation)
     {
+        var localOnly = operation is "start-local" or "stop-local" or "restart-local" or "repair-mcp-local";
+        if (localOnly)
+            operation = operation[..^"-local".Length];
         var operationLiteral = operation.Replace("'", "''", StringComparison.Ordinal);
 
-        return $$"""
+        var script = $$"""
 $ErrorActionPreference = 'Stop'
 $operation = '{{operationLiteral}}'
 
@@ -857,6 +971,83 @@ switch ($operation) {
         throw "Unsupported Gitea lifecycle operation: $operation"
     }
 }
+""";
+        return localOnly
+            ? string.Join('\n', script.Split('\n').Where(line => !line.Contains("Gitea MCP Tunnel", StringComparison.Ordinal)))
+            : script;
+    }
+
+    internal static string BuildLegacyTunnelScript(string operation, string legacyClientPath)
+    {
+        var operationLiteral = operation.Replace("'", "''", StringComparison.Ordinal);
+        var clientLiteral = legacyClientPath.Replace("'", "''", StringComparison.Ordinal);
+        return $$"""
+$ErrorActionPreference = 'Stop'
+$operation = '{{operationLiteral}}'
+$legacyClient = '{{clientLiteral}}'
+$launcher = 'C:\ProgramData\Talvora\BackgroundLaunchers\Gitea-Tunnel.vbs'
+$tasks = @(Get-ScheduledTask -TaskName 'Gitea MCP Tunnel' -ErrorAction SilentlyContinue)
+if ($tasks.Count -gt 1) { throw 'GITEA_ADOPTION_UNRECOGNISED_TASK' }
+$task = $tasks | Select-Object -First 1
+$present = $null -ne $task
+$owned = $false
+if ($present) {
+    $actions = @($task.Actions)
+    $owned = $actions.Count -eq 1 -and
+        [IO.Path]::GetFileName([string]$actions[0].Execute) -ieq 'wscript.exe' -and
+        ([string]$actions[0].Arguments).Contains('BackgroundLaunchers\Gitea-Tunnel.vbs', [StringComparison]::OrdinalIgnoreCase)
+    if (-not $owned) { throw 'GITEA_ADOPTION_UNRECOGNISED_TASK' }
+}
+function Get-LegacyTunnelProcesses {
+    @(Get-CimInstance Win32_Process -ErrorAction Stop | Where-Object {
+        $_.ProcessId -ne $PID -and (
+            [string]::Equals([string]$_.ExecutablePath, $legacyClient, [StringComparison]::OrdinalIgnoreCase) -or
+            ([string]$_.CommandLine).Contains('Keep-Gitea-Tunnel.ps1', [StringComparison]::OrdinalIgnoreCase) -or
+            ([string]$_.CommandLine).Contains('Gitea-Tunnel.vbs', [StringComparison]::OrdinalIgnoreCase))
+    })
+}
+switch ($operation) {
+    'legacy-tunnel-stop' {
+        if ($present) {
+            if ($task.State -eq 'Running') {
+                Stop-ScheduledTask -TaskName 'Gitea MCP Tunnel' -TaskPath $task.TaskPath
+            }
+            Disable-ScheduledTask -TaskName 'Gitea MCP Tunnel' -TaskPath $task.TaskPath | Out-Null
+        }
+        $deadline = [DateTime]::UtcNow.AddSeconds(20)
+        do {
+            $remaining = @(Get-LegacyTunnelProcesses)
+            if ($remaining.Count -eq 0) { break }
+            foreach ($process in $remaining) {
+                Stop-Process -Id ([int]$process.ProcessId) -Force -ErrorAction SilentlyContinue
+            }
+            Start-Sleep -Milliseconds 200
+        } while ([DateTime]::UtcNow -lt $deadline)
+        if (@(Get-LegacyTunnelProcesses).Count -ne 0) {
+            throw 'Gitea tünelinin eski işlemleri durdurulamadı.'
+        }
+    }
+    'legacy-tunnel-remove' {
+        if ($present) {
+            Unregister-ScheduledTask -TaskName 'Gitea MCP Tunnel' -TaskPath $task.TaskPath -Confirm:$false
+        }
+        if (Test-Path -LiteralPath $launcher -PathType Leaf) {
+            Remove-Item -LiteralPath $launcher -Force
+        }
+        $folder = Split-Path -Parent $launcher
+        if ((Test-Path -LiteralPath $folder -PathType Container) -and
+            @(Get-ChildItem -LiteralPath $folder -Force).Count -eq 0) {
+            Remove-Item -LiteralPath $folder
+        }
+    }
+    'legacy-tunnel-restore' {
+        if (-not $present) { throw 'Gitea MCP Tunnel görevi bulunamadı.' }
+        Enable-ScheduledTask -TaskName 'Gitea MCP Tunnel' -TaskPath $task.TaskPath | Out-Null
+        Start-ScheduledTask -TaskName 'Gitea MCP Tunnel' -TaskPath $task.TaskPath
+    }
+    default { throw "Unsupported legacy Gitea tunnel operation: $operation" }
+}
+@{ TaskWasPresent = $present; TaskWasOwned = $owned } | ConvertTo-Json -Compress
 """;
     }
 }

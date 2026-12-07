@@ -49,8 +49,8 @@ Legend: `[ ]` todo · `[x]` done · `[~]` done but waiting for user evidence · 
 - [x] D137 — background user jobs run through `talvora-user-runner relay`; installed 6a61f64, both installed smokes green, live job b418c66d79a041f981b05fcf06b657b9 output msi\tayla exit 0, CI 47793567038 green (5 min 48 s).
 - [x] D138 — the storage maintenance test runs in the smoke instead of a PowerShell `Add-Type`; CI 47796010117 green (5 min 47 s).
 - [~] D133 — the worklog follows the shared CI wait tool `ci-bekle` (audit 71: the green form seen live four times; visual pending (Claude): the running and red forms of a real push)
-- [~] D134 — `Get-CiStatus.ps1` and its worklog path retire (P-59 decided: Claude moved the two documents); live pending: install this commit, both installed smokes and windows-ci.
-- [ ] D116 — Talvora runs the Gitea tunnel itself: newest tunnel-client, no VBScript, no hand pin (user decision 2026-11-22)
+- [x] D134 — `Get-CiStatus.ps1` and its worklog path retire (P-59 decided: Claude moved the two documents); installed d21469c, both installed smokes green (TALVORA_USER_RUNNER_PATH supplied as in the gate), CI 47799815569 green (6 min 5 s).
+- [~] D116 — Talvora runs the Gitea tunnel itself: newest tunnel-client, no VBScript, no hand pin (user decision 2026-11-22); live pending: install, both installed smokes, four adoption checks and windows-ci.
 - [ ] D117 — Penpot leaves the server, the shared contracts and the tool surface (user decision 2026-11-22)
 - [ ] D118 — Penpot leaves the tray, the Control Center and the managed-MCP registry
 - [ ] D119 — the installer removes what Talvora put on the machine for Penpot
@@ -83,6 +83,12 @@ Legend: `[ ]` todo · `[x]` done · `[~]` done but waiting for user evidence · 
 - `src/Talvora.Shared/TalvoraHttp.cs:8` — user decision 2026-12-06 supersedes D147: default web requests and downloads must identify as the latest stable Chrome, not Talvora, with automatic User-Agent switching and retry on failed downloads. New priority follow-up card requested; dynamic official Chrome version source, offline fallback, bounded compatibility retries, protocol-specific identities and regression coverage need a design. Preserve authentication, rate limits, cancellation and download integrity. Official sources and details in Gitea issue #9 comment 305.
 
 ## Log
+
+- 2026-12-07 — D116 (ChatGPT): ordered adoption planner, fresh Gitea config discovery, durable adoption journal and rollback, owned legacy task removal, local-only lifecycle, shared tunnel-client update and exact adoption events; notices updated. RED: missing planner/discovery overload (23 compile errors). GREEN: Notification suite and all five named regressions; signed-in Full gate 76 checks, 0 errors, Hepsi geçti.; modern-tara no findings, exit 0; Context7 noLookup per card. D134 installed d21469c, both installed smokes green (runner environment supplied), CI 47799815569 green (6 min 5 s). D116 deployment, four live checks and CI follow this commit. Gitea issue #9 comment 318.
+  - Self-review — cosmetics: no layout changes; exact event copy from the card.
+  - Self-review — usability: fresh discovery, local-only adopted lifecycle, 15-minute adoption retry and durable rollback.
+  - Self-review — Turkish: prescribed adoption events preserved verbatim.
+  - Self-review — correctness and security: bounded reads, ownership check before legacy mutation, no credential logging; on ownership refusal remove only the shared key created by this attempt if it still matches, restoring the prior state.
 
 - 2026-12-07 — D134 (ChatGPT): retired the obsolete CI script and polling follower; ci-bekle is the only CI path. RED: D134 test threw "the old CI path still exists"; GREEN: D134_SINGLE_CI_PATH_GREEN, Notification suite green (including D133), acceptance grep empty. Signed-in Full gate 76 checks, 0 errors, Hepsi geçti.; modern-tara exit 0; Context7 noLookup (removal only). Removed script-specific CiDocsOnlyRegression, D46, D101 poll and old-script budget assertions, WL6 old-poll/timeout assertions, D72(c) old polling assertions; D72(a) now follows detached ci-bekle with its patch/diff assertions intact; D142 unchanged. Added the focused --d134-only runner for RED/GREEN. D138 CI 47796010117 green (5 min 47 s). Deployment and CI follow this commit. Gitea issue #9 comment 317.
   - Self-review — cosmetics: no new copy or layout; ci-bekle titles unchanged.

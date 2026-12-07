@@ -31,6 +31,7 @@ internal sealed partial class TrayApplicationContext : ApplicationContext
 
     private readonly System.Windows.Forms.Timer _talvoraTimer;
     private readonly System.Windows.Forms.Timer _giteaTimer;
+    private DateTimeOffset _giteaAdoptionNextAttemptUtc;
     private readonly System.Windows.Forms.Timer _genericMcpTimer;
     private readonly System.Windows.Forms.Timer _shutdownTimer;
     private readonly EventWaitHandle _shutdownEvent = new(
@@ -794,6 +795,52 @@ internal sealed partial class TrayApplicationContext : ApplicationContext
                 return;
             }
 
+            if (DateTimeOffset.UtcNow >= _giteaAdoptionNextAttemptUtc)
+            {
+                using var adoptionLease = ManagedMcpOperationCoordinator.TryAcquire("gitea");
+                if (adoptionLease is not null)
+                {
+                    var adoption = await ManagedMcpTunnelProvisioningService.AdoptLegacyGiteaTunnelAsync(
+                        _lifetimeCts.Token);
+                    if (adoption is not (GiteaAdoptionResult.NothingToDo or GiteaAdoptionResult.Adopted))
+                        _giteaAdoptionNextAttemptUtc = DateTimeOffset.UtcNow.AddMinutes(15);
+
+                    switch (adoption)
+                    {
+                        case GiteaAdoptionResult.Adopted:
+                            ControlCenterEventStore.Record(
+                                ControlCenterEventSeverity.Info, "recovery",
+                                "Gitea tüneli Talvora'ya taşındı",
+                                "Gitea'nın güvenli tüneli artık Talvora'nın kendi tünel istemcisiyle çalışıyor.",
+                                "gitea", "gitea-adoption:adopted");
+                            break;
+                        case GiteaAdoptionResult.RolledBack:
+                            ControlCenterEventStore.Record(
+                                ControlCenterEventSeverity.Warning, "recovery",
+                                "Gitea tüneli taşınamadı",
+                                "Gitea'nın güvenli tüneli Talvora'ya taşınamadı; eski düzen geri getirildi. Talvora birkaç dakika sonra yeniden deneyecek.",
+                                "gitea", "gitea-adoption:rolled-back");
+                            break;
+                        case GiteaAdoptionResult.AbortedKeyDiffers:
+                            ControlCenterEventStore.Record(
+                                ControlCenterEventSeverity.Warning, "recovery",
+                                "Gitea tüneli taşınmadı",
+                                "Gitea tünelinin anahtarı Talvora'nınkiyle aynı değil; taşıma yapılmadı, eski düzen çalışmaya devam ediyor.",
+                                "gitea", "gitea-adoption:key-differs");
+                            break;
+                        case GiteaAdoptionResult.AbortedUnrecognisedTask:
+                            ControlCenterEventStore.Record(
+                                ControlCenterEventSeverity.Warning, "recovery",
+                                "Gitea tüneli taşınmadı",
+                                "\"Gitea MCP Tunnel\" görevi beklenen biçimde değil; taşıma yapılmadı, eski düzen çalışmaya devam ediyor.",
+                                "gitea", "gitea-adoption:unrecognised-task");
+                            break;
+                    }
+                }
+            }
+            var registration = new GiteaManagedMcpRecoveryDiscovery().Discover();
+            _giteaRegistration = registration;
+
             var status = await GiteaTrayClient.GetStatusAsync(
                 _lifetimeCts.Token);
 
@@ -810,6 +857,31 @@ internal sealed partial class TrayApplicationContext : ApplicationContext
                     NotifyRecoveryResolved(
                         "Gitea",
                         "Gitea, Caddy, araç sunucusu ve güvenli tünel yeniden hazır.");
+                }
+
+                if (GiteaTrayClient.IsAdopted(registration))
+                {
+                    try
+                    {
+                        var clientUpdated = await ManagedMcpTunnelProvisioningService
+                            .EnsureLatestClientAndReconnectIfNeededAsync(registration!, _lifetimeCts.Token);
+                        if (clientUpdated)
+                            ManagedMcpTunnelProvisioningService.InvalidateRuntimeStatusCache(registration!.Id);
+                    }
+                    catch (OperationCanceledException) when (_lifetimeCts.IsCancellationRequested)
+                    {
+                        return;
+                    }
+                    catch (Exception ex)
+                    {
+                        TrayLog.Write(
+                            $"Managed tunnel-client latest check failed. MCP={registration!.Id}", ex);
+                        ControlCenterEventStore.Record(
+                            ControlCenterEventSeverity.Warning, "tunnel",
+                            $"{registration.DisplayName} bağlantı istemcisi güncellemesi ertelendi",
+                            "Çalışan sürüm korunuyor; yeni sürüm denetimi daha sonra yeniden yapılacak.",
+                            registration.Id, $"tunnel:{registration.Id}:client-update-deferred");
+                    }
                 }
 
                 return;
@@ -832,8 +904,7 @@ internal sealed partial class TrayApplicationContext : ApplicationContext
 
             try
             {
-                var registration = _giteaRegistration ??
-                    await ResolveManagedRegistrationAsync("gitea");
+                registration ??= await ResolveManagedRegistrationAsync("gitea");
 
                 if (registration is null)
                 {

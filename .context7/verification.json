@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "verifiedAtUtc": "2026-12-07T10:09:00Z",
-  "scope": "D134",
+  "verifiedAtUtc": "2026-12-07T10:31:00Z",
+  "scope": "D116",
   "libraries": [],
-  "noLookup": "D134: removal only; the existing detached ci-bekle test pattern is reused per card.",
+  "noLookup": "D116: per card, existing repository tunnel connect/stop/status, DpapiSecretStore, scheduled-task operations, and AtomicFile APIs only.",
   "vendorSources": []
 }

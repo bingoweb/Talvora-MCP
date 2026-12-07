@@ -206,6 +206,8 @@ internal static partial class Program
         AssertUnifiedVersionContract();
         AssertUpstreamRecoveryContract();
         AssertD115GiteaRepairEscalationRule();
+        AssertD116GiteaAdoptionPlan();
+        AssertD116GiteaDiscoveryPrefersTalvoraConfig();
         await AssertWorkVisibilityFilteringAsync();
         AssertN1ManifestCopy();
         await AssertN1WorklogCopyAsync();

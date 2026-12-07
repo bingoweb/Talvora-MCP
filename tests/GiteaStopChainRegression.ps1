@@ -47,12 +47,17 @@ Assert-Contract (
 Assert-Contract (
     -not $stopBody.Contains('GetStatusAsync(')
 ) 'Gitea stop must not reuse normal status early-return semantics.'
+Assert-Contract (
+    $stopBody.IndexOf('DisconnectExistingAsync(', [StringComparison]::Ordinal) -ge 0 -and
+    $stopBody.IndexOf('DisconnectExistingAsync(', [StringComparison]::Ordinal) -lt
+        $stopBody.IndexOf('RunPrivilegedScriptAsync(', [StringComparison]::Ordinal)
+) 'Adopted Gitea stop must disconnect the managed tunnel before stopping the local chain.'
 
 $probeStart = $source.IndexOf(
     'private static async Task<(bool Success, string Detail)> ProbeStoppedChainAsync(',
     [StringComparison]::Ordinal)
 $runScriptStart = $source.IndexOf(
-    'private static async Task RunPrivilegedScriptAsync(',
+    'internal static async Task<string> RunPrivilegedScriptAsync(',
     $probeStart,
     [StringComparison]::Ordinal)
 Assert-Contract (
@@ -140,5 +145,50 @@ Assert-Contract (
     $processStopIndex -gt $taskStopIndex -and
     $terminalIndex -gt $processStopIndex
 ) 'Gitea task stop ordering must capture owned roots/children before task stop, terminate tracked processes, and verify no owned process remains.'
+
+foreach ($operation in @('start', 'stop', 'restart', 'repair-mcp', 'repair-tunnel')) {
+    $legacyScript = [string]$method.Invoke($null, @($operation))
+    $tokens = $null
+    $parseErrors = $null
+    [void][Management.Automation.Language.Parser]::ParseInput($legacyScript, [ref]$tokens, [ref]$parseErrors)
+    Assert-Contract ($parseErrors.Count -eq 0 -and $legacyScript.Contains('Gitea MCP Tunnel')) "Legacy Gitea operation '$operation' must remain valid and retain its tunnel task."
+    if ($operation -ne 'repair-tunnel') {
+        $localScript = [string]$method.Invoke($null, @("$operation-local"))
+        $tokens = $null
+        $parseErrors = $null
+        [void][Management.Automation.Language.Parser]::ParseInput($localScript, [ref]$tokens, [ref]$parseErrors)
+        $expectedLocal = ($legacyScript -split "`n" | Where-Object { -not $_.Contains('Gitea MCP Tunnel') }) -join "`n"
+        Assert-Contract (
+            $parseErrors.Count -eq 0 -and
+            -not $localScript.Contains('Gitea MCP Tunnel') -and
+            $localScript -ceq $expectedLocal
+        ) "Adopted Gitea operation '$operation-local' must retain only the existing local chain."
+    }
+}
+
+$legacyMethod = $type.GetMethod('BuildLegacyTunnelScript', [Reflection.BindingFlags]'NonPublic,Static')
+Assert-Contract ($null -ne $legacyMethod) 'Gitea legacy tunnel operation builder was not found.'
+foreach ($operation in @('legacy-tunnel-stop', 'legacy-tunnel-remove', 'legacy-tunnel-restore')) {
+    $migrationScript = [string]$legacyMethod.Invoke($null, @($operation, 'C:\x\tunnel-client.exe'))
+    $tokens = $null
+    $parseErrors = $null
+    [void][Management.Automation.Language.Parser]::ParseInput($migrationScript, [ref]$tokens, [ref]$parseErrors)
+    Assert-Contract ($parseErrors.Count -eq 0) "Gitea migration operation '$operation' must parse."
+}
+$removeScript = [string]$legacyMethod.Invoke($null, @('legacy-tunnel-remove', 'C:\x\tunnel-client.exe'))
+Assert-Contract (
+    $removeScript.Contains('Unregister-ScheduledTask') -and
+    $removeScript.Contains('Gitea-Tunnel.vbs') -and
+    $removeScript.Contains('@(Get-ChildItem -LiteralPath $folder -Force).Count -eq 0') -and
+    $removeScript.IndexOf('@(Get-ChildItem -LiteralPath $folder -Force).Count -eq 0', [StringComparison]::Ordinal) -lt
+        $removeScript.IndexOf('Remove-Item -LiteralPath $folder', [StringComparison]::Ordinal)
+) 'Legacy Gitea removal must remove the owned task and launcher, then remove only an empty launcher folder.'
+
+$adoptionSource = Get-Content -LiteralPath (Join-Path $repoRoot 'src\Talvora.Tray\ManagedMcpTunnelProvisioningService.GiteaAdoption.cs') -Raw
+foreach ($field in @('SchemaVersion', 'Migration', 'CompletedAtUtc', 'LegacyRoot', 'TaskName',
+    'TaskWasPresent', 'TaskWasOwned', 'TaskPreservedBecauseUnowned', 'LocalTunnelStateRemoved')) {
+    Assert-Contract ($adoptionSource.Contains($field)) "Gitea adoption marker is missing '$field'."
+}
+Assert-Contract ($adoptionSource.Contains('gitea-tunnel-adopted-v1')) 'Gitea adoption marker must use its prescribed migration name.'
 
 Write-Output 'GITEA_STOP_CHAIN_TERMINAL_GREEN'
