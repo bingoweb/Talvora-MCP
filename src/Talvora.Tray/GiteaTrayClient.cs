@@ -723,7 +723,7 @@ internal static class GiteaTrayClient
             : string.Empty;
     }
 
-    private static string BuildLifecycleScript(string operation)
+    internal static string BuildLifecycleScript(string operation)
     {
         var localOnly = operation is "start-local" or "stop-local" or "restart-local" or "repair-mcp-local";
         if (localOnly)

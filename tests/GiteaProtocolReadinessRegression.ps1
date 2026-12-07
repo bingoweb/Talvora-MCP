@@ -10,7 +10,7 @@ $trayProject = Join-Path $repoRoot 'src\Talvora.Tray\Talvora.Tray.csproj'
 $giteaPath = Join-Path $repoRoot 'src\Talvora.Tray\GiteaTrayClient.cs'
 $probePath = Join-Path $repoRoot 'src\Talvora.Tray\ManagedMcpProtocolProbeService.cs'
 $discoveryPath = Join-Path $repoRoot 'src\Talvora.Tray\ManagedMcpRecoveryDiscovery.cs'
-$trayExe = Join-Path $repoRoot 'src\Talvora.Tray\bin\Release\net10.0-windows\win-x64\Talvora.Tray.exe'
+$trayExe = Join-Path $repoRoot 'src\Talvora.Tray\bin\Release\net11.0-windows\win-x64\Talvora.Tray.exe'
 
 function Assert-Contract {
     param(

@@ -448,7 +448,7 @@ The request carries an explicit solution/project, revisioned C# document, zero-b
 
 Roslyn produces only an in-memory changed `Solution`. Actual changed documents are reduced to exact UTF-16 `TextChange` ranges with expected text and SHA-256 revisions, then committed through `SourceEditEngine.ApplyGeneratedEditsAsync`. No Roslyn workspace write is used. Formatter/Simplifier are not run automatically, so encoding/BOM/newline and unrelated formatting remain under the existing Source Edit codec/transaction rules.
 
-Resolved dependency evidence: Roslyn C# Workspaces/MSBuild Workspaces `5.9.0`, `Microsoft.Build.Locator 1.11.2`, and compile-only/private `Microsoft.Build.Framework 17.14.28` with runtime assets excluded. The live semantic receipt recorded the actual selected MSBuild runtime as `C:\Program Files\dotnet\sdk\10.0.401`.
+Resolved dependency evidence (D127): Roslyn C# Workspaces/MSBuild Workspaces `5.12.0`, `Microsoft.Build.Locator 1.11.2`, and compile-only/private `Microsoft.Build.Framework 18.12.2` with runtime assets excluded; the MSBuild runtime is the SDK's own (`C:\Program Files\dotnet\sdk\11.0.100`).
 
 `SourceEditChangeInput`:
 

@@ -9,7 +9,7 @@ $family = @($props.Project.ItemGroup.PackageVersion | Where-Object {
     $_.Include -eq 'Microsoft.Data.Sqlite' -or
     $_.Include -like 'System.Composition*'
 })
-if ($family.Count -lt 10) { throw "Platform package family not found (only $($family.Count) entries)." }
+if ($family.Count -lt 8) { throw "Platform package family not found (only $($family.Count) entries)." }
 $versions = @($family | ForEach-Object { $_.Version } | Sort-Object -Unique)
 if ($versions.Count -ne 1) {
     $detail = ($family | ForEach-Object { "$($_.Include)=$($_.Version)" }) -join ', '

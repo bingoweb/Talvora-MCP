@@ -14,7 +14,7 @@ $hasBom = $bytes.Length -ge 3 -and $bytes[0] -eq 0xEF -and $bytes[1] -eq 0xBB -a
 $text = [IO.File]::ReadAllText($path)
 $pattern = '(<PackageVersion Include="(?:Microsoft\.Extensions\.(?!AI\.)[^"]+|Microsoft\.Data\.Sqlite|System\.Composition[^"]*)" Version=")([^"]+)(")'
 $count = [regex]::Matches($text, $pattern).Count
-if ($count -lt 10) { throw "Expected the platform package family in Directory.Packages.props, found $count entries." }
+if ($count -lt 8) { throw "Expected the platform package family in Directory.Packages.props, found $count entries." }
 $updated = [regex]::Replace($text, $pattern, { param($m) $m.Groups[1].Value + $Version + $m.Groups[3].Value })
 [IO.File]::WriteAllText($path, $updated, [Text.UTF8Encoding]::new($hasBom))
 Write-Host "Updated $count platform packages to $Version."

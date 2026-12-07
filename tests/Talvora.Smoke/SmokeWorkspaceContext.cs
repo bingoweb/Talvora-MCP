@@ -34,7 +34,7 @@ internal sealed record SmokeWorkspaceContext(
     internal string DotnetProjectRoot => Path.Combine(Root, "dotnet-smoke");
     internal string DotnetProjectFile => Path.Combine(DotnetProjectRoot, "Talvora.Dotnet.Smoke.csproj");
     internal string DotnetProgramFile => Path.Combine(DotnetProjectRoot, "Program.cs");
-    internal string DotnetOutputDll => Path.Combine(DotnetProjectRoot, "bin", "Release", "net10.0", "Talvora.Dotnet.Smoke.dll");
+    internal string DotnetOutputDll => Path.Combine(DotnetProjectRoot, "bin", "Release", "net11.0", "Talvora.Dotnet.Smoke.dll");
     internal string PythonVenvRoot => Path.Combine(Root, "python-venv");
     internal string DeveloperRangeFile => Path.Combine(Root, "developer-range.txt");
     internal string DeveloperJsonFile => Path.Combine(Root, "developer-config.json");

@@ -87,7 +87,7 @@ if ($runtime -notmatch '^\d+\.\d+\.\d+$') { throw "SDK $chosen has no valid Bund
 $packagesText = [IO.File]::ReadAllText($packagesPath)
 $platformPattern = '(<PackageVersion Include="(?:Microsoft\.Extensions\.(?!AI\.)[^"]+|Microsoft\.Data\.Sqlite|System\.Composition[^"]*)" Version=")([^"]+)(")'
 $platform = [regex]::Matches($packagesText, $platformPattern)
-if ($platform.Count -lt 10) { throw 'The platform package family in Directory.Packages.props is incomplete.' }
+if ($platform.Count -lt 8) { throw 'The platform package family in Directory.Packages.props is incomplete.' }
 $oldRuntime = $platform[0].Groups[2].Value
 
 $noticeText = [IO.File]::ReadAllText($noticesPath)

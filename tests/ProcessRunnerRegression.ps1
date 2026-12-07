@@ -11,7 +11,7 @@ if (-not [IO.File]::Exists($env:TALVORA_USER_RUNNER_PATH)) {
     throw "talvora-user-runner.exe is missing: $env:TALVORA_USER_RUNNER_PATH; run cargo build --release --locked"
 }
 $Project = Join-Path $PSScriptRoot 'Talvora.Smoke\Talvora.Smoke.csproj'
-$SmokeDll = Join-Path $PSScriptRoot 'Talvora.Smoke\bin\Release\net10.0-windows\Talvora.Smoke.dll'
+$SmokeDll = Join-Path $PSScriptRoot 'Talvora.Smoke\bin\Release\net11.0-windows\Talvora.Smoke.dll'
 
 # CI builds the solution before invoking source-contract regressions. Earlier
 # PowerShell checks load Talvora.Shared.dll via Add-Type and keep it locked

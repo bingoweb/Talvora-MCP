@@ -74,9 +74,9 @@ function Ensure-BuildDependencies {
     }
 
     if (-not (Get-Command dotnet.exe -ErrorAction SilentlyContinue)) {
-        & choco.exe install dotnet-10.0-sdk -y --no-progress
+        & choco.exe install dotnet-11.0-sdk -y --no-progress
         if ($LASTEXITCODE -ne 0) {
-            throw "Chocolatey failed to install .NET 10 SDK: $LASTEXITCODE"
+            throw "Chocolatey failed to install .NET 11 SDK: $LASTEXITCODE"
         }
     }
 

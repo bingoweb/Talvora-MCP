@@ -89,7 +89,7 @@ internal static partial class SmokeScenarios
                 await EnsureSuccess(byName["talvora_write_text"], new()
                 {
                     ["path"] = dotnetProjectFile,
-                    ["content"] = "<Project Sdk=\"Microsoft.NET.Sdk\"><PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net10.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable></PropertyGroup></Project>",
+                    ["content"] = "<Project Sdk=\"Microsoft.NET.Sdk\"><PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net11.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable></PropertyGroup></Project>",
                 });
                 
                 var dotnetRestoreResult = await EnsureSuccess(byName["talvora_dotnet_restore"], new()

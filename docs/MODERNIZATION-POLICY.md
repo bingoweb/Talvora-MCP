@@ -6,7 +6,7 @@ Talvora is maintained as a modern-by-default Windows/.NET MCP system.
 
 1. **Current documentation gate** — Every meaningful development change starts with Context7 verification of the current platform/framework/library contract. Refresh `.context7/verification.json` in the same change, record the Context7 library ID and verified behavior/migration rule, and use official vendor documentation for release/support/breaking-change confirmation.
 2. **Supported-version gate** — Use supported stable releases. Avoid wildcard dependency versions and deprecated compatibility paths. Central NuGet versions live in `Directory.Packages.props`.
-3. **Reproducibility gate** — `global.json` pins the exact stable .NET SDK (`10.0.404`, `rollForward: disable`, `allowPrerelease: false`), package lock files are committed, and CI restores with `--locked-mode`. SDK servicing changes implicit platform packages such as ILLink/Crossgen; even an SDK patch must move together with the lock graph. Do not use `RuntimeFrameworkVersion` environment/script overrides or manual implicit-package pins to hide drift.
+3. **Reproducibility gate** — `global.json` pins the exact stable .NET SDK (`11.0.100`, `rollForward: disable`, `allowPrerelease: false`), package lock files are committed, and CI restores with `--locked-mode`. SDK servicing changes implicit platform packages such as ILLink/Crossgen; even an SDK patch must move together with the lock graph. Do not use `RuntimeFrameworkVersion` environment/script overrides or manual implicit-package pins to hide drift.
 4. **Quality gate** — Release builds have zero warnings/errors. NuGet audit covers direct and transitive dependencies at high severity and above.
 5. **Runtime gate** — Runtime/shared/dependency/installer changes must pass the canonical Windows installer and installed MCP surface verification. Hosted CI intentionally does not emulate durable interactive-user behavior.
 6. **Tracking gate** — Each modernization phase is a Gitea issue under the active modernization milestone. Context7 evidence, tests, commit and deployment evidence are written there before closure.
@@ -18,7 +18,7 @@ Talvora is maintained as a modern-by-default Windows/.NET MCP system.
 
 **Goal:** make the build graph deterministic before changing behavior.
 
-**Implementation:** define the .NET 10 SDK in `global.json`; use `Talvora.slnx` as the canonical non-installer solution graph; enable Central Package Management; commit per-project NuGet lock files; make CI restore in locked mode; keep warnings-as-errors, latest analysis and deterministic builds.
+**Implementation:** define the .NET 11 SDK in `global.json`; use `Talvora.slnx` as the canonical non-installer solution graph; enable Central Package Management; commit per-project NuGet lock files; make CI restore in locked mode; keep warnings-as-errors, latest analysis and deterministic builds.
 
 **Exit criteria:** clean locked restore, release build with zero warnings/errors, every project has a lock file, CI uses the same graph.
 
@@ -29,7 +29,7 @@ Use `scripts/Update-DotnetSdkPatch.ps1` to apply only an installed patch within 
 
 **Goal:** move every direct dependency to the newest stable version that is actually compatible with Talvora's .NET/Windows/MSBuild architecture.
 
-**Implementation:** inventory direct/transitive packages; run outdated/vulnerable/deprecated scans; verify MCP/.NET/Roslyn guidance through Context7; update the MCP SDK, Microsoft.Extensions, SQLite, Roslyn, WPF-UI, YamlDotNet, Tomlyn and related packages. Compatibility pins require written evidence. `Microsoft.Build.Framework` is intentionally kept on the verified 17.14 line because the 18.10 line introduces a net11-only runtime asset path that fails this net10 + MSBuildLocator architecture.
+**Implementation:** inventory direct/transitive packages; run outdated/vulnerable/deprecated scans; verify MCP/.NET/Roslyn guidance through Context7; update the MCP SDK, Microsoft.Extensions, SQLite, Roslyn, WPF-UI, YamlDotNet, Tomlyn and related packages. Compatibility pins require written evidence. `Microsoft.Build.Framework` and `Microsoft.NET.StringTools` follow the SDK's own MSBuild line (18.12.2 with SDK 11.0.100, D127) as compile-only references.
 
 **Exit criteria:** no outdated direct package except documented compatibility pins; no deprecated/vulnerable package findings; release build and source-edit regressions pass.
 
@@ -61,7 +61,7 @@ Use `scripts/Update-DotnetSdkPatch.ps1` to apply only an installed patch within 
 
 **Goal:** remove stale implementation patterns without changing Talvora's public capability.
 
-**Implementation:** audit .NET 10 APIs, async/cancellation/disposal/process/HTTP usage, nullable/analyzer output, logging and obsolete APIs. Use Context7 before changing external API patterns; remove legacy fallbacks only after a supported replacement is verified.
+**Implementation:** audit .NET 11 APIs, async/cancellation/disposal/process/HTTP usage, nullable/analyzer output, logging and obsolete APIs. Use Context7 before changing external API patterns; remove legacy fallbacks only after a supported replacement is verified.
 
 **Exit criteria:** zero analyzer/compiler warnings, no verified obsolete API usage, MCP surface unchanged unless a migration explicitly requires a contract update.
 
@@ -116,7 +116,7 @@ Impact:
 
 For development-scope changes, Context7 evidence is mandatory; there is no blanket documentation-only bypass for source/framework/toolchain work.
 
-> **.NET platform packages.** `Microsoft.Extensions.*` (except `Microsoft.Extensions.AI.Abstractions`), `Microsoft.Data.Sqlite` and `System.Composition*` are bumped together with `scripts/Update-DotnetPlatformPackages.ps1 -Version <runtime patch>` — normally in the same change as a .NET SDK bump. `tests/PlatformPackageLockstepRegression.ps1` fails the gate if they diverge. Dependabot ignores them on purpose.
+> **.NET platform packages.** `Microsoft.Extensions.*` (except `Microsoft.Extensions.AI.Abstractions`), `Microsoft.Data.Sqlite` and `System.Composition*` are bumped together with `scripts/Update-DotnetPlatformPackages.ps1 -Version <runtime patch>` — normally in the same change as a .NET SDK bump. `tests/PlatformPackageLockstepRegression.ps1` fails the gate if they diverge. Dependabot ignores them on purpose. Since .NET 11 (D127, P-57) the nine abstraction packages the shared framework carries (`Microsoft.Extensions.Caching.Abstractions`, `Configuration.Abstractions`, `DependencyInjection.Abstractions`, `Diagnostics.Abstractions`, `FileProviders.Abstractions`, `Hosting.Abstractions`, `Logging.Abstractions`, `Options`, `Primitives`) have no `PackageVersion` and no `PackageReference`: NuGet prunes them and a direct reference fails restore with NU1510.
 
 > **Dependabot PRs.** Never merge a Dependabot PR on GitHub (it would fork GitHub from Gitea and leaves transitive `packages.lock.json` files stale → NU1004). Apply it as the signed-in user in this order: refresh `.context7/verification.json` (NuGet + the updated package), then `pwsh scripts/Apply-DependabotPr.ps1 -Pr <n>` — it takes `Directory.Packages.props`/`global.json` from the PR, regenerates every lock file, runs the lockstep test, locked restores and Release build, updates the versions in `THIRD-PARTY-NOTICES.md` through `scripts/Update-ThirdPartyNotices.ps1` (list, table and heading entries; a new package joins the Microsoft list by itself only when it is Microsoft's own MIT package under the reserved `Microsoft.*`/`System.*` prefixes, any other new package stops the run for a license review), runs the Full gate and prints `READY DEP<n>`. It never commits. The agent applies open Dependabot PRs itself when its queue is empty and moves the SDK pin when Microsoft's servicing replaces the installed patch (AGENTS.md → MODERNIZATION FLOW, user decisions 2026-11-17). Then commit once with `talvora_git_run` (`Card: DEP<n>`), push both remotes, close the PR with `talvora_gh_run pr close <n> --comment "Applied on main as <sha>"`, and check CI (10b).
 The script also accepts only fully SHA-pinned `uses:` lines in `.github/workflows/*.yml` within the same action major version; workflow-only PRs skip restores, lock files and notices but still run the Full gate.

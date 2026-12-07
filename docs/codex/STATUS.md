@@ -17,7 +17,7 @@
 | Audit baseline | Newest Claude audit tag `audit/2026-12-06-73` = the review commit of audit 73. Claude creates and moves `audit/*` tags; the agent never does. |
 | Executors | Codex **or** ChatGPT with the Talvora connector — identical rules (AGENTS.md → WHO MUST FOLLOW THESE RULES). Log entries name the executor. |
 | Runtime | Windows service `Talvora` (LocalSystem), `127.0.0.1:7676`, installed under `C:\Program Files\Talvora\Versions\<commit>-<stamp>`; tray `Talvora.Tray.exe` in the user session. |
-| Toolchain | .NET SDK 10.0.404 exact pin (SDK3, 2026-11-13; runtime 10.0.15) with matching locked NuGet graphs (K0 done). PowerShell 7 required by the interactive runner. |
+| Toolchain | .NET SDK 11.0.100 exact pin (D127, 2026-12-07; runtime 11.0.0), C# 15, with matching locked NuGet graphs and MSBuild compile-only packages 18.12.2. PowerShell 7 required by the interactive runner. |
 | Install path | `scripts/Deploy-Windows-Installer.ps1` (SYSTEM task; when called from inside Talvora it does not wait — poll `/healthz.sourceCommit`). Never run `Reset-And-Install.ps1` unless a card says so. |
 | Secrets | `C:\ProgramData\Talvora\Secrets\*` belong to the user's other projects. Never read, move, print or delete them. Listing names/ACLs is allowed. `C:\ProgramData\Talvora\Context7\api-key` is the user's Context7 key (CTX3): `talvora_context7_docs` sends it; never read, print, copy or commit it. |
 | User preferences | Personal single-user workstation: no local MCP token (Q1). Cosmetics matter a lot: every visible change needs before/after PNGs. The worklog's vertical **code terminal** is the user's favourite feature — never break or shrink it. The user follows Talvora on the **desktop worklog card** and almost never opens the Control Center (2026-11-16): the card comes first in every check and design change. |
@@ -43,7 +43,7 @@ Legend: `[ ]` todo · `[x]` done · `[~]` done but waiting for user evidence · 
 - [~] D141 — the worklog tells the real reason in four more places (audit 71; user decision 2026-11-27); installed 6e694cd, both installed smokes green, CI 47685918069 green (5 min 7 s); visual pending (Claude): a failed run_process card with its error line after installation.
 - [x] D142 — tests pin what D111, D115, D125 and D133 added (audit 71); installed 3ad4bcd, both installed smokes green, CI 47716400262 green (5 min 12 s).
 - [~] D145 — a failed web request says what really happened (audit 72); installed 7a6d0e8, both installed smokes green, CI 47782711403 green (5 min 11 s); visual pending (Claude): a failed download card after installation.
-- [ ] D127 — .NET 11: SDK 11.0.100, `net11.0-windows`, C# 15 (reopened by Claude 2026-12-07 after D138: card refreshed, new decision 5b moves the Gitea lifecycle-script check out of PowerShell)
+- [~] D127 — .NET 11: SDK 11.0.100, `net11.0-windows`, C# 15; live pending: CI, installer and both installed smokes.
 - [x] D135 — the Rust user-session runner `talvora-user-runner` (P-60 decided: stage label in the card); CI 47786762262 green (5 min 53 s).
 - [~] D136 — the service runs user-session commands through `talvora-user-runner`; installed e075b37, both installed smokes green, whoami msi\tayla exit 0 (60 ms), CI 47790832662 green (5 min 25 s); live pending (Claude, next audit): ToolCallTrace elapsed against the week before and LocalSystem Claude smoke.
 - [x] D137 — background user jobs run through `talvora-user-runner relay`; installed 6a61f64, both installed smokes green, live job b418c66d79a041f981b05fcf06b657b9 output msi\tayla exit 0, CI 47793567038 green (5 min 48 s).
@@ -54,7 +54,7 @@ Legend: `[ ]` todo · `[x]` done · `[~]` done but waiting for user evidence · 
 - [ ] D117 — Penpot leaves the server, the shared contracts and the tool surface (user decision 2026-11-22; P-61 decided 2026-12-07)
 - [ ] D118 — Penpot leaves the tray, the Control Center and the managed-MCP registry (needs D117 `[x]`)
 - [ ] D119 — the installer removes what Talvora put on the machine for Penpot (needs D117 and D118 `[x]`)
-- [~] D120 — Remotion 4.0.545 and its current licence page; live pending: CI follow-up, install, both installed smokes and installed guide.
+- [x] D120 — Remotion 4.0.545 and its current licence page; installed 7e2aa5f, both installed smokes green, installed guide version and licence verified, CI 47861565030 green (6 min 43 s).
 - [ ] D121 — Stitch leaves the server, the shared contracts and the tool surface (user decision 2026-11-22)
 - [ ] D122 — the installer removes the Stitch tools folder
 - [ ] D123 — Hostinger's server gets its token as `HOSTINGER_API_TOKEN`
@@ -83,6 +83,18 @@ Legend: `[ ]` todo · `[x]` done · `[~]` done but waiting for user evidence · 
 - `src/Talvora.Shared/TalvoraHttp.cs:8` — user decision 2026-12-06 supersedes D147: default web requests and downloads must identify as the latest stable Chrome, not Talvora, with automatic User-Agent switching and retry on failed downloads. New priority follow-up card requested; dynamic official Chrome version source, offline fallback, bounded compatibility retries, protocol-specific identities and regression coverage need a design. Preserve authentication, rate limits, cancellation and download integrity. Official sources and details in Gitea issue #9 comment 305.
 
 ## Log
+
+- 2026-12-07 — D127 (ChatGPT): SDK 11.0.100 already installed (P-57); retained 10.0.404. Target net11.0-windows, eight platform packages 11.0.0, nine shared-framework package versions and four direct references removed, no NU1510 suppression; both MSBuild compile-only packages 18.12.2 (SDK MSBuild 18.12.2.53018, both NuGet indexes verified). All seven lock graphs restored and checked, licence inventory and Dependabot bounds updated, existing Gitea lifecycle assertions moved from PowerShell reflection to the Notification regression with external PowerShell parser and bounded temporary-directory cleanup. RED first: three CS0117 errors on inaccessible BuildLifecycleScript. GREEN: Release build 0 warnings, 0 errors; D127_GITEA_LIFECYCLE_SCRIPTS_GREEN, GITEA_STOP_CHAIN_TERMINAL_GREEN, PLATFORM_PACKAGE_LOCKSTEP_GREEN 11.0.0 (8 packages), DOTNET_SDK_PATCH_GREEN cases=9, THIRD_PARTY_NOTICES_SOURCE_GREEN packages=37, MODERNIZATION_POLICY_GREEN, no removed-package grep hits. Modern-tara 0 findings, exit 0; signed-in Full gate 76 checks, 0 errors, Hepsi geçti. No new analyzer fixes necessary. Context7 noLookup exactly as card. Baseline D120 CI 47861565030 green (6 min 43 s). CI, installer and both installed smokes pending this commit.
+  - Self-review — cosmetics: no layout changes.
+  - Self-review — usability: existing Gitea operation coverage and runtime behaviours preserved.
+  - Self-review — Turkish: no user-facing Turkish copy changed.
+  - Self-review — correctness and security: locked restore, zero-warning build, all target regressions and full gate green; no weakened tests, package-pruning suppression or preview features.
+
+- 2026-12-07 — D120 acceptance (ChatGPT): delivery repair 7e2aa5f accepted by origin and github; signed-in Changed gate 11 checks, 0 errors, Hepsi geçti.; modern-tara 0 findings. CI 47861565030 green (6 min 43 s). Installer SourceCommit and healthz match 7e2aa5f, both installed smokes green; installed guide 4.0.545, licence: Remotion is free for individuals, non-profits and companies of up to 3 people; larger companies need a Remotion company license (https://www.remotion.dev/pricing). Gitea issue #9 comment 321. No history rewrite or delivery-gate bypass.
+  - Self-review — cosmetics: no layout changes.
+  - Self-review — usability: installed guide provides the prescribed current version and licence.
+  - Self-review — Turkish: no user-facing Turkish copy changed.
+  - Self-review — correctness and security: both installed smokes and exact CI commit green.
 
 - 2026-12-07 — D120 delivery repair (ChatGPT, user requested): local CI follow-up 5fc74ab omitted the machine-readable noLookup record. The installed delivery gate refused both pushes with `Context7 evidence must be committed with source changes`. Its range check validates the aggregate committed diff and the HEAD evidence file. Record the actual test-only noLookup in a separate CI follow-up delivery repair without rewriting history or weakening the gate. CI and installed acceptance remain pending.
   - Self-review — cosmetics: no layout changes.

@@ -14,7 +14,7 @@ The bundled runtime inventory is derived from:
 
 - `src/Talvora/packages.lock.json`
 - `src/Talvora.Tray/packages.lock.json`
-- the self-contained .NET 10 Windows runtime packs used by the installer
+- the self-contained .NET 11 Windows runtime packs used by the installer
 
 Optional integrations are listed separately because Talvora may manage or invoke them without incorporating them into the Talvora core binary.
 
@@ -40,7 +40,7 @@ When a bundled dependency, model, or managed integration changes, this notice mu
 
 The current locked package set includes:
 
-- `Microsoft.Build.Framework 18.9.6`
+- `Microsoft.Build.Framework 18.12.2`
 - `Microsoft.Build.Locator 1.11.2`
 - `Microsoft.CodeAnalysis.Analyzers 5.9.0`
 - `Microsoft.CodeAnalysis.Common 5.12.0`
@@ -48,36 +48,27 @@ The current locked package set includes:
 - `Microsoft.CodeAnalysis.CSharp.Workspaces 5.12.0`
 - `Microsoft.CodeAnalysis.Workspaces.Common 5.12.0`
 - `Microsoft.CodeAnalysis.Workspaces.MSBuild 5.12.0`
-- `Microsoft.Data.Sqlite 10.0.15`
-- `Microsoft.Data.Sqlite.Core 10.0.15`
+- `Microsoft.Data.Sqlite 11.0.0`
+- `Microsoft.Data.Sqlite.Core 11.0.0`
 - `Microsoft.Extensions.AI.Abstractions 10.11.0`
-- `Microsoft.Extensions.Caching.Abstractions 10.0.15`
-- `Microsoft.Extensions.Configuration.Abstractions 10.0.15`
-- `Microsoft.Extensions.DependencyInjection.Abstractions 10.0.15`
-- `Microsoft.Extensions.Diagnostics.Abstractions 10.0.15`
-- `Microsoft.Extensions.FileProviders.Abstractions 10.0.15`
-- `Microsoft.Extensions.Hosting.Abstractions 10.0.15`
-- `Microsoft.Extensions.Hosting.WindowsServices 10.0.15`
-- `Microsoft.Extensions.Logging.Abstractions 10.0.15`
-- `Microsoft.Extensions.Options 10.0.15`
-- `Microsoft.Extensions.Primitives 10.0.15`
-- `Microsoft.NET.ILLink.Tasks 10.0.15`
-- `Microsoft.NET.StringTools 18.9.6`
+- `Microsoft.Extensions.Hosting.WindowsServices 11.0.0`
+- `Microsoft.NET.ILLink.Tasks 11.0.0`
+- `Microsoft.NET.StringTools 18.12.2`
 - `Microsoft.VisualStudio.SolutionPersistence 1.0.52`
-- `System.Composition 10.0.15`
-- `System.Composition.AttributedModel 10.0.15`
-- `System.Composition.Convention 10.0.15`
-- `System.Composition.Hosting 10.0.15`
-- `System.Composition.Runtime 10.0.15`
-- `System.Composition.TypedParts 10.0.15`
+- `System.Composition 11.0.0`
+- `System.Composition.AttributedModel 11.0.0`
+- `System.Composition.Convention 11.0.0`
+- `System.Composition.Hosting 11.0.0`
+- `System.Composition.Runtime 11.0.0`
+- `System.Composition.TypedParts 11.0.0`
 - `System.Numerics.Tensors 9.0.0`
-- `System.ServiceProcess.ServiceController 10.0.15`
+- `System.ServiceProcess.ServiceController 11.0.0`
 
 The self-contained installer also carries the matching Windows runtime packs:
 
-- `Microsoft.NETCore.App.Runtime.win-x64 10.0.15`
-- `Microsoft.WindowsDesktop.App.Runtime.win-x64 10.0.15`
-- `Microsoft.AspNetCore.App.Runtime.win-x64 10.0.15`
+- `Microsoft.NETCore.App.Runtime.win-x64 11.0.0`
+- `Microsoft.WindowsDesktop.App.Runtime.win-x64 11.0.0`
+- `Microsoft.AspNetCore.App.Runtime.win-x64 11.0.0`
 
 **Important:** The .NET runtime contains third-party components. Upstream third-party notices remain applicable in addition to the MIT license of the primary projects.
 

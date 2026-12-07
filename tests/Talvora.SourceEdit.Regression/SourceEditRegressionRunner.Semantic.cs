@@ -954,7 +954,7 @@ internal static partial class SourceEditRegressionRunner
         string? propertyGroup = null,
         string? itemGroup = null) =>
         "<Project Sdk=\"Microsoft.NET.Sdk\">" +
-        "<PropertyGroup><TargetFramework>net10.0</TargetFramework>" +
+        "<PropertyGroup><TargetFramework>net11.0</TargetFramework>" +
         (propertyGroup ?? string.Empty) +
         "</PropertyGroup>" +
         (itemGroup is null

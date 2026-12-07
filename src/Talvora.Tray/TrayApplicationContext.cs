@@ -1621,7 +1621,7 @@ internal sealed partial class TrayApplicationContext : ApplicationContext
     internal static string BuildUi7Tooltip(string statusSentence)
     {
         var text = "Talvora Kontrol Merkezi — " + statusSentence;
-        // .NET 10 NotifyIcon accepts 127 characters (63 was the .NET Framework limit, which cut the §9 sentence
+        // .NET 11 NotifyIcon accepts 127 characters (63 was the .NET Framework limit, which cut the §9 sentence
         // mid-word); anything longer ends at a word with an ellipsis (audit 2026-10-25 (21)).
         const int maximum = 127;
         if (text.Length <= maximum) return text;

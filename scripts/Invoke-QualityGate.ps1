@@ -337,7 +337,7 @@ try {
                 $previousPreview = $env:TALVORA_CONTROL_CENTER_PREVIEW_PNG
                 try {
                     $env:TALVORA_CONTROL_CENTER_PREVIEW_PNG = Join-Path $script:GateCaptureRoot 'control-center.png'
-                    $tray = Join-Path $repoRoot 'src/Talvora.Tray/bin/Release/net10.0-windows/win-x64/Talvora.Tray.exe'
+                    $tray = Join-Path $repoRoot 'src/Talvora.Tray/bin/Release/net11.0-windows/win-x64/Talvora.Tray.exe'
                     $smoke = Start-Process -FilePath $tray -ArgumentList @('--control-center-smoke') -PassThru -WindowStyle Hidden
                     if (-not $smoke.WaitForExit(300000)) {
                         Stop-Process -Id $smoke.Id -Force

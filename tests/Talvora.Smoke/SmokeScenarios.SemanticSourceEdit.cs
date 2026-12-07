@@ -296,7 +296,7 @@ internal static partial class SmokeScenarios
     private static string Project(
         string? itemGroup = null) =>
         "<Project Sdk=\"Microsoft.NET.Sdk\">" +
-        "<PropertyGroup><TargetFramework>net10.0</TargetFramework></PropertyGroup>" +
+        "<PropertyGroup><TargetFramework>net11.0</TargetFramework></PropertyGroup>" +
         (itemGroup is null
             ? string.Empty
             : "<ItemGroup>" +
