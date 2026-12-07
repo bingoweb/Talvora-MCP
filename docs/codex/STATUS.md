@@ -43,7 +43,7 @@ Legend: `[ ]` todo · `[x]` done · `[~]` done but waiting for user evidence · 
 - [~] D141 — the worklog tells the real reason in four more places (audit 71; user decision 2026-11-27); installed 6e694cd, both installed smokes green, CI 47685918069 green (5 min 7 s); visual pending (Claude): a failed run_process card with its error line after installation.
 - [x] D142 — tests pin what D111, D115, D125 and D133 added (audit 71); installed 3ad4bcd, both installed smokes green, CI 47716400262 green (5 min 12 s).
 - [~] D145 — a failed web request says what really happened (audit 72); installed 7a6d0e8, both installed smokes green, CI 47782711403 green (5 min 11 s); visual pending (Claude): a failed download card after installation.
-- [?] D127 — .NET 11: SDK 11.0.100, `net11.0-windows`, C# 15; waiting for Claude: P-62 (installed single-file tray crashes; non-single-file self-contained probe green).
+- [ ] D127 — .NET 11: SDK 11.0.100, `net11.0-windows`, C# 15; P-62 decided 2026-12-07: the tray publishes self-contained without single-file (CI follow-up of run 47869983459).
 - [x] D135 — the Rust user-session runner `talvora-user-runner` (P-60 decided: stage label in the card); CI 47786762262 green (5 min 53 s).
 - [~] D136 — the service runs user-session commands through `talvora-user-runner`; installed e075b37, both installed smokes green, whoami msi\tayla exit 0 (60 ms), CI 47790832662 green (5 min 25 s); live pending (Claude, next audit): ToolCallTrace elapsed against the week before and LocalSystem Claude smoke.
 - [x] D137 — background user jobs run through `talvora-user-runner relay`; installed 6a61f64, both installed smokes green, live job b418c66d79a041f981b05fcf06b657b9 output msi\tayla exit 0, CI 47793567038 green (5 min 48 s).
@@ -74,7 +74,6 @@ Legend: `[ ]` todo · `[x]` done · `[~]` done but waiting for user evidence · 
 
 ## Open questions
 
-- P-62 — D127: decide .NET 11 tray packaging or controlled forward revert; installed tray fails, MCP service and both installed MCP smokes green.
 
 ## Findings for Claude
 
