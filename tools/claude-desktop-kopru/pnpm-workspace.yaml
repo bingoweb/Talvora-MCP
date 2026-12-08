@@ -1,0 +1,2 @@
+# The MCPB bundle ships a plain node_modules tree; symlinked stores do not survive the copy.
+nodeLinker: hoisted

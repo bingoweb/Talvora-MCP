@@ -61,3 +61,13 @@ updates:
     ignore:
       # modern-tara moves with its own releases: Claude moves the SHA pin and its comment on purpose.
       - dependency-name: "bingoweb/modern-tara"
+  - package-ecosystem: "npm"
+    # The Claude Desktop "Talvora Chat" bridge (pnpm lockfile). A merged update ships only after
+    # scripts/Build-ClaudeDesktopBridge.ps1 -Install, which smoke-tests it against the running service.
+    directory: "/tools/claude-desktop-kopru"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "06:45"
+      timezone: "Europe/Istanbul"
+    open-pull-requests-limit: 3

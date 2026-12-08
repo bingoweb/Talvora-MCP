@@ -1,0 +1,28 @@
+{
+  "manifest_version": "0.3",
+  "name": "talvora-chat-local",
+  "version": "1.1.0",
+  "display_name": "Talvora Chat",
+  "description": "Local bridge to existing Talvora MCP Windows service for normal Claude Desktop chat; no public endpoints.",
+  "author": {
+    "name": "Taylan Soylu"
+  },
+  "compatibility": {
+    "platforms": [
+      "win32"
+    ],
+    "runtimes": {
+      "node": ">=20.18.1"
+    }
+  },
+  "server": {
+    "type": "node",
+    "entry_point": "server/index.cjs",
+    "mcp_config": {
+      "command": "node",
+      "args": [
+        "${__dirname}/server/index.cjs"
+      ]
+    }
+  }
+}
