@@ -715,6 +715,13 @@ $result = [pscustomobject]@{
     InstallerNamesRestartedService = (
         $installerService.Contains('was started again by another process during the upgrade')
     )
+    ServiceStopGraceTwentySeconds = (
+        $installerService -match 'ServiceStopGrace\s*=\s*TimeSpan\.FromSeconds\(20\)' -and
+        ([regex]::Matches($installerService, 'Add\(ServiceStopGrace\)').Count -eq 2) -and
+        $installerService -notmatch 'AddSeconds\((8|4)\)' -and
+        ([regex]::Matches($installerService, 'Service stopped in').Count -eq 2) -and
+        $serviceProgram.Contains('TalvoraShutdownPolicy.HostShutdownTimeout')
+    )
     InstallerUpgradeNeverDeletesCanonicalService = (
         $upgradeStopSection -match 'Kill\(entireProcessTree:\s*false\)' -and
         $upgradeStopSection -notmatch '"delete"' -and

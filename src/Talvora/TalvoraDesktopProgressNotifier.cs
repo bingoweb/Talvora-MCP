@@ -22,9 +22,9 @@ internal sealed partial class TalvoraDesktopProgressNotifier :
     internal static readonly TimeSpan PipeWriteTimeout =
         TimeSpan.FromSeconds(8);
     internal static readonly TimeSpan ShutdownDrainTimeout =
-        TimeSpan.FromSeconds(8);
+        TimeSpan.FromSeconds(1);
     internal static readonly TimeSpan ForcedShutdownTimeout =
-        TimeSpan.FromSeconds(2);
+        TimeSpan.FromMilliseconds(500);
 
     private const int ProgressQueueCapacity = 1;
     private const int TerminalQueueCapacity = 1_024;

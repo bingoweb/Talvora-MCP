@@ -94,6 +94,8 @@ private static async Task RemoveLegacyInstallationAsync(
             InstallerLog.Write("Legacy user registry cleanup skipped", ex);
         }
     }
+    private static readonly TimeSpan ServiceStopGrace = TimeSpan.FromSeconds(20);
+
     private static async Task StopServiceForUpgradeAsync(
         string serviceName,
         CancellationToken cancellationToken)
@@ -132,7 +134,8 @@ private static async Task RemoveLegacyInstallationAsync(
                 "stop",
                 serviceName);
 
-            var stopDeadline = DateTime.UtcNow.AddSeconds(8);
+            var stopWatch = Stopwatch.StartNew();
+            var stopDeadline = DateTime.UtcNow.Add(ServiceStopGrace);
             while (DateTime.UtcNow < stopDeadline)
             {
                 cancellationToken.ThrowIfCancellationRequested();
@@ -148,6 +151,7 @@ private static async Task RemoveLegacyInstallationAsync(
                         "STOPPED",
                         StringComparison.OrdinalIgnoreCase))
                 {
+                    InstallerLog.Write($"Service stopped in {stopWatch.ElapsedMilliseconds} ms.");
                     stopSucceeded = true;
                     return;
                 }
@@ -281,7 +285,8 @@ private static async Task RemoveLegacyInstallationAsync(
             "stop",
             serviceName);
 
-        var stopDeadline = DateTime.UtcNow.AddSeconds(4);
+        var stopWatch = Stopwatch.StartNew();
+        var stopDeadline = DateTime.UtcNow.Add(ServiceStopGrace);
         while (DateTime.UtcNow < stopDeadline)
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -298,6 +303,7 @@ private static async Task RemoveLegacyInstallationAsync(
 
             if (status.StandardOutput.Contains("STOPPED", StringComparison.OrdinalIgnoreCase))
             {
+                InstallerLog.Write($"Service stopped in {stopWatch.ElapsedMilliseconds} ms.");
                 _ = await RunScAsync(
                     allowNonZero: true,
                     cancellationToken,

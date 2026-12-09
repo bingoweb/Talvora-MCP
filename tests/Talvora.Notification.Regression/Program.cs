@@ -287,6 +287,7 @@ internal static partial class Program
         await AssertQueuePressureAndDrainAsync();
         await AssertCatastrophicTerminalOverloadIsObservableAsync();
         await AssertBoundedShutdownAsync();
+        await AssertD153ShutdownPolicyAsync();
         await AssertUncooperativeDeliveryCannotBlockShutdownAsync();
         await AssertWriteCancellationAsync();
         await AssertForeignPipeServerIsRejectedAsync();

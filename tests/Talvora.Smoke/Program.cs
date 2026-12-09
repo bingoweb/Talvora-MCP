@@ -4,6 +4,12 @@ using static SmokeSupport;
 
 try
 {
+if (args.Length == 3 && args[0] == "--shutdown-inflight-live")
+{
+    await SmokeScenarios.RunShutdownInflightLiveAsync(args[1], args[2]);
+    return;
+}
+
 if (args.Length >= 1 && args[0] == "--knowledge-s6-live")
 {
     await SmokeScenarios.RunKnowledgeS6LiveAsync(

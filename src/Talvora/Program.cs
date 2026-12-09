@@ -30,6 +30,7 @@ var builder = WebApplication.CreateBuilder(new WebApplicationOptions
 });
 
 builder.Host.UseWindowsService(options => options.ServiceName = "Talvora");
+builder.Services.Configure<HostOptions>(o => o.ShutdownTimeout = TalvoraShutdownPolicy.HostShutdownTimeout);
 builder.Configuration["AllowedHosts"] = "localhost;127.0.0.1;[::1]";
 builder.WebHost.ConfigureKestrel(options => options.ListenLocalhost(7676));
 builder.Services.AddHttpContextAccessor();
@@ -111,10 +112,18 @@ builder.Services
 
                 CallToolResult result;
                 var ok = false;
+                var stoppingAnswer = false;
+                var stopping = request.Services?.GetService<IHostApplicationLifetime>()?.ApplicationStopping ?? CancellationToken.None;
+                using var toolCancellation = TalvoraShutdownPolicy.CreateToolCancellation(request.Params?.Name, cancellationToken, stopping);
                 try
                 {
-                    result = await operation(cancellationToken);
+                    result = await operation(toolCancellation.Token);
                     ok = result.IsError != true;
+                }
+                catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested && stopping.IsCancellationRequested)
+                {
+                    result = new CallToolResult { IsError = true, Content = [new TextContentBlock { Text = TalvoraShutdownPolicy.StoppingMessage }] };
+                    stoppingAnswer = true;
                 }
                 catch (Exception exception) when (
                     exception is not ModelContextProtocol.McpProtocolException &&
@@ -129,7 +138,7 @@ builder.Services
                     request.Services?.GetService<TalvoraLineTrafficMeter>()?.Record(surfacePath, clientName, ok);
                 }
 
-                completed = ToolFailureGuidance.Apply(
+                completed = stoppingAnswer ? result : ToolFailureGuidance.Apply(
                     request.Params?.Name, ToolResultTextPolicy.Apply(result, request.Params?.Name));
                 return completed;
             }
