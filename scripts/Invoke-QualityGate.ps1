@@ -218,6 +218,9 @@ try {
             $(if ($plan.Suites.Count) { $plan.Suites -join ', ' } else { '-' }), $plan.Regressions.Count)
     }
     if ($canContinue -and ($null -eq $plan -or $plan.Build)) {
+        $canContinue = Invoke-QualityCheck 'PinnedSdk' { if ($env:GITHUB_ACTIONS -ceq 'true') { Write-Output 'SDK from actions/setup-dotnet' } else { Invoke-ExternalChecked pwsh @('-NoProfile','-File','scripts/Install-PinnedDotnetSdk.ps1') } }
+    }
+    if ($canContinue -and ($null -eq $plan -or $plan.Build)) {
         $canContinue = Invoke-QualityCheck 'Restore' {
             Invoke-ExternalChecked dotnet @('restore','Talvora.slnx','--locked-mode','--nologo','--verbosity','quiet')
             Invoke-ExternalChecked dotnet @('restore','src/Talvora.Installer/Talvora.Installer.csproj','--locked-mode','--nologo','--verbosity','quiet')

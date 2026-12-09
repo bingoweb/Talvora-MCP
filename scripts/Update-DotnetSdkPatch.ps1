@@ -7,8 +7,8 @@ param(
     [switch] $SkipRestore,
     [string] $DotnetRoot
 )
-# Moves an installed .NET SDK servicing patch and its bundled runtime as one locked graph.
-# Feature-band and major changes are decisions for Claude; this script installs nothing.
+# Moves a .NET SDK servicing patch and its bundled runtime as one locked graph.
+# Feature-band and major changes are decisions for Claude; the default root is repository-local.
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 
@@ -32,34 +32,54 @@ $major = [int]$Matches[1]
 $minor = [int]$Matches[2]
 $feature = [int][Math]::Floor([int]$Matches[3] / 100)
 
-if ([string]::IsNullOrWhiteSpace($DotnetRoot)) {
-    $dotnetExecutable = (Get-Command -Name dotnet -CommandType Application -ErrorAction Stop).Source
-    $DotnetRoot = Split-Path -Parent $dotnetExecutable
+$explicitRoot = $PSBoundParameters.ContainsKey('DotnetRoot')
+if (-not $explicitRoot) {
+    $DotnetRoot = Join-Path $repoRoot '.dotnet'
 }
 $sdkRoot = Join-Path $DotnetRoot 'sdk'
 if (-not (Test-Path -LiteralPath $sdkRoot -PathType Container)) {
-    throw "No installed .NET SDKs under $sdkRoot. Install a matching patch from https://dotnet.microsoft.com/download/dotnet/$major.$minor."
+    if ($explicitRoot) {
+        throw "No installed .NET SDKs under $sdkRoot. Install a matching patch from https://dotnet.microsoft.com/download/dotnet/$major.$minor."
+    }
+    if (-not $Version) {
+        & (Join-Path $PSScriptRoot 'Install-PinnedDotnetSdk.ps1')
+    }
 }
 
-$installed = [Collections.Generic.List[object]]::new()
-foreach ($folder in @(Get-ChildItem -LiteralPath $sdkRoot -Directory)) {
-    if ($folder.Name -notmatch '^(\d+)\.(\d+)\.(\d+)$') { continue }
-    $installed.Add([pscustomobject]@{
-        Version = $folder.Name
-        Major = [int]$Matches[1]
-        Minor = [int]$Matches[2]
-        Patch = [int]$Matches[3]
-        Feature = [int][Math]::Floor([int]$Matches[3] / 100)
-    })
+function Get-InstalledSdkInventory {
+    $installed = [Collections.Generic.List[object]]::new()
+    if (Test-Path -LiteralPath $sdkRoot -PathType Container) {
+        foreach ($folder in @(Get-ChildItem -LiteralPath $sdkRoot -Directory)) {
+            if ($folder.Name -notmatch '^(\d+)\.(\d+)\.(\d+)$') { continue }
+            $installed.Add([pscustomobject]@{
+                Version = $folder.Name
+                Major = [int]$Matches[1]
+                Minor = [int]$Matches[2]
+                Patch = [int]$Matches[3]
+                Feature = [int][Math]::Floor([int]$Matches[3] / 100)
+            })
+        }
+    }
+    $inBand = @($installed | Where-Object {
+        $_.Major -eq $major -and $_.Minor -eq $minor -and $_.Feature -eq $feature
+    } | Sort-Object Patch -Descending)
+    return [pscustomobject]@{ Installed = $installed; InBand = $inBand }
 }
-$inBand = @($installed | Where-Object {
-    $_.Major -eq $major -and $_.Minor -eq $minor -and $_.Feature -eq $feature
-} | Sort-Object Patch -Descending)
+
+$inventory = Get-InstalledSdkInventory
+$installed = $inventory.Installed
+$inBand = $inventory.InBand
 if ($Version) {
     if ($Version -notmatch '^(\d+)\.(\d+)\.(\d+)$') { throw "Invalid SDK version: $Version" }
     if ([int]$Matches[1] -ne $major -or [int]$Matches[2] -ne $minor -or
         [int][Math]::Floor([int]$Matches[3] / 100) -ne $feature) {
         throw 'Claude decides feature bands and majors. The SDK patch updater only changes patches in the current band.'
+    }
+    if (-not $explicitRoot -and -not (Test-Path -LiteralPath (Join-Path $sdkRoot "$Version\dotnet.dll") -PathType Leaf)) {
+        & (Join-Path $PSScriptRoot 'Install-PinnedDotnetSdk.ps1') -Version $Version
+        $inventory = Get-InstalledSdkInventory
+        $installed = $inventory.Installed
+        $inBand = $inventory.InBand
     }
     if (-not @($inBand | Where-Object { $_.Version -ceq $Version }).Count) {
         throw "SDK $Version is not installed. Download it from https://dotnet.microsoft.com/download/dotnet/$major.$minor."

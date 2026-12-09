@@ -15,7 +15,7 @@ updates:
         versions:
           - ">=11.0.0"
       # Microsoft.Build.Framework and Microsoft.NET.StringTools follow the SDK's own MSBuild
-      # (global.json 11.0.100 ships MSBuild 18.12.2); both are compile-only references (PK2).
+      # (global.json 11.0.101 ships MSBuild 18.12.4); both are compile-only references (PK2).
       # Raise this bound together with the SDK feature band (`dotnet msbuild -version`).
       - dependency-name: "Microsoft.Build.Framework"
         versions:

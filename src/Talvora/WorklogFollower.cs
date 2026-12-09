@@ -35,6 +35,7 @@ internal static partial class WorklogFollower
 
     private static readonly Dictionary<string, string> Stages = new(StringComparer.Ordinal)
     {
+        ["PinnedSdk"] = "Sabit .NET SDK sürümü",
         ["Restore"] = "Paketlerin geri yüklenmesi",
         ["Build"] = "Derleme",
         ["RustUserRunner"] = "Kullanıcı oturumu çalıştırıcısı (Rust)",

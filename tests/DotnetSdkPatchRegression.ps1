@@ -58,7 +58,9 @@ function Reset-Fixture {
         '  "sdk": {',
         ('    "version": "{0}",' -f $SdkVersion),
         '    "rollForward": "disable",',
-        '    "allowPrerelease": false',
+        '    "allowPrerelease": false,',
+        '    "paths": [ ".dotnet", "$host$" ],',
+        '    "errorMessage": "The pinned .NET SDK is missing. Run: pwsh -NoProfile -File scripts/Install-PinnedDotnetSdk.ps1"',
         '  }',
         '}',
         ''
@@ -88,6 +90,8 @@ function Assert-Alignment {
     $global = [IO.File]::ReadAllText($globalPath) | ConvertFrom-Json
     Assert-Case ($global.sdk.version -ceq $SdkVersion) "Wrong sdk.version: $($global.sdk.version)"
     Assert-Case ($global.sdk.rollForward -ceq 'disable') 'rollForward changed.'
+    Assert-Case (@($global.sdk.paths).Count -eq 2 -and $global.sdk.paths[0] -ceq '.dotnet' -and $global.sdk.paths[1] -ceq '$host$') 'SDK paths changed.'
+    Assert-Case ($global.sdk.errorMessage -ceq 'The pinned .NET SDK is missing. Run: pwsh -NoProfile -File scripts/Install-PinnedDotnetSdk.ps1') 'SDK errorMessage changed.'
     $bytes = [IO.File]::ReadAllBytes($globalPath)
     Assert-Case ($bytes[0] -eq 0xef -and $bytes[1] -eq 0xbb -and $bytes[2] -eq 0xbf) 'global.json BOM lost.'
     Assert-Case ([IO.File]::ReadAllText($globalPath).Contains("`r`n")) 'global.json CRLF lost.'

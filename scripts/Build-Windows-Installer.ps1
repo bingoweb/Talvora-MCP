@@ -497,6 +497,15 @@ function Get-GitIndexTreeId {
     return $value
 }
 
+function Remove-SnapshotSdkLink {
+    param([string] $Snapshot)
+    $link = Join-Path $Snapshot '.dotnet'
+    if ((Test-Path -LiteralPath $link) -and
+        ((Get-Item -LiteralPath $link -Force).Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+        [IO.Directory]::Delete($link)
+    }
+}
+
 function New-RuntimeBuildSourceSnapshot {
     param(
         [Parameter(Mandatory = $true)]
@@ -511,6 +520,7 @@ function New-RuntimeBuildSourceSnapshot {
     $paths = @(Get-RuntimeBuildInputPaths -Root $Root)
     $fingerprint = Get-RuntimeBuildInputFingerprint -Root $Root -RelativePaths $paths
 
+    Remove-SnapshotSdkLink -Snapshot $Destination
     Remove-Item -LiteralPath $Destination -Recurse -Force -ErrorAction SilentlyContinue
     New-Item -ItemType Directory -Path $Destination -Force | Out-Null
 
@@ -552,6 +562,13 @@ function New-RuntimeBuildSourceSnapshot {
             $snapshotFingerprint,
             [StringComparison]::Ordinal)) {
         throw 'Canonical runtime source changed while the immutable build snapshot was being captured. Re-run the build from a stable source state.'
+    }
+
+    $sdkRoot = Join-Path $Root '.dotnet'
+    if (Test-Path -LiteralPath $sdkRoot -PathType Container) {
+        $sdkLink = Join-Path $Destination '.dotnet'
+        New-Item -ItemType Junction -Path $sdkLink -Target $sdkRoot | Out-Null
+        Write-Host "SDK link: $sdkLink -> $sdkRoot"
     }
 
     return [pscustomobject]@{
@@ -840,6 +857,7 @@ catch {
 
 try {
 Remove-Item $ArtifactsRoot -Recurse -Force -ErrorAction SilentlyContinue
+Remove-SnapshotSdkLink -Snapshot $SourceSnapshotRoot
 Remove-Item $WorkRoot -Recurse -Force -ErrorAction SilentlyContinue
 Remove-Item $PayloadZip -Force -ErrorAction SilentlyContinue
 
@@ -1292,6 +1310,7 @@ finally {
     Sha256 = $hash
 } | ConvertTo-Json -Compress
 
+Remove-SnapshotSdkLink -Snapshot $SourceSnapshotRoot
 Remove-Item $WorkRoot -Recurse -Force -ErrorAction SilentlyContinue}
 finally {
     try {

@@ -49,7 +49,7 @@ try {
         @'
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
+    <TargetFramework>net11.0</TargetFramework>
     <PackageId>Audit.Dep</PackageId>
     <Authors>Talvora Regression</Authors>
     <Description>Dependency provenance regression fixture.</Description>
@@ -87,7 +87,7 @@ try {
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>Exe</OutputType>
-    <TargetFramework>net10.0</TargetFramework>
+    <TargetFramework>net11.0</TargetFramework>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Audit.Dep" Version="*" />

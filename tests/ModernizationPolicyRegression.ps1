@@ -26,8 +26,10 @@ if (-not [Text.RegularExpressions.Regex]::IsMatch(
 }
 
 $sdk = (Get-Content -LiteralPath (Join-Path $root 'global.json') -Raw | ConvertFrom-Json).sdk
-if ($sdk.version -cnotmatch '^11\.0\.1\d{2}$' -or $sdk.rollForward -cne 'disable' -or $sdk.allowPrerelease -cne $false) {
-    throw 'global.json must pin an exact stable .NET 11.0.1xx SDK with rollForward=disable and allowPrerelease=false so SDK and NuGet lock files stay in lockstep.'
+if ($sdk.version -cnotmatch '^11\.0\.1\d{2}$' -or $sdk.rollForward -cne 'disable' -or $sdk.allowPrerelease -cne $false -or
+    @($sdk.paths).Count -ne 2 -or $sdk.paths[0] -cne '.dotnet' -or $sdk.paths[1] -cne '$host$' -or
+    $sdk.errorMessage -cnotmatch 'Install-PinnedDotnetSdk.ps1') {
+    throw 'global.json must pin an exact stable .NET 11.0.1xx SDK with rollForward=disable, allowPrerelease=false and the repository-local .dotnet path first.'
 }
 Assert-Contains 'Directory.Packages.props' '<ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>' 'Central Package Management must remain enabled.'
 Assert-Contains 'Directory.Build.props' '<RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>' 'NuGet lock files must remain enabled.'

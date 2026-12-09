@@ -48,27 +48,27 @@ The current locked package set includes:
 - `Microsoft.CodeAnalysis.CSharp.Workspaces 5.12.0`
 - `Microsoft.CodeAnalysis.Workspaces.Common 5.12.0`
 - `Microsoft.CodeAnalysis.Workspaces.MSBuild 5.12.0`
-- `Microsoft.Data.Sqlite 11.0.0`
-- `Microsoft.Data.Sqlite.Core 11.0.0`
+- `Microsoft.Data.Sqlite 11.0.1`
+- `Microsoft.Data.Sqlite.Core 11.0.1`
 - `Microsoft.Extensions.AI.Abstractions 10.11.0`
-- `Microsoft.Extensions.Hosting.WindowsServices 11.0.0`
+- `Microsoft.Extensions.Hosting.WindowsServices 11.0.1`
 - `Microsoft.NET.ILLink.Tasks 11.0.0`
 - `Microsoft.NET.StringTools 18.12.2`
 - `Microsoft.VisualStudio.SolutionPersistence 1.0.52`
-- `System.Composition 11.0.0`
-- `System.Composition.AttributedModel 11.0.0`
-- `System.Composition.Convention 11.0.0`
-- `System.Composition.Hosting 11.0.0`
-- `System.Composition.Runtime 11.0.0`
-- `System.Composition.TypedParts 11.0.0`
+- `System.Composition 11.0.1`
+- `System.Composition.AttributedModel 11.0.1`
+- `System.Composition.Convention 11.0.1`
+- `System.Composition.Hosting 11.0.1`
+- `System.Composition.Runtime 11.0.1`
+- `System.Composition.TypedParts 11.0.1`
 - `System.Numerics.Tensors 9.0.0`
-- `System.ServiceProcess.ServiceController 11.0.0`
+- `System.ServiceProcess.ServiceController 11.0.1`
 
 The self-contained installer also carries the matching Windows runtime packs:
 
-- `Microsoft.NETCore.App.Runtime.win-x64 11.0.0`
-- `Microsoft.WindowsDesktop.App.Runtime.win-x64 11.0.0`
-- `Microsoft.AspNetCore.App.Runtime.win-x64 11.0.0`
+- `Microsoft.NETCore.App.Runtime.win-x64 11.0.1`
+- `Microsoft.WindowsDesktop.App.Runtime.win-x64 11.0.1`
+- `Microsoft.AspNetCore.App.Runtime.win-x64 11.0.1`
 
 **Important:** The .NET runtime contains third-party components. Upstream third-party notices remain applicable in addition to the MIT license of the primary projects.
 

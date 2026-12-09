@@ -1,7 +1,9 @@
 {
   "sdk": {
-    "version": "11.0.100",
+    "version": "11.0.101",
     "rollForward": "disable",
-    "allowPrerelease": false
+    "allowPrerelease": false,
+    "paths": [ ".dotnet", "$host$" ],
+    "errorMessage": "The pinned .NET SDK is missing. Run: pwsh -NoProfile -File scripts/Install-PinnedDotnetSdk.ps1"
   }
 }

@@ -423,6 +423,12 @@ $result = [pscustomobject]@{
         $buildInstallerScript.Contains('runtimeInputsSha256') -and
         $buildInstallerScript.Contains('source-snapshot.json')
     )
+    SnapshotSdkLinkRemovedFirst = (
+        $buildInstallerScript -match '(?m)^function Remove-SnapshotSdkLink \{' -and
+        $buildInstallerScript -match '(?s)function New-RuntimeBuildSourceSnapshot \{.*?Remove-SnapshotSdkLink -Snapshot \$Destination\s+Remove-Item -LiteralPath \$Destination -Recurse' -and
+        ([regex]::Matches($buildInstallerScript, '(?m)^\s*Remove-SnapshotSdkLink -Snapshot \$SourceSnapshotRoot\s+Remove-Item \$WorkRoot -Recurse').Count -eq 2) -and
+        ([regex]::Matches($buildInstallerScript, '(?m)^\s*Remove-Item \$WorkRoot -Recurse').Count -eq 2)
+    )
     HttpMockToolContract = (
         $httpMockTools -match 'talvora_http_mock_start' -and
         $httpMockTools -match 'talvora_http_mock_get' -and

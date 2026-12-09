@@ -8,6 +8,7 @@
 artifacts/
 src/Talvora.Installer/Payload.zip
 /src/Talvora.UserRunner/target/
+/.dotnet*/
 
 # Local secrets and credentials
 .env
