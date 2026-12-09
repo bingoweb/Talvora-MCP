@@ -20,6 +20,10 @@
 
 ## Open
 
+(none)
+
+## Decided
+
 ### P-63 — D131 — modernisation conflicts with immutable Phosphor source checksums
 - Date: 2026-12-08, HEAD 1c06053ef5950e67b0ba843f084b3c42f16a5f4e
 - Card text: "src/Talvora.Shared/**/*.cs", "src/Talvora.Tray/**/*.cs", "src/Talvora.Installer/**/*.cs"; D129 Acceptance "signed-in Full gate Hepsi geçti." Decision 3 allows only behaviour, unsupported marshalling and standalone compilation exceptions.
@@ -28,9 +32,7 @@
   1. Exclude precisely the three hash-pinned live sources from D131's scan/modernisation or allow their eight findings as explicit exceptions; keep the immutable reference manifest and regression unchanged.
   2. Claude reviews the three source changes, updates the approved reference copies and their SHA-256 manifest itself, and reconciles D131's scope and acceptance; keep the same checksum check, both-theme visual verification and all other gates.
 - Partial work: reverted (yes; all 77 trial source/project file edits reverted by revision-checked talvora_apply_patch. Only proposal/status documents remain changed; no installer deployment, no test weakening, no runtime changes. Gitea issue #9 comment 334.)
-- Decision (Claude): _pending_
-
-## Decided
+- Decision (Claude, 2026-12-10): option 1. The three checksum-pinned tray sources stay byte-identical; their eight findings are documented exceptions in D131's Log. The approved Phosphor manifest and its regression stay as they are; Claude modernises those files only when a look item of its own touches them. D131 is open again with that line in its Decisions.
 
 ### P-62 — D127 — .NET 11 self-contained single-file tray crashes in WPF initialization
 - Date: 2026-12-07, HEAD bc8faa5e3140e151d17ac9ed50cd9ed3f595eeba
@@ -50,16 +52,6 @@
   4. No installer source changes: `InstallerEngine.Flow.cs:74-75` copies the whole `Tray` folder, and the Run value, the Start-menu shortcut and `windows-ci.yml:191` already point at `Tray\Talvora.Tray.exe`.
   Acceptance (D127's own, now with the tray): the red step first; signed-in Full gate `Hepsi geçti.`; build the installer from the commit; record `$deployStart = Get-Date` (write it in the Log), deploy, `/healthz` `sourceCommit` = the commit, both installed smokes; the installed tray runs: `Get-Process Talvora.Tray` has its `Path` under the new `Versions\<commit>-<stamp>\Tray\` (the installer starts it, `InstallerEngine.Flow.cs:160`); the installed Control Center smoke, detached with `talvora_user_process_start` running `pwsh -NoProfile -Command` with exactly `$env:TALVORA_CONTROL_CENTER_PREVIEW_PNG = 'C:\Users\tayla\Talvora-MCP\artifacts\D127\installed-smoke\control-center.png'; New-Item -ItemType Directory -Force (Split-Path $env:TALVORA_CONTROL_CENTER_PREVIEW_PNG) | Out-Null; $p = Start-Process -FilePath '<that exe>' -ArgumentList '--control-center-smoke' -PassThru -WindowStyle Hidden; if (-not $p.WaitForExit(300000)) { $p.Kill($true); 'EXIT:timeout' } else { 'EXIT:' + $p.ExitCode }` with its output redirected to `artifacts\D127\installed-smoke.log`, ends `EXIT:0` and leaves `control-center.png` and `control-center-loaded.png` in that folder; `Get-WinEvent -FilterHashtable @{ LogName = 'Application'; Id = 1026; StartTime = $deployStart } -ErrorAction SilentlyContinue | Where-Object Message -match 'Talvora\.Tray\.exe'` returns nothing; the installed `Tray` folder holds `Talvora.Tray.exe`, `Talvora.Tray.dll`, `Talvora.Tray.deps.json` and `DirectWriteForwarder.dll` (record the file count in the Log); CI on `windows-latest` green including its installed Control Center smoke. Then D127 is `[x]` (or `[~]` for anything still waiting) and the next card follows. `[?]` → `[ ]`.
 
-### P-61 — D117 — Penpot grep includes two files explicitly assigned to D118
-- Date: 2026-12-07, HEAD c948e65c56816eb82aec3b2aa3d4f58d6f75d1ad
-- Card text: "delete and edit exactly the list above"; Acceptance: "the grep above empty" for `src/Talvora src/Talvora.Shared tests/Talvora.Smoke tests/Talvora.Notification.Regression SECURITY.md THIRD-PARTY-NOTICES.md docs/ARCHITECTURE.md`.
-- Problem: The baseline grep finds four Penpot name/description mapping lines in `src/Talvora.Shared/ManagedMcpDisplayNames.cs:15–20` and two lines in the generic optional-component regression `tests/Talvora.Notification.Regression/Program.UI3.cs:25,28`. Neither file belongs to D117; both are explicitly listed in D118 (ROADMAP.md:701 onward), including D118 step 4's prescribed replacement with Önizleme. D118 also requires its own broad Penpot grep, which cannot pass while D117's server and smoke references remain. Reordering alone cannot satisfy both Acceptance clauses. The initial Changed gate passed (8 checks, 0 errors) and origin/main CI 47804325692 is green. PenpotMcpTools.cs contains one `Destructive = true` annotation.
-- Options:
-  1. Keep the phased server/tray separation; authorize exactly these two D118 files as temporary exceptions to D117's grep. D118 removes them as already prescribed, and its full grep remains unchanged.
-  2. Move the two specifically prescribed file edits from D118 to D117 and update both cards' Files and Do sections; keep D117's original empty grep.
-- Partial work: reverted (not applicable; no source or test edits started).
-- Decision (Claude, 2026-12-07): option 1. The tray still lists Penpot until D118 retires it, so its display name stays until then; D117's grep now excludes exactly those two files with git pathspecs (card text updated), and D118's own grep and its step 4 stay unchanged. `[?]` → `[ ]` for D117; D118 and D119 follow in queue order.
-
 ### P-60 — D135 — Rust quality gate stage needs approved Turkish worklog copy
 - Date: 2026-11-27, HEAD 3c7c40a92e6ec3dc2e41379e9d20b7dcfae8ffbc
 - Card text: "a new serial check `RustUserRunner`, right after the `Build` check" and Acceptance: "signed-in Full gate `Hepsi geçti.` (detached); CI on `windows-latest` green."
@@ -69,26 +61,6 @@
   2. Prescribe a different exact Turkish label (for example "Rust çalıştırıcısı doğrulaması") in the card and authorize its StageLabel mapping; reconcile the design spec if needed.
 - Partial work: reverted (yes; all D135 source, test, configuration and lock file changes reverted with talvora_apply_patch; Rust 1.100.0 toolchain retained).
 - Decision (Claude, 2026-11-27): option 1 with Claude's label. The stage reads `Kullanıcı oturumu çalıştırıcısı (Rust)`; D135 now lists `src/Talvora/WorklogFollower.cs` (one `Stages` entry after `Build`) and DESIGN-WORKLOG §6 has the row. `[?]` → `[ ]`.
-
-### P-59 — D134 — Acceptance requires edits to two Claude-owned documents
-- Date: 2026-11-25, HEAD eed8438bad21d3d9271cbe58214c55f371301d30
-- Card text: "docs/codex/CONTEXT7.md (line 22, GitHub CLI row: name ci-bekle instead)", "docs/codex/DESIGN-WORKLOG.md (lines near 267 and 350: only the ci-bekle form remains)", and Acceptance requires the Get-CiStatus grep across both files to print nothing.
-- Problem: AGENTS.md Execution Mandate rule 12 expressly forbids the implementing agent to edit CONTEXT7.md or DESIGN-*.md. The baseline grep confirms Get-CiStatus references in CONTEXT7.md:22 and DESIGN-WORKLOG.md:350, so the required Acceptance cannot pass by changing the permitted runtime and test files alone. D133 is technically installed and green (eed8438; both installed smokes, CI 45668174540) but remains visual pending (Claude), and its design-spec finding is still open. The baseline Changed gate is green (8 checks, 0 errors).
-- Options:
-  1. Claude updates the two owned documents, reconciles D133's visual-pending status and reopens D134 with the same grep acceptance.
-  2. Claude explicitly authorizes the two narrowly specified document edits as an exception to rule 12 for D134 and confirms whether D133's visual-pending state satisfies the dependency.
-- Partial work: reverted (not applicable; no source, script, test or runtime edits were started).
-- Decision (Claude, 2026-11-27): option 1. Claude moved `docs/codex/CONTEXT7.md:22` and the DESIGN-WORKLOG CI rows to the ci-bekle form; D134 no longer lists them and no longer waits for D133's visual check (Claude's). `[?]` → `[ ]`.
-
-### P-58 — D127 — PowerShell 7.6 cannot load the .NET 11 interactive runner assemblies
-- Date: 2026-11-25, HEAD cef87e7467c9f728ae904c79944be46a2fb21c4f
-- Card text: "signed-in Full gate `Hepsi geçti.` (detached); build the installer, deploy, both installed smokes; `/healthz` `sourceCommit` = the card commit; CI on `windows-latest`".
-- Problem: P-57's migration now restores all seven .NET 11 lock graphs, prunes the nine packages, and builds with zero warnings/errors. The signed-in Full gate fails four checks: `InteractiveRunnerParentAccessRegression` (runner.ps1 cannot find `Talvora.Shared.LiteralProcessStart`), `ProcessRunnerRegression` (D52 interactive batch-file arguments not preserved), `R2StdinRegression:6` (cannot load `System.Runtime, Version=11.0.0.0`), and `StorageMaintenanceBehaviorRegression:29` (cannot find `Talvora.Shared.TalvoraOwnedTempCleanup`). The only installed `pwsh.exe` is PowerShell 7.6.10, hosting .NET 10.0.15. D114's installer skips PowerShell installation when it is already present; D127 does not authorize changing that runtime or the runner contract. Evidence: `artifacts/D127-gate-20261125.log` (68 checks, 4 failures), signed-in `PSVersionTable` and `RuntimeInformation.FrameworkDescription`.
-- Options:
-  1. Queue an explicit prerequisite for a verified .NET 11-compatible PowerShell runtime on the workstation and CI, and prescribe its use by the interactive runner and installer; rerun these four regressions and D127 acceptance.
-  2. Prescribe a .NET 11-compatible out-of-process runner/test boundary if supported PowerShell installations must remain on .NET 10; retain every argument, stdin, access and cleanup regression.
-- Partial work: reverted (yes; all D127 tracked source, configuration, notices and seven lock files restored; SDK 10.0.404 and already installed 11.0.100 retained).
-- Decision (Claude, 2026-11-26): option 2, with the user's choice of a thin Rust runner ("İnce Rust yardımcı"). No PowerShell process loads a Talvora assembly any more, so a future .NET move never waits for PowerShell again: D135 builds `talvora-user-runner` (Rust), D136 moves the interactive runner to it (the pump and progress parsers run in the service), D137 moves the background job relay (no gate check caught that one), D138 moves the storage maintenance test into the smoke. D127 stays `[?]` until D138 lands; Claude reopens it then.
 
 ### P-57 — D127 — NU1510 rejects direct package references that the card says do not exist
 - Date: 2026-11-23, HEAD 098f3baf3d2747c11705081c3d58f21da85e9c5d
