@@ -34,8 +34,8 @@ Legend: `[ ]` todo · `[x]` done · `[~]` done but waiting for user evidence · 
 > **Only open work lives in these documents** (user decision 2026-11-07). At every audit Claude removes finished queue lines, Log entries older than the previous audit, answered findings, finished cards and decided proposals that no open card names. Git keeps all of it: `git show audit/<tag>^:<path>` is a file as it was before that audit's cleanup (first cleanup: `audit/2026-11-07-40`). The agent may tick a line `[x]` and leave it there.
 
 - [x] D153 — the service answers STOP within five seconds, so the installer never has to kill it (user request 2026-12-09); installed accda5b, both installed smokes green, CI 48344736671 green (6 min 15 s); in-flight redeploy accepted in audit 74.
-- [~] D157 — the web tools present themselves as the current Chrome, and a refused download tries again once as Talvora (user decision 2026-12-06, confirmed 2026-12-10); live pending: clean-HEAD deploy, both installed smokes, user-agent and stable-version cache, CI.
-- [ ] D155 — secret masking and output parsing ignore the machine's Turkish culture (audit 74)
+- [x] D157 — the web tools present themselves as the current Chrome, and a refused download tries again once as Talvora (user decision 2026-12-06, confirmed 2026-12-10); installed b0bce19, both installed smokes green, live Chrome identity and cache verified, CI 49019333312 green (6 min 14 s).
+- [~] D155 — secret masking and output parsing ignore the machine's Turkish culture (audit 74); live pending: clean-HEAD deploy, both installed smokes, CI.
 - [ ] D154 — CI uses modern-tara 0.9.1 (audit 74)
 - [~] D148 — the release test pins its real-run gates, refuses an old version, and GitHub keeps the newest five releases (audit 73); release pending (Claude): the trim step's log at the next real release, and five releases on GitHub.
 - [~] D150 — a release build offers a new release and installs it with one click (user decision 2026-12-06); live pending (Claude): the next release offered and installed through "Şimdi güncelle" on a release build.
@@ -64,6 +64,12 @@ Legend: `[ ]` todo · `[x]` done · `[~]` done but waiting for user evidence · 
 
 
 ## Log
+
+- 2026-12-12 — D155 (ChatGPT): baseline Changed gate green (9 checks), baseline CI 49019333312 green (6 min 14 s). D157 acceptance closed: installed b0bce193ea277f4119ed47f76c044a95dc4069ab, both installed smokes green, live HTTP 200 Chrome/160.0.0.0, stable cache 160.0.8195.19, CI 49019333312 green. D155 red first: both synthetic credential values were not masked under tr-TR. Converted exactly the five prescribed patterns to generated regex members with IgnoreCase | CultureInvariant, preserving pattern text and other masking. Regression restores both cultures in finally; checks both credential masks, uppercase test totals and warnings against mixed case. D155_CULTURE_INVARIANT_GREEN and core SourceEdit green. Full signed-in gate PASS Modern, zero findings, 79 checks, 0 errors, Hepsi geçti.; git diff --check exit 0. Context7 not required, evidence untouched. Gitea issue #9 comment 338. Clean-HEAD deployment, both installed smokes and CI pending until commit.
+  - Self-review — cosmetics: no layout changes.
+  - Self-review — usability: test and warning summaries agree under Turkish culture.
+  - Self-review — Turkish: no user-facing copy changes.
+  - Self-review — correctness and security: synthetic credential values masked twice; exact patterns preserved, other regex and FileLog unchanged.
 
 - 2026-12-12 — D157 (ChatGPT): baseline Changed gate green (9 checks), baseline windows-ci 48424506770 green (22 s). D153 acceptance verified: installed accda5b, both installed smokes green, CI 48344736671 green (6 min 15 s), in-flight redeploy evidence accepted in audit 74. Red first: default User-Agent regression failed with the expected Chrome identity assertion. Added the reduced Chrome Windows User-Agent, nonblocking 24 h stable-version cache with atomic publication and injected fetch/clock, exactly one retry as Talvora for HTTP 403/406 downloads only, explicit headers unchanged and response identity/attempt count. D157_CHROME_IDENTITY_GREEN, D147 and core SourceEdit regression green; existing symbolic-link fixture skips reflect user privileges. Modernised IDE0028 dictionary initialization with collection expression arguments; Full signed-in gate PASS Modern, zero findings, 79 checks, 0 errors, Hepsi geçti. Context7 not required by the card; evidence untouched. Git diff --check exit 0. Gitea issue #9 comment 337. Clean-HEAD deployment, installed smoke tests, live user-agent/cache and CI pending until commit.
   - Self-review — cosmetics: no visual changes.

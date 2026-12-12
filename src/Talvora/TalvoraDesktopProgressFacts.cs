@@ -78,6 +78,9 @@ internal sealed partial class TalvoraDesktopProgressNotifier
     [GeneratedRegex(@"\bPassed:\s*(?<n>\d+)", RegexOptions.IgnoreCase)]
     private static partial Regex PassedTestCountPattern { get; }
 
+    [GeneratedRegex(@"\bFailed:\s*(?<n>\d+)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex FailedTestCountPattern { get; }
+
     /// <summary>WL5: facts from captured output or actual staged-file measurements only.</summary>
     private static string? DescribeWl5ResultFact(
         string tool, JsonElement json, IDictionary<string, JsonElement>? requestArguments)
@@ -102,7 +105,7 @@ internal sealed partial class TalvoraDesktopProgressNotifier
                 arg.Contains(".Tests", StringComparison.OrdinalIgnoreCase)))
             {
                 var passed = PassedTestCountPattern.Match(combined);
-                var failed = Regex.Match(combined, @"\bFailed:\s*(?<n>\d+)", RegexOptions.IgnoreCase);
+                var failed = FailedTestCountPattern.Match(combined);
                 if (passed.Success && failed.Success)
                     return passed.Groups["n"].Value + " test geçti · " +
                         failed.Groups["n"].Value + " başarısız";

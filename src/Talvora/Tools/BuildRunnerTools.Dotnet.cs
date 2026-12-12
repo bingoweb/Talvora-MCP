@@ -274,6 +274,18 @@ public static partial class BuildRunnerTools
             timeoutSeconds,
             cancellationToken);
     }
+    [GeneratedRegex(@"^(?<file>.+?)\((?<line>\d+)(?:,\d+)?\):\s*(?<severity>error|warning)\s+(?<code>[A-Z][A-Z0-9]+):\s*(?<message>.+)$",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex DotnetDiagnosticPattern { get; }
+
+    [GeneratedRegex(@"^\s*(?<count>\d+)\s+(?<kind>Error\(s\)|Warning\(s\)|Errors?|Warnings?|hata|uyarı)\s*$",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex DotnetTotalPattern { get; }
+
+    [GeneratedRegex(@"\b(?<kind>Passed|Failed):\s*(?<count>\d+)\b",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex DotnetTestCountPattern { get; }
+
     internal static TalvoraCliCommandResponse FormatDotnetResult(
         TalvoraCliCommandResponse result, bool fullOutput)
     {
@@ -288,9 +300,7 @@ public static partial class BuildRunnerTools
                      .Split('\n'))
         {
             var text = original.TrimEnd('\r');
-            var match = Regex.Match(text,
-                @"^(?<file>.+?)\((?<line>\d+)(?:,\d+)?\):\s*(?<severity>error|warning)\s+(?<code>[A-Z][A-Z0-9]+):\s*(?<message>.+)$",
-                RegexOptions.IgnoreCase);
+            var match = DotnetDiagnosticPattern.Match(text);
             if (match.Success)
             {
                 if (match.Groups["severity"].Value.Equals(
@@ -307,9 +317,7 @@ public static partial class BuildRunnerTools
                 }
             }
 
-            var total = Regex.Match(text,
-                @"^\s*(?<count>\d+)\s+(?<kind>Error\(s\)|Warning\(s\)|Errors?|Warnings?|hata|uyarı)\s*$",
-                RegexOptions.IgnoreCase);
+            var total = DotnetTotalPattern.Match(text);
             if (total.Success)
             {
                 var count = int.Parse(total.Groups["count"].Value,
@@ -321,9 +329,7 @@ public static partial class BuildRunnerTools
                 else warnings = count;
             }
 
-            foreach (Match countMatch in Regex.Matches(text,
-                         @"\b(?<kind>Passed|Failed):\s*(?<count>\d+)\b",
-                         RegexOptions.IgnoreCase))
+            foreach (Match countMatch in DotnetTestCountPattern.Matches(text))
             {
                 var count = int.Parse(countMatch.Groups["count"].Value,
                     System.Globalization.CultureInfo.InvariantCulture);

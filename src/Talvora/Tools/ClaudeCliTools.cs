@@ -22,9 +22,12 @@ public sealed record TalvoraClaudeExecResponse(
 }
 
 [McpServerToolType]
-public static class ClaudeCliTools
+public static partial class ClaudeCliTools
 {
     private const int OutputLimit = 256 * 1024;
+
+    [GeneratedRegex("key|token|secret|password|credential|authorization", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex SensitiveEnvironmentKeyPattern { get; }
 
     [McpServerTool(Name = "talvora_claude_info", ReadOnly = true, Idempotent = true,
         OpenWorld = true, UseStructuredContent = true,
@@ -157,7 +160,7 @@ public static class ClaudeCliTools
             foreach (var pair in environment)
             {
                 if (!string.IsNullOrEmpty(pair.Value) &&
-                    Regex.IsMatch(pair.Key, "key|token|secret|password|credential|authorization", RegexOptions.IgnoreCase))
+                    SensitiveEnvironmentKeyPattern.IsMatch(pair.Key))
                 {
                     text = text.Replace(pair.Value, "[REDACTED]", StringComparison.Ordinal);
                 }

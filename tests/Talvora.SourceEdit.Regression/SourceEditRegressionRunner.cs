@@ -67,6 +67,7 @@ internal static partial class SourceEditRegressionRunner
             ("http-mock-resource-bounds", HttpMockResourceBoundsAsync),
             ("http-mock-reply-cancellation-retry", HttpMockReplyCancellationCanRetryAsync),
             ("http-tools-send-user-agent", HttpToolsSendUserAgentAsync),
+            ("d155-culture-invariant-patterns", D155CultureInvariantPatternsAsync),
             ("d157-chrome-identity", D157ChromeIdentityAsync),
             ("read-only-rejection", ReadOnlyRejectionAsync),
             ("reparse-point-rejection", ReparsePointRejectionAsync),
