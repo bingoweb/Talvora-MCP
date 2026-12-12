@@ -93,7 +93,9 @@ public sealed record TalvoraHttpDownloadResponse(
     long BytesWritten,
     long FileLength,
     bool Resumed,
-    string Sha256);
+    string Sha256,
+    string UserAgent,
+    int Attempts);
 
 [McpServerToolType]
 public static partial class ConfigAssetTools

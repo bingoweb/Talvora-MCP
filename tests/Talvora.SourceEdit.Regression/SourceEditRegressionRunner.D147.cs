@@ -28,8 +28,8 @@ internal static partial class SourceEditRegressionRunner
             foreach (var request in requests.Take(2))
             {
                 var agents = UserAgents(request);
-                Assert(agents.Length == 1 && agents[0].StartsWith("Talvora/", StringComparison.Ordinal) &&
-                    !agents[0].Contains('+'), "D147: HTTP requests and downloads must send one Talvora User-Agent without a commit suffix.");
+                Assert(agents.Length == 1 && agents[0].StartsWith("Mozilla/5.0 (Windows NT 10.0; Win64; x64)", StringComparison.Ordinal) &&
+                    agents[0].Contains("Chrome/", StringComparison.Ordinal), "D157: HTTP requests and downloads must send one Chrome User-Agent.");
             }
             var custom = UserAgents(requests[2]);
             Assert(custom.Length == 1 && custom[0] == "Ozel/1.0",

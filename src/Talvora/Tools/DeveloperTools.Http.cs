@@ -66,9 +66,11 @@ public static partial class DeveloperTools
                     maxResponseBytes,
                     AbsoluteHttpResponseBytes);
 
+        var hasUserAgent = headers?.Keys.Any(key => key.Equals("User-Agent", StringComparison.OrdinalIgnoreCase)) == true;
         using var client = TalvoraHttp.CreateClient(
             ignoreTlsErrors,
-            allowAutoRedirect);
+            allowAutoRedirect,
+            userAgent: hasUserAgent ? null : TalvoraHttp.ChromeUserAgent(ChromeStableVersion.CurrentMajor()));
         using var request = new HttpRequestMessage(new HttpMethod(method.Trim().ToUpperInvariant()), uri);
 
         if (bodyBase64 is not null)
