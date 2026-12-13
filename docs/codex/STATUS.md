@@ -18,7 +18,7 @@
 | Executors | Codex **or** ChatGPT with the Talvora connector — identical rules (AGENTS.md → WHO MUST FOLLOW THESE RULES). Log entries name the executor. |
 | Runtime | Windows service `Talvora` (LocalSystem), `127.0.0.1:7676`, installed under `C:\Program Files\Talvora\Versions\<commit>-<stamp>`; tray `Talvora.Tray.exe` in the user session. |
 | Toolchain | .NET SDK 11.0.101 exact pin from the repository-local .dotnet (D152, 2026-12-09; runtime 11.0.1), C# 15, with matching locked NuGet graphs and MSBuild compile-only packages 18.12.2. PowerShell 7 required by the interactive runner. |
-| Modern gate | modern-tara 0.9.0 on the signed-in user's Path (D128). The gate's `Modern` check scans the work tree against HEAD (findings: `artifacts\modern-gate.json`); CI: step "Modern constructs on changed lines" (`bingoweb/modern-tara` action). No stack may be skipped: no `--allow-skipped`. |
+| Modern gate | modern-tara 0.9.1 on the signed-in user's Path (D128). The gate's `Modern` check scans the work tree against HEAD (findings: `artifacts\modern-gate.json`); CI: step "Modern constructs on changed lines" (`bingoweb/modern-tara` action). No stack may be skipped: no `--allow-skipped`. |
 | Install path | `scripts/Deploy-Windows-Installer.ps1` (SYSTEM task; when called from inside Talvora it does not wait — poll `/healthz.sourceCommit`). Never run `Reset-And-Install.ps1` unless a card says so. |
 | Secrets | `C:\ProgramData\Talvora\Secrets\*` belong to the user's other projects. Never read, move, print or delete them. Listing names/ACLs is allowed. `C:\ProgramData\Talvora\Context7\api-key` is the user's Context7 key (CTX3): `talvora_context7_docs` sends it; never read, print, copy or commit it. |
 | User preferences | Personal single-user workstation: no local MCP token (Q1). Cosmetics matter a lot: every visible change needs before/after PNGs. The worklog's vertical **code terminal** is the user's favourite feature — never break or shrink it. The user follows Talvora on the **desktop worklog card** and almost never opens the Control Center (2026-11-16): the card comes first in every check and design change. |
@@ -35,8 +35,8 @@ Legend: `[ ]` todo · `[x]` done · `[~]` done but waiting for user evidence · 
 
 - [x] D153 — the service answers STOP within five seconds, so the installer never has to kill it (user request 2026-12-09); installed accda5b, both installed smokes green, CI 48344736671 green (6 min 15 s); in-flight redeploy accepted in audit 74.
 - [x] D157 — the web tools present themselves as the current Chrome, and a refused download tries again once as Talvora (user decision 2026-12-06, confirmed 2026-12-10); installed b0bce19, both installed smokes green, live Chrome identity and cache verified, CI 49019333312 green (6 min 14 s).
-- [~] D155 — secret masking and output parsing ignore the machine's Turkish culture (audit 74); live pending: clean-HEAD deploy, both installed smokes, CI.
-- [ ] D154 — CI uses modern-tara 0.9.1 (audit 74)
+- [x] D155 — secret masking and output parsing ignore the machine's Turkish culture (audit 74); installed 8a936e9, both installed smokes green, CI 49020975204 green (7 min 12 s).
+- [x] D154 — CI uses modern-tara 0.9.1 (audit 74); signed-in Full gate 79 checks green; CI follows the push.
 - [ ] D160 — Gitea is repaired only after three unhealthy polls in a row (Claude, 2026-12-13)
 - [ ] D159 — "son 24 saatte N otomatik onarım" counts only the last 24 hours (Claude, 2026-12-13)
 - [x] D148 — the release test pins its real-run gates, refuses an old version, and GitHub keeps the newest five releases (audit 73); release 0.0.3.0 run 49098677425: the trim step ran and GitHub lists exactly five releases (Claude, 2026-12-13).
@@ -67,6 +67,12 @@ Legend: `[ ]` todo · `[x]` done · `[~]` done but waiting for user evidence · 
 
 
 ## Log
+
+- 2026-12-13 — D154 (ChatGPT): baseline Changed gate 9/0 and CI 49104902172 green (21 s). D155 acceptance closed: installed 8a936e9, both installed smokes green, CI 49020975204 green (7 min 12 s). CI modern-tara action pinned to the prescribed v0.9.1 SHA; fixed facts updated. Exact pin check red then green; QUALITY_GATE_MODERN_GREEN; modern-tara 0.9.1 gate exit 0, zero findings. First Full gate failed ProcessRunnerRegression (output-drain deadline; no parent output), isolated rerun green; unchanged Full rerun 79 checks, 0 errors, Hepsi geçti. No Context7 lookup or deployment required. Gitea #9 comment 339. CI pending until push.
+  - Self-review — cosmetics: no visual changes.
+  - Self-review — usability: local and CI scanner versions now match.
+  - Self-review — Turkish: no user-facing copy changes.
+  - Self-review — correctness and security: exact action SHA and existing workflow guard preserved; no test skipped.
 
 - 2026-12-13 — Claude: cards D160 (Gitea repaired after one slow 2 s probe, 70 repairs in 34 h; confirm with three polls) and D159 (the repair count summed folded entries spanning 34 h); D148 closed by the 0.0.3.0 release run (five releases kept). Checked and not a defect: a locally built tagged commit says "Geliştirme sürümü" because only the release workflow stamps the version (`ReleaseCheckService`: `0.0.0.0-dev`). Still open: the card separator touch needs the Modern gate to accept reference copies of `.cs` files (decision at the next audit).
 
