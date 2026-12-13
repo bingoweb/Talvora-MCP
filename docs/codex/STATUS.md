@@ -37,8 +37,8 @@ Legend: `[ ]` todo · `[x]` done · `[~]` done but waiting for user evidence · 
 - [x] D157 — the web tools present themselves as the current Chrome, and a refused download tries again once as Talvora (user decision 2026-12-06, confirmed 2026-12-10); installed b0bce19, both installed smokes green, live Chrome identity and cache verified, CI 49019333312 green (6 min 14 s).
 - [x] D155 — secret masking and output parsing ignore the machine's Turkish culture (audit 74); installed 8a936e9, both installed smokes green, CI 49020975204 green (7 min 12 s).
 - [x] D154 — CI uses modern-tara 0.9.1 (audit 74); signed-in Full gate 79 checks green; CI 49110259945 green (4 min 36 s).
-- [~] D160 — Gitea is repaired only after three unhealthy polls in a row (Claude, 2026-12-13); signed-in Full gate green; live pending: clean-HEAD deploy, both installed smokes, CI; then Claude's repairs-per-day observation.
-- [ ] D159 — "son 24 saatte N otomatik onarım" counts only the last 24 hours (Claude, 2026-12-13)
+- [~] D160 — Gitea is repaired only after three unhealthy polls in a row (Claude, 2026-12-13); installed 0c5f17d, both installed smokes green, CI 49117715985 green (6 min 9 s); live pending (Claude): repairs per day, since 0c5f17d 2026-12-13 17:00:26 +03:00.
+- [?] D159 — "son 24 saatte N otomatik onarım" counts only the last 24 hours (Claude, 2026-12-13); waiting for Claude: P-64.
 - [x] D148 — the release test pins its real-run gates, refuses an old version, and GitHub keeps the newest five releases (audit 73); release 0.0.3.0 run 49098677425: the trim step ran and GitHub lists exactly five releases (Claude, 2026-12-13).
 - [~] D150 — a release build offers a new release and installs it with one click (user decision 2026-12-06); live pending (Claude): the next release offered and installed through "Şimdi güncelle" on a release build.
 - [~] D151 — "Güncellemeleri denetle" beside "Yenile" checks now and says what it found (user decision 2026-12-06); Overview button and result line approved in both themes (audit 74); visual check pending (Claude): the tray item's balloon on the installed build.
@@ -67,6 +67,12 @@ Legend: `[ ]` todo · `[x]` done · `[~]` done but waiting for user evidence · 
 
 
 ## Log
+
+- 2026-12-13 — P-64 / D159 (ChatGPT): baseline Changed gate 9/0; CI 49121808090 green (5 min 34 s). D160 installed 0c5f17d at 17:00:26 +03:00; /healthz matches, metadata smoke green, full installed smoke green after setting TALVORA_USER_RUNNER_PATH to the existing release runner (first run failed because the variable was unset), CI 49117715985 green (6 min 9 s); only the next-day measurement remains for Claude. D159's prescribed 20-hour gap violates its six-hour dedup window; D44's timestamp-less fixture expects two while the new legacy fallback requires one. P-64 proposes corrected times and explicit known timestamps without weakening D44. Gitea #9 comment 341. No source changes; no Context7 or deployment required for the proposal.
+  - Self-review — cosmetics: no visual change.
+  - Self-review — usability: no misleading counter fix claimed.
+  - Self-review — Turkish: prescribed display text preserved.
+  - Self-review — correctness and security: deduplication and tests unchanged; no acceptance bypass.
 
 - 2026-12-13 — Claude, [C] CD2 (user: "bunu sen düzelt"): CD1's `-Install` handed the `.mcpb` to Desktop by file argument; no dialog appeared and Desktop stayed on bridge 1.0.0 for five days. Desktop 19.19808 (app.asar `ags`) drops `manifest` and `version` from `extensions-installations.json` rows on load and reads the installed folder's manifest, so `-Install` now updates the folder in place: `.tmp`-then-rename backup, mirror, smoke in the installed folder, restore from a separate folder on failure; rotation keeps the newest backup of every version. Installed bridge is now 1.1.0 (mcp-remote 0.18.0), smoke green there (228 tools); restore and rotation run on a copy (`artifacts/claude-desktop-kopru/geri-alma-testi.log`). hakem (Sonnet) findings applied.
 - 2026-12-13 — D160 (ChatGPT): baseline Changed gate 9/0 and D154 CI 49110259945 green (4 min 36 s). Red first: CS1061 for missing ConfirmUnhealthy and UnhealthyPolls. Three-poll confirmation added only to Gitea; healthy/manual reset clears the count. D160_GITEA_REPAIR_NEEDS_THREE_POLLS_GREEN and CONTROL_CENTER_REPAIR_SOURCE_GREEN; modern-tara 0.9.1 exit 0, zero findings; signed-in Full gate 79 checks, 0 errors, Hepsi geçti. Context7 not required. Gitea #9 comment 340. Clean-HEAD deploy, installed smokes and CI follow the commit; 24-hour repair count remains Claude's live observation.

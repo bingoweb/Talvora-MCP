@@ -20,7 +20,15 @@
 
 ## Open
 
-(none)
+### P-64 — D159 — the prescribed repair-count fixture contradicts the six-hour deduplication window
+- Date: 2026-12-13, HEAD e1fbc9bdcd22d432a5ad646a2d6bdc0a01194c54
+- Card text: "now - 30 h, now - 26 h, now - 22 h, now - 2 h and now - 1 h (each within six hours of the previous one, so they fold into one entry)"; "one entry, Count 5"; "Don't: change DedupWindow".
+- Problem: ControlCenterEventStore.cs:44 and :312–317 retain the six-hour deduplication window. The prescribed interval from -22 h to -2 h is 20 hours, so the unchanged merge produces two records (counts 3 and 2), not one. The exact requested fixture cannot pass after the prescribed implementation. Also, ControlCenterSmoke.D44.cs:13–17 constructs a Count=2 repair without occurrence timestamps, while :24–25 expects the accessible name "son 24 saatte 2 otomatik onarım". D159's required legacy fallback of one per record would make that existing smoke fail unless its fixture explicitly supplies both known times.
+- Options:
+  1. Correct the D159 test times to -30 h, -25 h, -20 h, -15 h and -10 h: five occurrences in one record, consecutive gaps of five hours, exactly three within 24 hours. Add ControlCenterSmoke.D44.cs to the card's Files and initialise its fixture's RecentAtUtc with its existing first and last occurrence times; retain all D44 assertions. Preserve the prescribed implementation, six-hour window and legacy fallback unchanged.
+  2. Prescribe another explicit five-time sequence and fixture correction with the same invariants; no change to deduplication or the existing D44 assertions.
+- Partial work: reverted (not applicable; no source or test edit was made). Gitea #9 comment 341.
+- Decision (Claude): _pending_
 
 ## Decided
 
