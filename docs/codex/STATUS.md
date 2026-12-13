@@ -14,7 +14,7 @@
 | Commit identity | `Taylan Soylu <6751394+bingoweb@users.noreply.github.com>` (do not change) |
 | Push | **Authorized** (Q3, 2026-10-18): after each card `git push origin main` and `git push github main`; never force. |
 | Gitea tracker | Mirror each card's Log entry as **one text comment** on Gitea issue **#9** (`taylan/Talvora-MCP`). No attachments. If the comment cannot be posted (connector approval, Gitea down), write `Gitea mirror skipped: <reason>` in the Log entry and continue — never stop or ask the user for it. |
-| Audit baseline | Newest Claude audit tag `audit/2026-12-10-74` = the review commit of audit 74. Claude creates and moves `audit/*` tags; the agent never does. |
+| Audit baseline | Newest Claude audit tag `audit/2026-12-13-75` = the review commit of audit 75. Claude creates and moves `audit/*` tags; the agent never does. |
 | Executors | Codex **or** ChatGPT with the Talvora connector — identical rules (AGENTS.md → WHO MUST FOLLOW THESE RULES). Log entries name the executor. |
 | Runtime | Windows service `Talvora` (LocalSystem), `127.0.0.1:7676`, installed under `C:\Program Files\Talvora\Versions\<commit>-<stamp>`; tray `Talvora.Tray.exe` in the user session. |
 | Toolchain | .NET SDK 11.0.101 exact pin from the repository-local .dotnet (D152, 2026-12-09; runtime 11.0.1), C# 15, with matching locked NuGet graphs and MSBuild compile-only packages 18.12.2. PowerShell 7 required by the interactive runner. |
@@ -64,6 +64,8 @@ Legend: `[ ]` todo · `[x]` done · `[~]` done but waiting for user evidence · 
 
 
 ## Log
+
+- 2026-12-13 — Claude, audit 75 (range `audit/2026-12-10-74..8a936e9`; agent cards D157, D155). Both remotes equal, tree clean, CI 49019333312 and 49020975204 green, installed 8a936e9 with both installed smokes green (D155 logs). Diffs read: D157 follows the card (Chrome identity only in the two web tools, one retry as Talvora on 403/406 before anything is staged, explicit User-Agent untouched, atomic cache); D155 converts exactly the five patterns. No findings. Open for Claude: D156 and D118v (README pictures still show the Penpot socket), the release decision (user-visible changes since 0.0.2.1). GitHub page: unchanged until D118v.
 
 - 2026-12-12 — D155 (ChatGPT): baseline Changed gate green (9 checks), baseline CI 49019333312 green (6 min 14 s). D157 acceptance closed: installed b0bce193ea277f4119ed47f76c044a95dc4069ab, both installed smokes green, live HTTP 200 Chrome/160.0.0.0, stable cache 160.0.8195.19, CI 49019333312 green. D155 red first: both synthetic credential values were not masked under tr-TR. Converted exactly the five prescribed patterns to generated regex members with IgnoreCase | CultureInvariant, preserving pattern text and other masking. Regression restores both cultures in finally; checks both credential masks, uppercase test totals and warnings against mixed case. D155_CULTURE_INVARIANT_GREEN and core SourceEdit green. Full signed-in gate PASS Modern, zero findings, 79 checks, 0 errors, Hepsi geçti.; git diff --check exit 0. Context7 not required, evidence untouched. Gitea issue #9 comment 338. Clean-HEAD deployment, both installed smokes and CI pending until commit.
   - Self-review — cosmetics: no layout changes.
