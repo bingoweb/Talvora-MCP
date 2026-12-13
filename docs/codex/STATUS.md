@@ -48,7 +48,7 @@ Legend: `[ ]` todo · `[x]` done · `[~]` done but waiting for user evidence · 
 - [?] D122 — the installer removes the Stitch tools folder; waiting for D119
 - [ ] D131 — modern constructs in `Talvora.Shared`, `Talvora.Tray` and `Talvora.Installer` (P-63 decided: the three checksum-pinned tray sources stay unchanged)
 - [?] D132 — modern constructs in the C# test projects; waiting for D131
-- [C] D156 — Santral polish: the selection frame, the version row and the switches (Claude, audit 74)
+- [x] D156 — Santral polish: the selection frame, the version row and the switches (Claude, audit 74); signed-in Full gate 79 checks green, Control Center smoke green, both themes checked; installed and CI with the next Claude deploy.
 - [C] D118v — README and `docs/media` screenshots retaken without Penpot, both themes; DESIGN-SANTRAL and DESIGN-CONTROL-CENTER without Penpot (Claude; needs D118 installed)
 
 ## User queue
@@ -64,6 +64,12 @@ Legend: `[ ]` todo · `[x]` done · `[~]` done but waiting for user evidence · 
 
 
 ## Log
+
+- 2026-12-13 — Claude, [C] D156: the switchboard hotspot widens to enclose its lamp word (136 DIP + measured word width + 12, minimum 150), so the keyboard focus frame no longer cuts "hazır"/"dikkat"; Settings → Hakkında value column is one shared Auto column (min 220) and the version text no longer wraps inside the date; WPF-UI ToggleSwitch "on" brushes live in both token dictionaries (Tv.Accent track, Tv.AccentInk knob) so the switch follows Gündüz and Gece instead of the Windows accent. Signed-in Full gate 79 checks, 0 errors, Hepsi geçti. (D156-gate.log), Changed gate after the token move 18 checks green; Control Center smoke renders checked in both themes. No Context7 lookup.
+  - Self-review — cosmetics: frame encloses the word in both themes; switch brass in both themes; no other surface touched.
+  - Self-review — usability: hit area grows only to the right over the lamp word; keyboard focus unchanged.
+  - Self-review — Turkish: no copy changed.
+  - Self-review — correctness and security: no logic change; the hotspot width is recomputed on every socket refresh.
 
 - 2026-12-13 — Claude, audit 75 (range `audit/2026-12-10-74..8a936e9`; agent cards D157, D155). Both remotes equal, tree clean, CI 49019333312 and 49020975204 green, installed 8a936e9 with both installed smokes green (D155 logs). Diffs read: D157 follows the card (Chrome identity only in the two web tools, one retry as Talvora on 403/406 before anything is staged, explicit User-Agent untouched, atomic cache); D155 converts exactly the five patterns. No findings. Open for Claude: D156 and D118v (README pictures still show the Penpot socket), the release decision (user-visible changes since 0.0.2.1). GitHub page: unchanged until D118v.
 

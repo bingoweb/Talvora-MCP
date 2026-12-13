@@ -33,6 +33,16 @@
     <SolidColorBrush x:Key="Tv.TextFaint" Color="{StaticResource Tv.TextFaint.Color}" />
     <SolidColorBrush x:Key="Tv.Accent" Color="{StaticResource Tv.Accent.Color}" />
     <SolidColorBrush x:Key="Tv.AccentInk" Color="{StaticResource Tv.AccentInk.Color}" />
+    <!-- WPF-UI 4.3.0 ToggleSwitch "on" state follows the theme: brass track, ink knob (D156). -->
+    <SolidColorBrush x:Key="ToggleSwitchFillOn" Color="{StaticResource Tv.Accent.Color}" />
+    <SolidColorBrush x:Key="ToggleSwitchFillOnPointerOver" Color="{StaticResource Tv.Accent.Color}" />
+    <SolidColorBrush x:Key="ToggleSwitchFillOnPressed" Color="{StaticResource Tv.Accent.Color}" />
+    <SolidColorBrush x:Key="ToggleSwitchStrokeOn" Color="{StaticResource Tv.Accent.Color}" />
+    <SolidColorBrush x:Key="ToggleSwitchStrokeOnPointerOver" Color="{StaticResource Tv.Accent.Color}" />
+    <SolidColorBrush x:Key="ToggleSwitchStrokeOnPressed" Color="{StaticResource Tv.Accent.Color}" />
+    <SolidColorBrush x:Key="ToggleSwitchKnobFillOn" Color="{StaticResource Tv.AccentInk.Color}" />
+    <SolidColorBrush x:Key="ToggleSwitchKnobFillOnPointerOver" Color="{StaticResource Tv.AccentInk.Color}" />
+    <SolidColorBrush x:Key="ToggleSwitchKnobFillOnPressed" Color="{StaticResource Tv.AccentInk.Color}" />
     <SolidColorBrush x:Key="Tv.AccentSoft" Color="{StaticResource Tv.AccentSoft.Color}" />
     <SolidColorBrush x:Key="Tv.Ready" Color="{StaticResource Tv.Ready.Color}" />
     <SolidColorBrush x:Key="Tv.Attention" Color="{StaticResource Tv.Attention.Color}" />

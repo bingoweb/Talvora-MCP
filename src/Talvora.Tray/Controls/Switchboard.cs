@@ -709,10 +709,15 @@ internal sealed class Switchboard : Canvas
     {
         if (Children.Count == 0) return;
         var places = Arrange();
+        var dpi = VisualTreeHelper.GetDpi(this).PixelsPerDip;
         for (var i = 0; i < Children.Count && i < places.Count; i++)
         {
             var spot = (FrameworkElement)Children[i];
-            spot.Width = 150;
+            // D156: the focus frame encloses the lamp word, which starts 136 px into the box (socket centre 54 + 82).
+            var word = i < _sockets.Count ? Lamp(_sockets[i].State).Text : string.Empty;
+            var wordWidth = new FormattedText(word, Turkish, System.Windows.FlowDirection.LeftToRight,
+                Faces[3], 15, Brushes.Black, dpi).WidthIncludingTrailingWhitespace;
+            spot.Width = Math.Max(150, Math.Ceiling(136 + wordWidth + 12));
             spot.Height = 110;
             SetLeft(spot, places[i].SocketCenter.X - 54);
             SetTop(spot, places[i].SocketCenter.Y - 40);
