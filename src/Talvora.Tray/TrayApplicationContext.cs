@@ -853,6 +853,12 @@ internal sealed partial class TrayApplicationContext : ApplicationContext
             SetGiteaStatus(status);
             _giteaTimer.Interval = 10_000;
 
+            if (!_giteaRecoveryState.ConfirmUnhealthy())
+            {
+                TrayLog.Write($"Gitea health check not ready ({_giteaRecoveryState.UnhealthyPolls}/3): {status.Detail}");
+                return;
+            }
+
             var nowUtc = DateTimeOffset.UtcNow;
             if (!_giteaRecoveryState.CanAttempt(nowUtc))
             {

@@ -9,6 +9,7 @@ internal sealed record ManagedMcpRecoveryFailure(
 
 internal sealed class ManagedMcpRecoveryState
 {
+    private const int ConfirmationPolls = 3;
     private DateTimeOffset? _firstFailureAtUtc;
 
     public ManagedMcpRecoveryState(string mcpId)
@@ -20,6 +21,14 @@ internal sealed class ManagedMcpRecoveryState
     public string McpId { get; }
 
     public int ConsecutiveFailures { get; private set; }
+
+    public int UnhealthyPolls { get; private set; }
+
+    public bool ConfirmUnhealthy()
+    {
+        UnhealthyPolls++;
+        return UnhealthyPolls >= ConfirmationPolls;
+    }
 
     public DateTimeOffset NextAttemptAtUtc { get; private set; } =
         DateTimeOffset.MinValue;
@@ -67,6 +76,7 @@ internal sealed class ManagedMcpRecoveryState
     {
         var hadSeriousIncident = SeriousIncidentNotified;
 
+        UnhealthyPolls = 0;
         ConsecutiveFailures = 0;
         _firstFailureAtUtc = null;
         NextAttemptAtUtc = DateTimeOffset.MinValue;
@@ -77,6 +87,7 @@ internal sealed class ManagedMcpRecoveryState
 
     public void ResetForManualAction()
     {
+        UnhealthyPolls = 0;
         ConsecutiveFailures = 0;
         _firstFailureAtUtc = null;
         NextAttemptAtUtc = DateTimeOffset.MinValue;

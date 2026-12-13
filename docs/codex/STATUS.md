@@ -36,8 +36,8 @@ Legend: `[ ]` todo · `[x]` done · `[~]` done but waiting for user evidence · 
 - [x] D153 — the service answers STOP within five seconds, so the installer never has to kill it (user request 2026-12-09); installed accda5b, both installed smokes green, CI 48344736671 green (6 min 15 s); in-flight redeploy accepted in audit 74.
 - [x] D157 — the web tools present themselves as the current Chrome, and a refused download tries again once as Talvora (user decision 2026-12-06, confirmed 2026-12-10); installed b0bce19, both installed smokes green, live Chrome identity and cache verified, CI 49019333312 green (6 min 14 s).
 - [x] D155 — secret masking and output parsing ignore the machine's Turkish culture (audit 74); installed 8a936e9, both installed smokes green, CI 49020975204 green (7 min 12 s).
-- [x] D154 — CI uses modern-tara 0.9.1 (audit 74); signed-in Full gate 79 checks green; CI follows the push.
-- [ ] D160 — Gitea is repaired only after three unhealthy polls in a row (Claude, 2026-12-13)
+- [x] D154 — CI uses modern-tara 0.9.1 (audit 74); signed-in Full gate 79 checks green; CI 49110259945 green (4 min 36 s).
+- [~] D160 — Gitea is repaired only after three unhealthy polls in a row (Claude, 2026-12-13); signed-in Full gate green; live pending: clean-HEAD deploy, both installed smokes, CI; then Claude's repairs-per-day observation.
 - [ ] D159 — "son 24 saatte N otomatik onarım" counts only the last 24 hours (Claude, 2026-12-13)
 - [x] D148 — the release test pins its real-run gates, refuses an old version, and GitHub keeps the newest five releases (audit 73); release 0.0.3.0 run 49098677425: the trim step ran and GitHub lists exactly five releases (Claude, 2026-12-13).
 - [~] D150 — a release build offers a new release and installs it with one click (user decision 2026-12-06); live pending (Claude): the next release offered and installed through "Şimdi güncelle" on a release build.
@@ -67,6 +67,12 @@ Legend: `[ ]` todo · `[x]` done · `[~]` done but waiting for user evidence · 
 
 
 ## Log
+
+- 2026-12-13 — D160 (ChatGPT): baseline Changed gate 9/0 and D154 CI 49110259945 green (4 min 36 s). Red first: CS1061 for missing ConfirmUnhealthy and UnhealthyPolls. Three-poll confirmation added only to Gitea; healthy/manual reset clears the count. D160_GITEA_REPAIR_NEEDS_THREE_POLLS_GREEN and CONTROL_CENTER_REPAIR_SOURCE_GREEN; modern-tara 0.9.1 exit 0, zero findings; signed-in Full gate 79 checks, 0 errors, Hepsi geçti. Context7 not required. Gitea #9 comment 340. Clean-HEAD deploy, installed smokes and CI follow the commit; 24-hour repair count remains Claude's live observation.
+  - Self-review — cosmetics: no visual changes.
+  - Self-review — usability: brief unhealthy polls no longer start a repair.
+  - Self-review — Turkish: no user-facing copy changes.
+  - Self-review — correctness and security: timeout, timers, backoff, other recovery and manual repair unchanged; no test skipped.
 
 - 2026-12-13 — D154 (ChatGPT): baseline Changed gate 9/0 and CI 49104902172 green (21 s). D155 acceptance closed: installed 8a936e9, both installed smokes green, CI 49020975204 green (7 min 12 s). CI modern-tara action pinned to the prescribed v0.9.1 SHA; fixed facts updated. Exact pin check red then green; QUALITY_GATE_MODERN_GREEN; modern-tara 0.9.1 gate exit 0, zero findings. First Full gate failed ProcessRunnerRegression (output-drain deadline; no parent output), isolated rerun green; unchanged Full rerun 79 checks, 0 errors, Hepsi geçti. No Context7 lookup or deployment required. Gitea #9 comment 339. CI pending until push.
   - Self-review — cosmetics: no visual changes.

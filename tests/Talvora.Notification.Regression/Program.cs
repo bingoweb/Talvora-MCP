@@ -97,6 +97,11 @@ internal static partial class Program
             Console.WriteLine("D104V_CARD_TEXT_GREEN");
             return 0;
         }
+        if (Environment.GetCommandLineArgs().Contains("--d160-only", StringComparer.Ordinal))
+        {
+            AssertD160GiteaRepairNeedsThreePolls();
+            return 0;
+        }
         if (Environment.GetCommandLineArgs().Contains("--d95-only", StringComparer.Ordinal))
         {
             await AssertD95CommandErrorLinesAsync();
@@ -247,6 +252,7 @@ internal static partial class Program
         AssertD112vRulerNeedsTwoBlocks();
         await AssertD125FailureOutcomesAsync();
         AssertD104vCardText();
+        AssertD160GiteaRepairNeedsThreePolls();
         await AssertD105vCardStaysOnScreenInChildAsync();
         await AssertD99CardReuseInChildAsync();
         await AssertD109ShowSessionInChildAsync();
