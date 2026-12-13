@@ -68,6 +68,7 @@ Legend: `[ ]` todo · `[x]` done · `[~]` done but waiting for user evidence · 
 
 ## Log
 
+- 2026-12-13 — Claude, [C] CD2 (user: "bunu sen düzelt"): CD1's `-Install` handed the `.mcpb` to Desktop by file argument; no dialog appeared and Desktop stayed on bridge 1.0.0 for five days. Desktop 19.19808 (app.asar `ags`) drops `manifest` and `version` from `extensions-installations.json` rows on load and reads the installed folder's manifest, so `-Install` now updates the folder in place: `.tmp`-then-rename backup, mirror, smoke in the installed folder, restore from a separate folder on failure; rotation keeps the newest backup of every version. Installed bridge is now 1.1.0 (mcp-remote 0.18.0), smoke green there (228 tools); restore and rotation run on a copy (`artifacts/claude-desktop-kopru/geri-alma-testi.log`). hakem (Sonnet) findings applied.
 - 2026-12-13 — D160 (ChatGPT): baseline Changed gate 9/0 and D154 CI 49110259945 green (4 min 36 s). Red first: CS1061 for missing ConfirmUnhealthy and UnhealthyPolls. Three-poll confirmation added only to Gitea; healthy/manual reset clears the count. D160_GITEA_REPAIR_NEEDS_THREE_POLLS_GREEN and CONTROL_CENTER_REPAIR_SOURCE_GREEN; modern-tara 0.9.1 exit 0, zero findings; signed-in Full gate 79 checks, 0 errors, Hepsi geçti. Context7 not required. Gitea #9 comment 340. Clean-HEAD deploy, installed smokes and CI follow the commit; 24-hour repair count remains Claude's live observation.
   - Self-review — cosmetics: no visual changes.
   - Self-review — usability: brief unhealthy polls no longer start a repair.
