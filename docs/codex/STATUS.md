@@ -49,6 +49,7 @@ Legend: `[ ]` todo · `[x]` done · `[~]` done but waiting for user evidence · 
 - [ ] D131 — modern constructs in `Talvora.Shared`, `Talvora.Tray` and `Talvora.Installer` (P-63 decided: the three checksum-pinned tray sources stay unchanged)
 - [?] D132 — modern constructs in the C# test projects; waiting for D131
 - [x] D156 — Santral polish: the selection frame, the version row and the switches (Claude, audit 74); signed-in Full gate 79 checks green, Control Center smoke green, both themes checked; installed and CI with the next Claude deploy.
+- [x] D158 — Polish touches on the Control Center and the desktop card (Claude, user request 2026-12-13): one primary action, lamp halo, slip edge, history row frame, square diff frame; Penpot removed from the design specs.
 - [C] D118v — README and `docs/media` screenshots retaken without Penpot, both themes; DESIGN-SANTRAL and DESIGN-CONTROL-CENTER without Penpot (Claude; needs D118 installed)
 
 ## User queue
@@ -64,6 +65,12 @@ Legend: `[ ]` todo · `[x]` done · `[~]` done but waiting for user evidence · 
 
 
 ## Log
+
+- 2026-12-13 — Claude, [C] D158 (user: "tüm görünüm ve tasarımı elden geçir … masaüstü kartına da yansıt"): an independent Opus critique of 14 real renders gave 8 touches; applied the ones inside the specs' tokens: Genel bakış puts `Sorunu onar` first as a filled ink plate (SantralPrimary), lamp halo 18 DIP / alpha 110 (was 30 / 150), event slip shadow 1,2 DIP and slips aligned with their day heading, Çalışma günlüğü rows lose the square container outline (rounded slip only, selected edge Tv.Accent, focus 2 px Sn.Focus), the worklog card's diff frame is square (outer and inner radius 0, size unchanged); DESIGN-SANTRAL §7a and DESIGN-WORKLOG §7c record them, and both specs lose every Penpot mention (D118v). Reference copy WorklogCardView.xaml and SHA256SUMS updated. Dropped: the card separator no-break space, because changing the reference copy of a .cs file makes the Modern gate exit 2 (no .csproj above docs/codex/reference; tooling question for the next audit). Signed-in Full gate 79 checks, 0 errors, Hepsi geçti. (D158-gate-3.log); before/after renders checked in both themes. No Context7 lookup.
+  - Self-review — cosmetics: only existing tokens; renders checked in Gece and Gündüz; the code terminal keeps its height.
+  - Self-review — usability: the repair action is first and distinct; keyboard focus still visible on every changed control.
+  - Self-review — Turkish: no copy changed.
+  - Self-review — correctness and security: XAML only; no logic or measured value changed.
 
 - 2026-12-13 — Claude, [C] D156: the switchboard hotspot widens to enclose its lamp word (136 DIP + measured word width + 12, minimum 150), so the keyboard focus frame no longer cuts "hazır"/"dikkat"; Settings → Hakkında value column is one shared Auto column (min 220) and the version text no longer wraps inside the date; WPF-UI ToggleSwitch "on" brushes live in both token dictionaries (Tv.Accent track, Tv.AccentInk knob) so the switch follows Gündüz and Gece instead of the Windows accent. Signed-in Full gate 79 checks, 0 errors, Hepsi geçti. (D156-gate.log), Changed gate after the token move 18 checks green; Control Center smoke renders checked in both themes. No Context7 lookup.
   - Self-review — cosmetics: frame encloses the word in both themes; switch brass in both themes; no other surface touched.

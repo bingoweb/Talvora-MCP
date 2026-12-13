@@ -10,6 +10,15 @@
             <Setter Property="HorizontalContentAlignment" Value="Stretch" />
             <Setter Property="Foreground" Value="{DynamicResource Tv.Text}" />
             <Setter Property="Background" Value="{DynamicResource Tv.Surface}" />
+            <!-- Polish: the row's own rounded slip is the only frame; no square selection or focus outline around it. -->
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListBoxItem">
+                        <ContentPresenter />
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
             <Style.Triggers>
                 <Trigger Property="IsSelected" Value="True">
                     <Setter Property="Background" Value="{DynamicResource Tv.AccentSoft}" />
@@ -206,8 +215,22 @@
                     <ListBox.ItemTemplate>
                         <DataTemplate>
                             <Border Background="{Binding RelativeSource={RelativeSource AncestorType=ListBoxItem}, Path=Background}"
-                                    BorderBrush="{DynamicResource Tv.Border}" BorderThickness="1"
                                     CornerRadius="{DynamicResource Tv.Radius.M}" Padding="12">
+                                <Border.Style>
+                                    <Style TargetType="Border">
+                                        <Setter Property="BorderBrush" Value="{DynamicResource Tv.Border}" />
+                                        <Setter Property="BorderThickness" Value="1" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True">
+                                                <Setter Property="BorderBrush" Value="{DynamicResource Tv.Accent}" />
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding IsKeyboardFocused, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True">
+                                                <Setter Property="BorderBrush" Value="{DynamicResource Sn.Focus}" />
+                                                <Setter Property="BorderThickness" Value="2" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Border.Style>
                                 <StackPanel>
                                     <TextBlock Style="{StaticResource HistoryProject}" />
                                     <TextBlock Text="{Binding Header.ActorName}" Style="{StaticResource Tv.Type.Caption}" />

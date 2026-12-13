@@ -602,12 +602,12 @@ internal sealed class Switchboard : Canvas
         var c = ((SolidColorBrush)colour).Color;
         if (!_halos.TryGetValue(c, out var halo))
         {
-            halo = Frozen(new RadialGradientBrush(Color.FromArgb(150, c.R, c.G, c.B), Color.FromArgb(0, c.R, c.G, c.B)));
+            halo = Frozen(new RadialGradientBrush(Color.FromArgb(110, c.R, c.G, c.B), Color.FromArgb(0, c.R, c.G, c.B)));
             _halos[c] = halo;
         }
         // SN9: one cached halo per colour; the breath only changes the opacity of halo, lamp and highlight.
         dc.PushOpacity(intensity);
-        dc.DrawEllipse(halo, null, p, 30, 30);
+        dc.DrawEllipse(halo, null, p, 18, 18);
         dc.DrawEllipse(colour, null, p, 9, 9);
         dc.DrawEllipse(LampHighlight, null, new Point(p.X - 3, p.Y - 3), 2.6, 2.6);
         dc.Pop();

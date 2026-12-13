@@ -13,7 +13,7 @@ Talvora quietly watches a workstation the way an observatory watches the sky: a 
 Two signature elements, used sparingly:
 
 1. **Nabız (Pulse) ring** — a circular gauge in the header area. It is split into one arc segment per managed component; each segment takes the component's state colour. When everything is ready, the ring carries the only gradient in the product (the *Aurora*: turquoise → violet) and breathes very slowly (opacity 0.85 ↔ 1.0, 6 s). When something needs attention, the gradient disappears, the affected segment shows its state colour and the breathing stops (stillness = "look here").
-2. **Bağlantı zinciri (Connection chain)** — a horizontal constellation that draws the real topology: *Bu bilgisayar → Talvora çekirdeği → Dev / Admin yüzeyleri → Güvenli tüneller → ChatGPT Business*, with branches for the Gitea chain and Penpot. Lines between healthy nodes carry a slow dash flow (direction = data direction); a broken link shows a gap with a small state glyph; on-demand components are drawn as hollow nodes (neutral, not red).
+2. **Bağlantı zinciri (Connection chain)** — a horizontal constellation that draws the real topology: *Bu bilgisayar → Talvora çekirdeği → Dev / Admin yüzeyleri → Güvenli tüneller → ChatGPT Business*, with a branch for the Gitea chain. Lines between healthy nodes carry a slow dash flow (direction = data direction); a broken link shows a gap with a small state glyph; on-demand components are drawn as hollow nodes (neutral, not red).
 
 Everything else is restrained: flat surfaces, 1 px borders, generous spacing, one accent.
 
@@ -130,8 +130,8 @@ Numbers in tiles use `Typography.NumeralAlignment="Tabular"`.
 ```
 ┌──────────────────────────────────────────────────────────────────────────────────────┐
 │  ╭──────────╮   Her şey yolunda.                                    [ Yenile ]        │ hero band (XL radius)
-│  │  ◜‾‾◝    │   5 bileşenin 4'ü hazır, Penpot isteğe bağlı kapalı.                    │
-│  │ (  4/5 ) │   Son kontrol 14:32 · Talvora 3.1.0                                    │
+│  │  ◜‾‾◝    │   4 bileşenin 3'ü hazır.                                               │
+│  │ (  3/4 ) │   Son kontrol 14:32 · Talvora 3.1.0                                    │
 │  │  ◟__◞    │                                                                        │
 │  ╰──────────╯   (attention variant)  Talvora Admin tüneli yeniden bağlanıyor.         │
 │   Nabız 112px                        [ Sorunu onar ]  [ Ayrıntılar ]                  │
@@ -140,9 +140,9 @@ Numbers in tiles use `Typography.NumeralAlignment="Tabular"`.
 │   ●────────●═══════●───────────●- - - -◌                                              │
 │  Bu bilgisayar  Talvora  Dev/Admin   Güvenli     ChatGPT                              │
 │                 çekirdeği yüzeyleri  tüneller    Business                             │
-│                    └──●──●──● Gitea · Proxy · Gitea MCP     ◌ Penpot (isteğe bağlı)   │
+│                    └──●──●──● Gitea · Proxy · Gitea MCP                               │
 ├───────────────────────────────┬──────────────────────────────────────────────────────┤
-│  Hazır   4   Dikkat 1   Kapalı 1   Son 24 saatte 2 otomatik onarım                    │ one compact tile row (not 4 big cards)
+│  Hazır   3   Dikkat 1   Kapalı 0   Son 24 saatte 2 otomatik onarım                    │ one compact tile row (not 4 big cards)
 ├───────────────────────────────┴──────────────────────────────────────────────────────┤
 │  HİZMETLER                                         [ Bileşen ara… ] [ Tümü ▾ ]       │
 │  ┌────────────────────────────────────────────────────────────────────────────────┐  │
@@ -150,7 +150,6 @@ Numbers in tiles use `Typography.NumeralAlignment="Tabular"`.
 │  │ [logo] Talvora Dev        Tünel         ● Hazır        2 dk önce        ⋯      │  │
 │  │ [logo] Talvora Admin      Tünel         ▲ Dikkat       az önce          ⋯      │  │
 │  │ [logo] Gitea              Yerel zincir  ● Hazır        1 dk önce        ⋯      │  │
-│  │ [logo] Penpot             İsteğe bağlı  ○ Kapalı       —                ⋯      │  │
 │  └────────────────────────────────────────────────────────────────────────────────┘  │
 │                                                         (≥1360 px: right column     │
 │                                                          "Son olaylar", 6 items)     │

@@ -44,6 +44,31 @@
                 </Setter.Value>
             </Setter>
         </Style>
+        <!-- Polish: the one action the headline asks for is a filled ink plate; the rest stay outlined plates (DESIGN-SANTRAL §10). -->
+        <Style x:Key="SantralPrimary" TargetType="Button" BasedOn="{StaticResource SantralButton}">
+            <Setter Property="Foreground" Value="{DynamicResource Sn.Panel}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Plate" Background="{DynamicResource Sn.Ink}"
+                                BorderBrush="{DynamicResource Sn.Ink}" BorderThickness="1" CornerRadius="4"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Plate" Property="Background" Value="{DynamicResource Sn.InkMuted}"/>
+                                <Setter TargetName="Plate" Property="BorderBrush" Value="{DynamicResource Sn.InkMuted}"/>
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="Plate" Property="BorderBrush" Value="{DynamicResource Sn.Brass}"/>
+                                <Setter TargetName="Plate" Property="BorderThickness" Value="2"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
     </UserControl.Resources>
     <Grid>
         <Grid Margin="16,4,24,20" MaxWidth="1600">
@@ -102,13 +127,13 @@
                     <TextBlock Text="{Binding StatusLine}" Style="{StaticResource Tv.Type.Mono}"
                                Foreground="{DynamicResource Sn.InkFaint}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"/>
                     <StackPanel Orientation="Horizontal" Margin="0,14,0,0">
+                        <Button Content="Sorunu onar" Click="OnRepair" Style="{StaticResource SantralPrimary}"
+                                AutomationProperties.Name="Sorunu onar"
+                                Visibility="{Binding CanRepair, Converter={StaticResource OverviewBool}}"/>
                         <Button Content="Yenile" Click="OnRefresh" Style="{StaticResource SantralButton}"
                                 AutomationProperties.Name="Yenile"/>
                         <Button Content="{Binding UpdateCheckButtonText}" Click="OnCheckUpdates" Style="{StaticResource SantralButton}"
                                 IsEnabled="{Binding CanCheckUpdates}" AutomationProperties.Name="Güncellemeleri denetle"/>
-                        <Button Content="Sorunu onar" Click="OnRepair" Style="{StaticResource SantralButton}"
-                                AutomationProperties.Name="Sorunu onar"
-                                Visibility="{Binding CanRepair, Converter={StaticResource OverviewBool}}"/>
                         <Button Content="Ayrıntılar" Click="OnDetails" Style="{StaticResource SantralButton}"
                                 AutomationProperties.Name="Ayrıntılar"
                                 Visibility="{Binding CanRepair, Converter={StaticResource OverviewBool}}"/>

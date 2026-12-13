@@ -58,18 +58,17 @@ Theme names in Ayarlar → Görünüm: **Sistem · Gündüz · Gece vardiyası**
                    ╲                ╲              ╲         ╱
  · · · · · · · · · ·╲· · · · · · · · ╲· · · · · · · ╲· · ·╱· · · · · · · · · ·
  BU BİLGİSAYAR       ╲                ╲              ╲  ╱
-          (◉) ● hazır   (◉) ● hazır   (◉) ● hazır   (◉) ● hazır   (◌) ○ kapalı
-          Çekirdek        Dev            Admin          Gitea         Penpot
-                                                                    isteğe bağlı
+          (◉) ● hazır   (◉) ● hazır   (◉) ● hazır   (◉) ● hazır
+          Çekirdek        Dev            Admin          Gitea
  Her şey yolunda.                                      ┌──────────────────────┐
- 4 hat açık · Penpot isteğe bağlı olarak kapalı        │ 16:24:07  OLAY 0038  │
+ 4 hat açık                                            │ 16:24:07  OLAY 0038  │
  son kontrol 16:24                                     │ Talvora Admin hattı… │
                                                        └──────────────────────┘
 ```
 
-- One socket per managed service (registry order, Talvora core first); one outside line per socket that has a remote side. Mapping: core (`/mcp`) ↔ **YEREL** (sub-label = client names seen in the last 60 min from SN1, joined with " · ", else "istemci yok"); Dev (`/mcp/dev`) ↔ **CHATGPT · Dev**; Admin (`/mcp/admin`) ↔ **CHATGPT · Admin**; Gitea MCP ↔ **CHATGPT · Gitea**; Penpot ↔ no outside line (socket only; dashed ring while off).
+- One socket per managed service (registry order, Talvora core first); one outside line per socket that has a remote side. Mapping: core (`/mcp`) ↔ **YEREL** (sub-label = client names seen in the last 60 min from SN1, joined with " · ", else "istemci yok"); Dev (`/mcp/dev`) ↔ **CHATGPT · Dev**; Admin (`/mcp/admin`) ↔ **CHATGPT · Admin**; Gitea MCP ↔ **CHATGPT · Gitea**.
 - The services list leaves the overview: the switchboard **is** the list. Clicking (or Enter on) a socket or its outside line opens that service's detail. `Hizmetler` in the rail keeps the full table.
-- Under each outside line: measured call count since the service started (`{n} çağrı`, `tr-TR` grouping) and on hover the last call time. Gitea and Penpot show `—`.
+- Under each outside line: measured call count since the service started (`{n} çağrı`, `tr-TR` grouping) and on hover the last call time. Gitea shows `—`.
 - The status sentence is the existing `StatusNarrator` output (copy deck §9), set in Display; sub-line Body muted.
 - The most recent event appears as one slip (§6) bottom right; click opens Olaylar.
 - Width < 1000 px: rows wrap to two columns per row, cables re-route; below 760 px the switchboard collapses to a vertical list of socket rows with lamps (no cables).
@@ -98,6 +97,13 @@ Paper strip on `Sn.Slip`, perforation dots along the top edge, 1° tilt, soft sh
 - **Ayarlar ve kurulum**: stepper drawn as a cable plugging into three sockets (Talvora çekirdeği · Güvenli tüneller · ChatGPT Business bağlantısı); texts unchanged.
 - **Shell**: wordmark `TALVORA` + `KONTROL MERKEZİ` light, clock in Mono, rail on `Sn.Panel` with brass selection bar (3 px `Sn.Brass`), window title stays "Talvora Kontrol Merkezi".
 - **New-version dot** (RL5, fixed by D75): while a newer release is known, `Ayarlar ve kurulum` shows a 6 px `Tv.Accent` dot on its icon's top-right corner, item-relative (`HorizontalAlignment="Left"`, `Margin="31,14,0,0"` in the item template's own grid), so the collapsed rail never clips it; screen readers hear "Yeni sürüm hazır" (the item's help text). The Control Center smoke checks that no element between the dot and its rail item clips it.
+
+### 7a. Polish (Claude, 2026-12-13, `[C]` D158)
+
+- **One primary action:** on Genel bakış the action the headline asks for (`Sorunu onar`) comes first as a filled ink plate (`Sn.Ink` fill and edge, `Sn.Panel` text, hover `Sn.InkMuted`, keyboard focus 2 px `Sn.Brass`); the other actions stay outlined `SantralButton` plates.
+- **Lamp halo:** radius 18 DIP (was 30), centre alpha 110 (was 150), so a lit lamp glows without smearing on Gündüz.
+- **Event slip:** the paper shadow is a 1,2 DIP edge (was 4,6) and slips start on the same left edge as their day heading.
+- **Çalışma günlüğü list:** the rounded row is the only frame; selected row edge `Tv.Accent`, keyboard focus 2 px `Sn.Focus`; no square container outline.
 
 ## 8. Copy (additions to copy deck §9)
 

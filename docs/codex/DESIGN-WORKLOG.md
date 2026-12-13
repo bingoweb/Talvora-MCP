@@ -489,6 +489,10 @@ builds each fixture as a protocol frame and draws it with the mapper's own funct
 
 Built by Claude on 2026-11-01 (WL1 + UI12 + UI12b + D24 + UI12c + UI12d). The preview harness (`Talvora.Tray.exe --worklog-preview <dir>`) renders every state; fixture durations there are labelled design fixtures, while the live card reads only WL1 measurements.
 
+### 7c. Polish (Claude, 2026-12-13, `[C]` D158)
+
+- The diff pane's double frame is square (outer and inner `CornerRadius` 0), matching its own `═╡ diff ╞═` box-drawing title; its size is unchanged, so the vertical code view keeps every line.
+
 ## 8. Control Center integration
 
 - New rail item **"Çalışma günlüğü"** (between "Hizmetler" and "Bağlantı zinciri" in `DESIGN-CONTROL-CENTER.md` §4) listing sessions (project, actor, start/end, steps, files changed, outcome) for the last 7 days, newest first; selecting a session shows its full timeline and evidence (redacted). Search and filters: project, actor, outcome.

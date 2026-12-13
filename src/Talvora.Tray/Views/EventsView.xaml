@@ -140,9 +140,9 @@
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
                                             <!-- SN5: each real event is a paper slip (DESIGN-SANTRAL §6). -->
-                                            <Grid Margin="4,0,12,14" HorizontalAlignment="Stretch"
+                                            <Grid Margin="0,0,12,14" HorizontalAlignment="Stretch"
                                                   AutomationProperties.Name="{Binding Title}">
-                                                <Border Background="{DynamicResource Sn.Shadow}" Margin="4,6,-4,-6" CornerRadius="2"/>
+                                                <Border Background="{DynamicResource Sn.Shadow}" Margin="1,2,-1,-2" CornerRadius="2"/>
                                                 <Border Background="{DynamicResource Sn.Slip}" CornerRadius="2" Padding="22,18,22,14">
                                                     <StackPanel>
                                                         <Grid>
