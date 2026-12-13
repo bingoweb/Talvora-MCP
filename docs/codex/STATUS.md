@@ -37,7 +37,9 @@ Legend: `[ ]` todo · `[x]` done · `[~]` done but waiting for user evidence · 
 - [x] D157 — the web tools present themselves as the current Chrome, and a refused download tries again once as Talvora (user decision 2026-12-06, confirmed 2026-12-10); installed b0bce19, both installed smokes green, live Chrome identity and cache verified, CI 49019333312 green (6 min 14 s).
 - [~] D155 — secret masking and output parsing ignore the machine's Turkish culture (audit 74); live pending: clean-HEAD deploy, both installed smokes, CI.
 - [ ] D154 — CI uses modern-tara 0.9.1 (audit 74)
-- [~] D148 — the release test pins its real-run gates, refuses an old version, and GitHub keeps the newest five releases (audit 73); release pending (Claude): the trim step's log at the next real release, and five releases on GitHub.
+- [ ] D160 — Gitea is repaired only after three unhealthy polls in a row (Claude, 2026-12-13)
+- [ ] D159 — "son 24 saatte N otomatik onarım" counts only the last 24 hours (Claude, 2026-12-13)
+- [x] D148 — the release test pins its real-run gates, refuses an old version, and GitHub keeps the newest five releases (audit 73); release 0.0.3.0 run 49098677425: the trim step ran and GitHub lists exactly five releases (Claude, 2026-12-13).
 - [~] D150 — a release build offers a new release and installs it with one click (user decision 2026-12-06); live pending (Claude): the next release offered and installed through "Şimdi güncelle" on a release build.
 - [~] D151 — "Güncellemeleri denetle" beside "Yenile" checks now and says what it found (user decision 2026-12-06); Overview button and result line approved in both themes (audit 74); visual check pending (Claude): the tray item's balloon on the installed build.
 - [~] D141 — the worklog tells the real reason in four more places (audit 71; user decision 2026-11-27); installed 6e694cd, both installed smokes green, CI 47685918069 green (5 min 7 s); visual pending (Claude): a failed run_process card with its error line after installation.
@@ -65,6 +67,8 @@ Legend: `[ ]` todo · `[x]` done · `[~]` done but waiting for user evidence · 
 
 
 ## Log
+
+- 2026-12-13 — Claude: cards D160 (Gitea repaired after one slow 2 s probe, 70 repairs in 34 h; confirm with three polls) and D159 (the repair count summed folded entries spanning 34 h); D148 closed by the 0.0.3.0 release run (five releases kept). Checked and not a defect: a locally built tagged commit says "Geliştirme sürümü" because only the release workflow stamps the version (`ReleaseCheckService`: `0.0.0.0-dev`). Still open: the card separator touch needs the Modern gate to accept reference copies of `.cs` files (decision at the next audit).
 
 - 2026-12-13 — Claude, [C] D118v and release 0.0.3.0: tag v0.0.3.0 on 6a6d3cd (CI 49098168543 green), release run 49098677425 green, release page lists Talvora-Kurulum-0.0.3.0.exe and SHA256SUMS.txt and is Latest. Installed 6a6d3cd locally (/healthz sourceCommit 6a6d3cd); the README pictures come from that live Control Center (window-guard PrintWindow, theme switched through UI Automation and put back to Gece), cropped above the release line. Open for the next audit: a locally built tagged commit still reads "Geliştirme sürümü" next to "yayımlanan en yeni sürüm 0.0.3.0"; the overview shows "son 24 saatte 71 otomatik onarım" (find what repairs that often); the card separator touch needs a decision on reference .cs copies and the Modern gate.
 
