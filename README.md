@@ -45,7 +45,7 @@ Get-FileHash .\Talvora-Kurulum-*.exe -Algorithm SHA256
 
 Kaldırmak için Windows Ayarları'ndaki uygulama listesinden Talvora'yı kaldırman yeterli. Kontrol Merkezi'nden sonradan kurduğun Gitea ve ChatGPT tüneli bu kaldırmaya dahil değil.
 
-Yeni sürümler doğrulandıkça aynı sayfaya gelir, her birinin Türkçe notu orada. Kontrol Merkezi günde bir kez yeni sürüm var mı diye bakar ve varsa haber verir; kendiliğinden bir şey indirip kurmaz.
+Yeni sürümler doğrulandıkça aynı sayfaya gelir, her birinin Türkçe notu orada. Kontrol Merkezi günde bir kez yeni sürüm var mı diye bakar, istersen **Güncellemeleri denetle** ile hemen de sordurabilirsin. Yeni sürüm varsa haber verir; **Şimdi güncelle**'ye bastığında kurulum dosyasını indirir, SHA-256 değerini `SHA256SUMS.txt` ile karşılaştırır ve kurar. Sen basmadan hiçbir şey indirip kurmaz.
 
 Kodu kendin derleyip kurmak istersen PowerShell 7, [global.json](global.json) dosyasındaki .NET SDK sürümü ve Chocolatey gerekir. Yönetici olarak açtığın bir terminalde:
 
@@ -75,4 +75,4 @@ Kendi kodum MIT lisanslı: [LICENSE](LICENSE). Kullandığım üçüncü taraf y
 
 ### In English
 
-I wrote Talvora for my own Windows machine. It runs as a Windows service and gives ChatGPT, Claude Code and Codex tools for real development work: careful source edits, builds and tests under your own account, Windows administration and Git. A Control Center shows its health, and a small desktop card shows what an agent is doing while it works. The interface is in Turkish. Talvora runs with LocalSystem rights and listens on 127.0.0.1 only, so install it on your own development machine and connect only clients you trust. The installer is on the [Releases](https://github.com/bingoweb/Talvora-MCP/releases/latest) page; it is not signed yet, so Windows SmartScreen may ask you to confirm. The code is MIT licensed.
+I wrote Talvora for my own Windows machine. It runs as a Windows service and gives ChatGPT, Claude Code and Codex tools for real development work: careful source edits, builds and tests under your own account, Windows administration and Git. A Control Center shows its health, and a small desktop card shows what an agent is doing while it works. The interface is in Turkish. Talvora runs with LocalSystem rights and listens on 127.0.0.1 only, so install it on your own development machine and connect only clients you trust. The installer is on the [Releases](https://github.com/bingoweb/Talvora-MCP/releases/latest) page; it is not signed yet, so Windows SmartScreen may ask you to confirm. The Control Center tells you about a new release and installs it, hash-checked, only when you click. The code is MIT licensed.
