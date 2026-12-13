@@ -50,7 +50,7 @@ Legend: `[ ]` todo · `[x]` done · `[~]` done but waiting for user evidence · 
 - [?] D132 — modern constructs in the C# test projects; waiting for D131
 - [x] D156 — Santral polish: the selection frame, the version row and the switches (Claude, audit 74); signed-in Full gate 79 checks green, Control Center smoke green, both themes checked; installed and CI with the next Claude deploy.
 - [x] D158 — Polish touches on the Control Center and the desktop card (Claude, user request 2026-12-13): one primary action, lamp halo, slip edge, history row frame, square diff frame; Penpot removed from the design specs.
-- [C] D118v — README and `docs/media` screenshots retaken without Penpot, both themes; DESIGN-SANTRAL and DESIGN-CONTROL-CENTER without Penpot (Claude; needs D118 installed)
+- [x] D118v — README screenshots retaken from the installed 0.0.3.0 source build (6a6d3cd), both themes, no Penpot; design specs without Penpot (in D158).
 
 ## User queue
 
@@ -65,6 +65,8 @@ Legend: `[ ]` todo · `[x]` done · `[~]` done but waiting for user evidence · 
 
 
 ## Log
+
+- 2026-12-13 — Claude, [C] D118v and release 0.0.3.0: tag v0.0.3.0 on 6a6d3cd (CI 49098168543 green), release run 49098677425 green, release page lists Talvora-Kurulum-0.0.3.0.exe and SHA256SUMS.txt and is Latest. Installed 6a6d3cd locally (/healthz sourceCommit 6a6d3cd); the README pictures come from that live Control Center (window-guard PrintWindow, theme switched through UI Automation and put back to Gece), cropped above the release line. Open for the next audit: a locally built tagged commit still reads "Geliştirme sürümü" next to "yayımlanan en yeni sürüm 0.0.3.0"; the overview shows "son 24 saatte 71 otomatik onarım" (find what repairs that often); the card separator touch needs a decision on reference .cs copies and the Modern gate.
 
 - 2026-12-13 — Claude, release 0.0.3.0 prepared: notes `docs/releases/0.0.3.0.md` (one-click update D150/D151, base release D149, service stop D153, Chrome identity D157, Turkish-culture masking D155, excludesFile D140, .NET 11, Penpot/Stitch removed, polish D156/D158); README update paragraph now describes the hash-checked one-click update. Proof on fd67bd5: signed-in Full gate 79/0 (D158-gate-3.log), installed fd67bd5 with both installed smokes green, CI 49097598925 green. The tag waits for this commit's CI. D118v pictures follow from the released build.
 
