@@ -46,7 +46,7 @@ Legend: `[ ]` todo · `[x]` done · `[~]` done but waiting for user evidence · 
 - [~] D145 — a failed web request says what really happened (audit 72); installed 7a6d0e8, both installed smokes green, CI 47782711403 green (5 min 11 s); visual pending (Claude): a failed download card after installation.
 - [~] D136 — the service runs user-session commands through `talvora-user-runner`; installed e075b37, both installed smokes green, whoami msi\tayla exit 0 (60 ms), CI 47790832662 green (5 min 25 s); live pending (Claude, next audit): ToolCallTrace elapsed against the week before and LocalSystem Claude smoke.
 - [~] D133 — the worklog follows the shared CI wait tool `ci-bekle` (audit 71: the green form seen live four times; visual pending (Claude): the running and red forms of a real push)
-- [ ] D119 — the installer removes what Talvora put on the machine for Penpot (D117 and D118 done)
+- [~] D119 — the installer removes what Talvora put on the machine for Penpot (D117 and D118 done); live pending: clean-HEAD deployment, both installed smokes, three cleanup checks and CI.
 - [?] D122 — the installer removes the Stitch tools folder; waiting for D119
 - [ ] D131 — modern constructs in `Talvora.Shared`, `Talvora.Tray` and `Talvora.Installer` (P-63 decided: the three checksum-pinned tray sources stay unchanged)
 - [?] D132 — modern constructs in the C# test projects; waiting for D131
@@ -65,8 +65,15 @@ Legend: `[ ]` todo · `[x]` done · `[~]` done but waiting for user evidence · 
 
 (The agent adds one line per observation outside the current card: `file:line — what was seen`. Do not fix them.)
 
+- STATUS.md:19 — the signed-in PATH resolves modern-tara 0.10.0, while Fixed facts and CI pin 0.9.1; D119 local gate passed. No toolchain change made.
 
 ## Log
+
+- 2026-12-14 — D119 (ChatGPT): baseline Changed gate 9/0, windows-ci 49123028616 green (24 s). Native installer source regression red first (exit 1); ownership-aware Penpot task retirement, reparse-point protection and one-time marker added; obsolete ACL, uninstall copy and reset keep rule removed. NATIVE_INSTALLER_SOURCE_GREEN and R3_SAFE_RESET_GREEN. modern-tara 0.10.0 exit 0, zero findings; signed-in Full gate 79/0, Hepsi geçti.; git diff --check green. No Context7 lookup per card. Docker untouched. Gitea #9 comment 342. Clean-HEAD deployment, installed smokes, three live cleanup checks and CI pending until commit.
+  - Self-review — cosmetics: no layout change; only the prescribed uninstall text.
+  - Self-review — usability: the installer retires the removed component without failing installation.
+  - Self-review — Turkish: prescribed uninstall text preserved.
+  - Self-review — correctness and security: exact task name and XML ownership checked, reparse points preserved, bounded cleanup reused; Docker untouched, no test skipped.
 
 - 2026-12-13 — P-64 / D159 (ChatGPT): baseline Changed gate 9/0; CI 49121808090 green (5 min 34 s). D160 installed 0c5f17d at 17:00:26 +03:00; /healthz matches, metadata smoke green, full installed smoke green after setting TALVORA_USER_RUNNER_PATH to the existing release runner (first run failed because the variable was unset), CI 49117715985 green (6 min 9 s); only the next-day measurement remains for Claude. D159's prescribed 20-hour gap violates its six-hour dedup window; D44's timestamp-less fixture expects two while the new legacy fallback requires one. P-64 proposes corrected times and explicit known timestamps without weakening D44. Gitea #9 comment 341. No source changes; no Context7 or deployment required for the proposal.
   - Self-review — cosmetics: no visual change.

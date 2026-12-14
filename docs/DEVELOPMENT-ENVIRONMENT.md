@@ -98,7 +98,7 @@ Talvora runs as a Windows service and inherits its process environment at servic
 
 ## Safe reset regression
 
-Normal updates use the canonical installer; the destructive `scripts/Reset-And-Install.ps1` is a separate operation requiring `-ConfirmReset`. Run `pwsh -File scripts/Reset-And-Install.ps1 -WhatIf` to preview the exact targets without changing anything. It creates a timestamped `%ProgramData%\TalvoraBackups\` archive before deleting files or registration state. `Secrets` is permanently out of scope. Other protected data (`Backups`, `Penpot*`, `ssh`, tunnel `state`/DPAPI) requires the explicit `-IncludeUserData` opt-in to be included in reset.
+Normal updates use the canonical installer; the destructive `scripts/Reset-And-Install.ps1` is a separate operation requiring `-ConfirmReset`. Run `pwsh -File scripts/Reset-And-Install.ps1 -WhatIf` to preview the exact targets without changing anything. It creates a timestamped `%ProgramData%\TalvoraBackups\` archive before deleting files or registration state. `Secrets` is permanently out of scope. Other protected data (`Backups`, `ssh`, tunnel `state`/DPAPI) requires the explicit `-IncludeUserData` opt-in to be included in reset.
 
 `pwsh -File tests/ResetAndInstallSafetyRegression.ps1` exercises the hidden TEMP-only `-TestRoot` fixture without touching real Windows services, registry, installations or credentials. It checks WhatIf, mandatory confirmation, archive separation, protected paths, opt-in behavior and exact-name shortcut deletion. Do not execute an actual reset to verify the test.
 

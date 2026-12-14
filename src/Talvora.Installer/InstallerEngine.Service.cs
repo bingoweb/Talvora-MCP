@@ -21,6 +21,9 @@ private static async Task RemoveLegacyInstallationAsync(
         await RetireLegacyPlaywrightMcpAsync(
             installUser,
             cancellationToken);
+        await RetireLegacyPenpotAsync(
+            installUser,
+            cancellationToken);
 
         var programFiles = Environment.GetFolderPath(
             Environment.SpecialFolder.ProgramFiles);

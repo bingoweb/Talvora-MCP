@@ -62,7 +62,7 @@ internal sealed record SetupCopy(
             WindowTitle: "Talvora'yı kaldır",
             WordmarkWord: "KALDIRMA",
             ReadyHeadline: "Talvora bu bilgisayardan kaldırılacak.",
-            ReadyBody: "Windows hizmeti, Kontrol Merkezi, Başlat menüsü kısayolu ve Codex kaydı silinir. Kontrol Merkezi'nden kurduğun ek bileşenler (Gitea, Penpot, ChatGPT tüneli) bu kaldırmaya dahil değildir.",
+            ReadyBody: "Windows hizmeti, Kontrol Merkezi, Başlat menüsü kısayolu ve Codex kaydı silinir. Kontrol Merkezi'nden kurduğun ek bileşenler (Gitea, ChatGPT tüneli) bu kaldırmaya dahil değildir.",
             PrimaryReady: "Kaldır",
             WorkingHeadline: "Talvora kaldırılıyor…",
             DoneHeadline: "Talvora kaldırıldı.",

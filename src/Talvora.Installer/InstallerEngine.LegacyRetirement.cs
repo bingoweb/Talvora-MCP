@@ -11,6 +11,8 @@ internal static partial class InstallerEngine
         "Talvora Playwright MCP";
     private const string LegacyPlaywrightRetirementMarkerName =
         "playwright-mcp-retired-v1.json";
+    private const string LegacyPenpotTaskName = "Talvora Penpot MCP";
+    private const string LegacyPenpotRetirementMarkerName = "penpot-retired-v1.json";
 
     private sealed record LegacyPlaywrightTaskOwnership(
         bool Exists,
@@ -122,6 +124,159 @@ internal static partial class InstallerEngine
 
         InstallerLog.Write(
             $"Legacy Playwright MCP retirement completed. Root={legacyRoot}; TaskOwned={task.Owned}");
+    }
+
+    private static async Task RetireLegacyPenpotAsync(
+        InstallUserContext installUser,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            var markerPath = Path.Combine(
+                installUser.LocalAppData,
+                "Talvora",
+                "Migrations",
+                LegacyPenpotRetirementMarkerName);
+            if (File.Exists(markerPath))
+            {
+                return;
+            }
+
+            var taskFilePath = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.Windows),
+                "System32",
+                "Tasks",
+                LegacyPenpotTaskName);
+            var query = await RunLegacyScheduledTaskAsync(
+                allowNonZero: true,
+                cancellationToken,
+                "/Query",
+                "/TN",
+                LegacyPenpotTaskName,
+                "/XML");
+            if (query.TimedOut || (query.ExitCode != 0 && File.Exists(taskFilePath)))
+            {
+                throw new InvalidOperationException(
+                    "Legacy Penpot scheduled task configuration could not be queried.");
+            }
+
+            var taskWasPresent = query.ExitCode == 0;
+            var taskWasOwned = taskWasPresent && IsOwnedLegacyPenpotTaskXml(query.StandardOutput);
+            if (taskWasOwned)
+            {
+                _ = await RunLegacyScheduledTaskAsync(
+                    allowNonZero: true,
+                    cancellationToken,
+                    "/End",
+                    "/TN",
+                    LegacyPenpotTaskName);
+                _ = await RunLegacyScheduledTaskAsync(
+                    allowNonZero: true,
+                    cancellationToken,
+                    "/Delete",
+                    "/TN",
+                    LegacyPenpotTaskName,
+                    "/F");
+                if (File.Exists(taskFilePath))
+                {
+                    throw new InvalidOperationException(
+                        "Owned legacy Penpot scheduled task could not be deleted.");
+                }
+            }
+            else if (taskWasPresent)
+            {
+                InstallerLog.Write(
+                    "Scheduled task named 'Talvora Penpot MCP' was preserved because legacy Talvora ownership could not be proven.");
+            }
+
+            var talvoraRoot = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData),
+                "Talvora");
+            var folder = Path.Combine(talvoraRoot, "Penpot");
+            if (IsLegacyPenpotReparsePoint(talvoraRoot) || IsLegacyPenpotReparsePoint(folder))
+            {
+                InstallerLog.Write("Legacy Penpot directory retirement skipped because the path contains a reparse point.");
+                return;
+            }
+
+            var folderRemoved = Directory.Exists(folder);
+            if (folderRemoved)
+            {
+                await TryDeleteDirectoryAsync(folder, cancellationToken);
+            }
+
+            var markerDirectory = Path.GetDirectoryName(markerPath)
+                ?? throw new InvalidOperationException(
+                    "Legacy Penpot retirement marker directory could not be resolved.");
+            Directory.CreateDirectory(markerDirectory);
+            var marker = new
+            {
+                SchemaVersion = 1,
+                Migration = "penpot-retired-v1",
+                CompletedAtUtc = DateTimeOffset.UtcNow,
+                TaskName = LegacyPenpotTaskName,
+                TaskWasPresent = taskWasPresent,
+                TaskWasOwned = taskWasOwned,
+                TaskPreservedBecauseUnowned = taskWasPresent && !taskWasOwned,
+                FolderRemoved = folderRemoved,
+            };
+            _ = await AtomicFile.WriteAllTextAsync(
+                markerPath,
+                JsonSerializer.Serialize(marker, IndentedJsonOptions),
+                new UTF8Encoding(encoderShouldEmitUTF8Identifier: false),
+                createBackup: false,
+                cancellationToken);
+            InstallerLog.Write(
+                $"Legacy Penpot retirement completed. FolderRemoved={folderRemoved}; TaskOwned={taskWasOwned}");
+        }
+        catch (Exception ex)
+        {
+            InstallerLog.Write($"Legacy Penpot retirement failed: {ex.Message}");
+        }
+    }
+
+    private static bool IsLegacyPenpotReparsePoint(string path)
+    {
+        try
+        {
+            return (File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0;
+        }
+        catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException)
+        {
+            return false;
+        }
+    }
+
+    private static bool IsOwnedLegacyPenpotTaskXml(string taskXml)
+    {
+        try
+        {
+            var document = XDocument.Parse(taskXml);
+            var execActions = document.Descendants()
+                .Where(element => element.Name.LocalName == "Actions")
+                .SelectMany(element => element.Elements())
+                .Where(element => element.Name.LocalName == "Exec")
+                .ToArray();
+            if (execActions is not [var exec])
+            {
+                return false;
+            }
+
+            var command = exec.Elements()
+                .FirstOrDefault(element => element.Name.LocalName == "Command")
+                ?.Value.Trim();
+            var arguments = exec.Elements()
+                .FirstOrDefault(element => element.Name.LocalName == "Arguments")
+                ?.Value;
+            return command?.EndsWith("powershell.exe", StringComparison.OrdinalIgnoreCase) == true &&
+                arguments?.Contains(
+                    @"C:\ProgramData\Talvora\Penpot\Start-Talvora-Penpot-Mcp.ps1",
+                    StringComparison.OrdinalIgnoreCase) == true;
+        }
+        catch (System.Xml.XmlException)
+        {
+            return false;
+        }
     }
 
     private static async Task<LegacyPlaywrightTaskOwnership>

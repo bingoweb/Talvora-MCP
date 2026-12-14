@@ -25,7 +25,6 @@ try {
     $null = New-FixtureFile 'ProgramData/Talvora/Service/old-service.txt' 'OLD_SERVICE'
     $null = New-FixtureFile 'ProgramData/Talvora/Secrets/private.key' 'NEVER_READ_OR_BACKUP'
     $null = New-FixtureFile 'ProgramData/Talvora/Backups/old-backup.dat' 'USER_BACKUP'
-    $null = New-FixtureFile 'ProgramData/Talvora/PenpotSite/project.json' 'PENPOT'
     $null = New-FixtureFile 'ProgramData/Talvora/ssh/id_rsa' 'SSH_PRIVATE'
     $null = New-FixtureFile 'LocalAppData/Talvora/tunnels/state/connection.json' 'TUNNEL_STATE'
     $null = New-FixtureFile 'LocalAppData/Talvora/tunnels/runtime-key.dpapi' 'TUNNEL_DPAPI'
@@ -69,7 +68,6 @@ try {
     foreach ($keep in @(
         'ProgramData/Talvora/Secrets/private.key',
         'ProgramData/Talvora/Backups/old-backup.dat',
-        'ProgramData/Talvora/PenpotSite/project.json',
         'ProgramData/Talvora/ssh/id_rsa',
         'LocalAppData/Talvora/tunnels/state/connection.json',
         'LocalAppData/Talvora/tunnels/runtime-key.dpapi'
@@ -90,7 +88,6 @@ try {
     & $script -TestRoot $fixture -ConfirmReset -IncludeUserData *> $null
     foreach ($gone in @(
         'ProgramData/Talvora/Backups/old-backup.dat',
-        'ProgramData/Talvora/PenpotSite/project.json',
         'ProgramData/Talvora/ssh/id_rsa',
         'LocalAppData/Talvora/tunnels/state/connection.json',
         'LocalAppData/Talvora/tunnels/runtime-key.dpapi'

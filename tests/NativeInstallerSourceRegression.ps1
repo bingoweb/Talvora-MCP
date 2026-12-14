@@ -268,6 +268,12 @@ $result = [pscustomobject]@{
         $installerProgram -match 'LocalTunnelStateRemoved' -and
         $installerProgram -notmatch 'LocalPort -in @\(8931, 8932\)'
     )
+    RetiredPenpotHasOwnershipAwareUpgradeCleanup = (
+        $installerService -match 'RetireLegacyPenpotAsync' -and
+        $installerProgram -match 'Talvora Penpot MCP' -and
+        $installerProgram -match 'IsOwnedLegacyPenpotTaskXml' -and
+        $installerProgram -match 'penpot-retired-v1\.json'
+    )
     BuildScriptPreventsConcurrentBuilds = (
         $buildInstallerScript -match "Global\\Talvora\.BuildWindowsInstaller" -and
         $buildInstallerScript -match '\$BuildMutex\.WaitOne\(0\)' -and

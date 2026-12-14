@@ -121,7 +121,7 @@ function Test-ResetProtectedItem {
     if (($Item.Attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0) { return $true }
     if ($IncludeData) { return $false }
     if ($Item -is [IO.DirectoryInfo] -and
-        ($Item.Name -ieq 'Backups' -or $Item.Name -ilike 'Penpot*' -or
+        ($Item.Name -ieq 'Backups' -or
          $Item.Name -ieq 'ssh' -or $Item.Name -ieq 'state')) { return $true }
     if ($Item -is [IO.FileInfo] -and
         ($Item.Name -imatch '\.dpapi(?:\.|$)' -or
