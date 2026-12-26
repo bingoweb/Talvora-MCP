@@ -122,13 +122,11 @@ Claude reviews every commit against the newest stable release of the language, r
 
 ### QUALITY CRAFT — how the agent builds what Claude designed (user decision 2026-10-30, part of the EXECUTION MANDATE)
 
-Claude designs; the agent builds with the same care and checks its own work. No design freedom: rules 6 and 9–10 still apply.
+Claude designs; the agent builds what the card says and checks its own work: rules 6 and 9–10 still apply.
 
-1. **No generic AI look.** Never introduce on your own: purple/indigo/pink gradients, glowing blobs or orbs, glassmorphism cards, the "centred hero + two buttons + three icon cards" layout, emoji or icon-library icons as decoration, a default system/Inter font where the card names another, everything centred in identical white rounded cards. A card whose values seem to produce such a look or leave a visible detail open → finding or proposal, never an "improvement".
-2. **Motion and graphics exactly as specified:** durations, easing, delays, sequences and frame budgets from the card, literally; animate `transform`/`opacity` (or the canvas the card names), not layout properties; reduced motion exactly as the card says; remove every timer, listener and animation frame on teardown; only the libraries this project allows (`Directory.Packages.props` and the card; WPF visuals only from the design specs).
-3. **Turkish quality gate:** copy every UI string character for character from the card into the resource file it names. Before committing, reread each new or changed string for missing diacritics (ç ğ ı İ ö ş ü), apostrophes after proper nouns and abbreviations, `de/da`, `ki`, `mi` spelling, Turkish quotation marks and Turkish-locale (`tr-TR`) casing and sorting. A doubt is a finding; never reword a string yourself.
-4. **Self-review before done:** after the gate passes and before ticking the card, write one short "Self-review" block (at most four lines) in its log entry: **cosmetics** (the card's values; loading, empty and error states as specified), **usability** (the main task path works end to end, every action gives feedback, targets and focus as the card says), **Turkish** (item 3), **correctness and security** (tests, limits, errors handled). Anything wrong outside the card's files → "Findings for Claude"; never fix outside the card.
-5. Cards that change what users see still end with `[~] visual check pending (Claude)`: Claude looks at the real screens at the next audit.
+1. **Turkish quality gate:** copy every UI string character for character from the card into the resource file it names. Before committing, reread each new or changed string for missing diacritics (ç ğ ı İ ö ş ü), apostrophes after proper nouns and abbreviations, `de/da`, `ki`, `mi` spelling, Turkish quotation marks and Turkish-locale (`tr-TR`) casing and sorting. A doubt is a finding; never reword a string yourself.
+2. **Self-review before done:** after the gate passes and before ticking the card, write one short "Self-review" block (at most four lines) in its log entry: **usability** (the main task path works end to end, every action gives feedback, targets and focus as the card says), **Turkish** (item 1), **correctness** (the card's values, tests, errors handled), **security** (limits, secrets, permissions). Anything wrong outside the card's files → "Findings for Claude"; never fix outside the card.
+3. Cards that change what users see still end with `[~] visual check pending (Claude)`: Claude looks at the real screens at the next audit.
 
 ### REPORTING TO CLAUDE
 
