@@ -21,6 +21,7 @@ internal static partial class SourceEditRegressionRunner
             ("d84-protected-paths", D84ProtectedPathsAsync),
             ("d87-secret-guard", D87ProtectedPathsAsync),
             ("d89-proportionate-guard", D89ProportionateGuardAsync),
+            ("d161-yaml-self-reference", D161YamlSelfReferenceAsync),
             ("d90-agent-brief", D90AgentBriefAsync),
             ("d126-user-global-excludes", D126UserGlobalExcludesAsync),
             ("d140-git-repository-excludes", D140GitRepositoryExcludesAsync),

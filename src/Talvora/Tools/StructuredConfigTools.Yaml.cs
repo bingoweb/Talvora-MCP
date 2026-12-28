@@ -157,7 +157,7 @@ public static partial class StructuredConfigTools
             YamlDeserializer.Deserialize<object?>(
                 text);
 
-        return FromYamlValue(value);
+        return FromYamlValue(value, [with(ReferenceEqualityComparer.Instance)]);
     }
 
     private static string SerializeYaml(JsonNode? root)
@@ -167,11 +167,20 @@ public static partial class StructuredConfigTools
         return TextLines.EnsureTrailingNewline(text);
     }
 
-    private static JsonNode? FromYamlValue(object? value)
+    // open: the collections being read right now. An anchor inside itself would never end,
+    // and a stack overflow cannot be caught: it would end the service.
+    private static JsonNode? FromYamlValue(object? value, HashSet<object> open)
     {
         if (value is null)
         {
             return null;
+        }
+
+        var isCollection = value is IEnumerable and not string and not byte[];
+        if (isCollection && !open.Add(value))
+        {
+            throw new InvalidDataException(
+                "The YAML document has an anchor that contains itself; it cannot be read as JSON.");
         }
 
         if (value is IDictionary dictionary)
@@ -186,9 +195,10 @@ public static partial class StructuredConfigTools
                     ?? string.Empty;
 
                 result[key] =
-                    FromYamlValue(entry.Value);
+                    FromYamlValue(entry.Value, open);
             }
 
+            open.Remove(value);
             return result;
         }
 
@@ -200,9 +210,10 @@ public static partial class StructuredConfigTools
             foreach (var item in enumerable)
             {
                 result.Add(
-                    FromYamlValue(item));
+                    FromYamlValue(item, open));
             }
 
+            open.Remove(value);
             return result;
         }
 

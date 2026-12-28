@@ -105,7 +105,7 @@ jobs:
 
       - name: Modern constructs on changed lines
         if: steps.changes.outputs.docs_only != 'true'
-        uses: bingoweb/modern-tara@e61d11184f2fa0f916b7f56e1d8f087cad6a1f16 # v0.9.1
+        uses: bingoweb/modern-tara@ac1bae5878a92ba43157a3c8bea569bff542a4b9 # v0.12.0
 
       - name: Start and verify current MCP surface
         if: steps.changes.outputs.docs_only != 'true'

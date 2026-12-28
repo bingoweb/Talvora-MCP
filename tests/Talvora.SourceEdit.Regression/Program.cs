@@ -15,6 +15,13 @@ if (args.Contains("--d90-only", StringComparer.OrdinalIgnoreCase))
     return;
 }
 
+if (args.Contains("--d161-only", StringComparer.OrdinalIgnoreCase))
+{
+    await SourceEditRegressionRunner.D161YamlSelfReferenceAsync();
+    Console.WriteLine("D161_YAML_SELF_REFERENCE_GREEN");
+    return;
+}
+
 if (args.Contains("--d89-only", StringComparer.OrdinalIgnoreCase))
 {
     await SourceEditRegressionRunner.D89ProportionateGuardAsync();

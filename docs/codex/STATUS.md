@@ -18,7 +18,7 @@
 | Executors | Codex **or** ChatGPT with the Talvora connector — identical rules (AGENTS.md → WHO MUST FOLLOW THESE RULES). Log entries name the executor. |
 | Runtime | Windows service `Talvora` (LocalSystem), `127.0.0.1:7676`, installed under `C:\Program Files\Talvora\Versions\<commit>-<stamp>`; tray `Talvora.Tray.exe` in the user session. |
 | Toolchain | .NET SDK 11.0.101 exact pin from the repository-local .dotnet (D152, 2026-12-09; runtime 11.0.1), C# 15, with matching locked NuGet graphs and MSBuild compile-only packages 18.12.2. PowerShell 7 required by the interactive runner. |
-| Modern gate | modern-tara 0.9.1 on the signed-in user's Path (D128). The gate's `Modern` check scans the work tree against HEAD (findings: `artifacts\modern-gate.json`); CI: step "Modern constructs on changed lines" (`bingoweb/modern-tara` action). No stack may be skipped: no `--allow-skipped`. |
+| Modern gate | modern-tara 0.12.0 on the signed-in user's Path (D128). The gate's `Modern` check scans the work tree against HEAD (findings: `artifacts\modern-gate.json`); CI: step "Modern constructs on changed lines" (`bingoweb/modern-tara` action). No stack may be skipped: no `--allow-skipped`. |
 | Install path | `scripts/Deploy-Windows-Installer.ps1` (SYSTEM task; when called from inside Talvora it does not wait — poll `/healthz.sourceCommit`). Never run `Reset-And-Install.ps1` unless a card says so. |
 | Secrets | `C:\ProgramData\Talvora\Secrets\*` belong to the user's other projects. Never read, move, print or delete them. Listing names/ACLs is allowed. `C:\ProgramData\Talvora\Context7\api-key` is the user's Context7 key (CTX3): `talvora_context7_docs` sends it; never read, print, copy or commit it. |
 | User preferences | Personal single-user workstation: no local MCP token (Q1). Cosmetics matter a lot: every visible change needs before/after PNGs. The worklog's vertical **code terminal** is the user's favourite feature — never break or shrink it. The user follows Talvora on the **desktop worklog card** and almost never opens the Control Center (2026-11-16): the card comes first in every check and design change. |
@@ -52,6 +52,7 @@ Legend: `[ ]` todo · `[x]` done · `[~]` done but waiting for user evidence · 
 - [?] D132 — modern constructs in the C# test projects; waiting for D131
 - [x] D156 — Santral polish: the selection frame, the version row and the switches (Claude, audit 74); signed-in Full gate 79 checks green, Control Center smoke green, both themes checked; installed and CI with the next Claude deploy.
 - [x] D158 — Polish touches on the Control Center and the desktop card (Claude, user request 2026-12-13): one primary action, lamp halo, slip edge, history row frame, square diff frame; Penpot removed from the design specs.
+- [x] D161 — YAML safety: YamlDotNet 18.1.2 and a self-containing anchor no longer ends the service; CI scans with modern-tara 0.12.0; release 0.0.3.1 (Claude, 2026-12-28).
 - [x] D118v — README screenshots retaken from the installed 0.0.3.0 source build (6a6d3cd), both themes, no Penpot; design specs without Penpot (in D158).
 
 ## User queue
@@ -65,10 +66,11 @@ Legend: `[ ]` todo · `[x]` done · `[~]` done but waiting for user evidence · 
 
 (The agent adds one line per observation outside the current card: `file:line — what was seen`. Do not fix them.)
 
-- STATUS.md:19 — the signed-in PATH resolves modern-tara 0.10.0, while Fixed facts and CI pin 0.9.1; D119 local gate passed. No toolchain change made.
+(none)
 
 ## Log
 
+- 2026-12-28 — Claude, D161 (user: "herşeyi düzelt bana sorma"): YamlDotNet 18.1.0 → 18.1.2 (GHSA-r5w3-c3gf-w53h, NU1903 stopped the build). The review found a second fault: `FromYamlValue` followed `&a [*a]` without end. Red first: `--d161-only` died with "Stack overflow" in the test process; now `talvora_yaml_get/set/delete` refuse such a file with a reason, leave it unchanged, and an anchor used twice side by side still reads. 18.1.1 also lowers the default nesting limit from 130 to 100. The CI pin and Fixed facts move to modern-tara 0.12.0 (finding of D119 answered). Context7: noLookup (advisory and release notes). Release 0.0.3.1 as a security fix.
 - 2026-12-14 — D119 (ChatGPT): baseline Changed gate 9/0, windows-ci 49123028616 green (24 s). Native installer source regression red first (exit 1); ownership-aware Penpot task retirement, reparse-point protection and one-time marker added; obsolete ACL, uninstall copy and reset keep rule removed. NATIVE_INSTALLER_SOURCE_GREEN and R3_SAFE_RESET_GREEN. modern-tara 0.10.0 exit 0, zero findings; signed-in Full gate 79/0, Hepsi geçti.; git diff --check green. No Context7 lookup per card. Docker untouched. Gitea #9 comment 342. Clean-HEAD deployment, installed smokes, three live cleanup checks and CI pending until commit.
   - Self-review — cosmetics: no layout change; only the prescribed uninstall text.
   - Self-review — usability: the installer retires the removed component without failing installation.
